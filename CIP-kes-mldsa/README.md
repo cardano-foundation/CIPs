@@ -25,8 +25,9 @@ provides a reference instantiation, measured sizes and timings, a versioned leaf
 encoding for agility, a header size and propagation analysis, and the one
 protocol change this requires, a larger block header limit.
 
-This proposal does not claim to close CPS-0030. It settles the KES primitive
-only. The VRF, the other digital signatures, the operational certificate cold
+This proposal does not claim to close CPS-0030. It offers one potential solution
+for the KES primitive, of which there may be others. The VRF, the other digital
+signatures, the operational certificate cold
 key, and the wider networking policy for larger artifacts are out of scope here
 and remain open.
 
@@ -37,8 +38,8 @@ a compromised hot key cannot forge past blocks. Today the leaf of that KES is
 Ed25519, which Shor's algorithm breaks. CPS-0030 names the KES among the
 settlement layer primitives at risk and leaves open which post quantum scheme
 should take its place and how the larger artifacts are carried. This proposal
-settles the scheme question for the KES and gives measured input to the size
-question.
+offers a solution to the scheme question for the KES and gives measured input to
+the size question.
 
 The KES construction is Sum6KES over an Ed25519 leaf with Blake2b_256 internal
 nodes, as defined in cardano-base, Cardano.Crypto.KES.Sum, and in the ledger type
@@ -186,7 +187,7 @@ References.
 
 ### Why ML-DSA-44 and not Falcon-512
 
-PR 1320 measures a Falcon-512 leaf in the same Sum6KES and reports that size is
+[PR 1320][PR-1320] measures a Falcon-512 leaf in the same Sum6KES and reports that size is
 the main constraint. Size is the constraint for any lattice leaf, and the numbers
 here sit beside that result, but the Falcon figures do not carry the weight they
 appear to carry, for two reasons set out below. Falcon-512 does give the smaller
