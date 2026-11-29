@@ -15,10 +15,10 @@ License: CC-BY-4.0
 
 ## Abstract
 
-CPS-0030 flags the KES as one of the base settlement layer primitives at risk
+[CPS-0030][CPS-0030] flags the KES as one of the base settlement layer primitives at risk
 from a quantum adversary, alongside the digital signatures and the VRF. This
 proposal addresses the KES. It specifies replacing the Ed25519 leaf of Cardano's
-KES with an ML-DSA-44 leaf under FIPS 204. The MMM sum composition that Cardano
+KES with an ML-DSA-44 leaf under [FIPS 204][FIPS-204]. The MMM sum composition that Cardano
 already runs is agnostic to its leaf signature, so a post quantum leaf gives a
 forward secure block forging signature with no change to the tree. The proposal
 provides a reference instantiation, measured sizes and timings, a versioned leaf
@@ -120,7 +120,7 @@ production costing.
 ### Header size and propagation
 
 The diffusion cost of a larger header is bounded and measurable, and Cardano's
-own guardrails set the yardstick. Guardrail MBHS-05 asks that maxBlockHeaderSize
+own guardrails set the yardstick. Guardrail [MBHS-05][MBHS] asks that `maxBlockHeaderSize`
 stay within the TCP initial congestion window. RFC 6928 fixes that window at
 14600 bytes, and a message inside it is delivered in a single round trip before
 any acknowledgement is required, so its latency contribution is one round trip
@@ -156,6 +156,32 @@ decision. What this proposal fixes is the KES contribution as a measured input t
 that budget, shown to diffuse in one round trip and to keep the block majority as
 payload.
 
+### Conformance test vectors
+
+[`test-vectors.json`](./test-vectors.json) fixes the expected behaviour of the KES
+leaf, and every entry carries a description of the property it checks. The vectors
+run the Cardano Sum6KES construction with Blake2b_256 internal nodes, once with the
+Ed25519 leaf that Cardano runs today and once with the ML-DSA-44 leaf this proposal
+specifies, so an implementation can confirm it matches the current scheme before it
+adopts the new one.
+
+The set holds 30 cases, 15 per leaf scheme, sampled at periods 0, 1, 31, 32 and 63.
+These are the first two periods, the pair that straddles the midpoint of the 64
+period tree, and the final period, so the boundaries of key evolution are all
+exercised. At each period three properties are fixed. A genuine signature verifies
+true at its own period. The same signature returns false at any other period, which
+is the forward security of the evolving key. A signature over a modified header
+returns false, which is message binding. The Ed25519 cases also reproduce the exact
+448 byte Sum6 signature and the 21 microsecond verification that matches PR 1320, so
+the harness is anchored to the real construction before any ML-DSA-44 number is read
+from it.
+
+Every vector is deterministic. Keys derive from the fixed master seed in the file,
+and the ML-DSA-44 leaf signs with a fixed test randomness, so any implementation
+reproduces every case byte for byte. The full 64 period sweep behind the sizes and
+timings in Measured results runs in the reference instantiation linked under
+References.
+
 ## Rationale: How does this CIP achieve its goals?
 
 ### Why ML-DSA-44 and not Falcon-512
@@ -172,9 +198,9 @@ governance has to do.
 ### Scheme maturity and determinism
 
 The Falcon measured in PR 1320 is not the scheme NIST is standardizing. It is
-Algorand's deterministic Falcon-512, and FN-DSA, the Falcon based signature in
-draft FIPS 206, is not finalized and is not the same scheme as that variant.
-Building a KES on Falcon now would commit Cardano to a non standard variant and a
+Algorand's deterministic Falcon-512. FN-DSA, the Falcon-based signature in
+draft [FIPS 206][NIST-PQ], is not finalized and is not the same scheme as that variant.
+Building a KES on Falcon now would commit Cardano to a non-standard variant and a
 migration to FN-DSA once it is published, which is a second format break.
 
 A KES leaf must also be deterministic in its seed, and Falcon signing uses
@@ -189,7 +215,7 @@ milliseconds. ML-DSA-44 is finalized under FIPS 204 today, with public ACVP
 vectors and a mature constant time reference, which suits a key that signs every
 forged block.
 
-ML-DSA-44 is also the scheme behind CIP-0206, which adds an ML-DSA verification
+ML-DSA-44 is also the scheme behind [CIP-0206](../CIP-0206), which adds an ML-DSA verification
 builtin to Plutus and is at Last Check. Quantova authored CIP-0206 and maintains
 the ML-DSA conformance vectors against the NIST ACVP set that a Bitcoin reference
 library already vendors. Choosing ML-DSA-44 for the KES leaf keeps a node on one
@@ -208,34 +234,44 @@ is already efficient for a post quantum leaf, its internal nodes being hashes.
 
 ### Acceptance Criteria
 
-- The ML-DSA-44 KES leaf and the two byte leaf scheme identifier are implemented
+- [ ] The ML-DSA-44 KES leaf and the two byte leaf scheme identifier are implemented
   in the node and pass the conformance vectors published with this proposal.
-- maxBlockHeaderSize is raised and guardrail MBHS-01 is lifted so that a header
+- [ ] `maxBlockHeaderSize` is raised and guardrail MBHS-01 is lifted so that a header
   carrying an ML-DSA-44 KES signature is valid.
-- The header stays within the TCP initial congestion window so that block
+- [ ] The header stays within the TCP initial congestion window so that block
   diffusion is unchanged at one round trip, and block production and verification
   interoperate across the activation.
 
 ### Implementation Plan
 
-- The ledger and consensus maintainers implement the leaf and the encoding in the
+- [ ] The ledger and consensus maintainers implement the leaf and the encoding in the
   node against the vectors and semantics fixed here.
-- Quantova provides and maintains the reference instantiation and the conformance
+- [ ] Quantova provides and maintains the reference instantiation and the conformance
   vectors and supports conformance testing.
-- The parameter and guardrail change is proposed through the normal governance
+- [ ] The parameter and guardrail change is proposed through the normal governance
   process ahead of the hardfork that activates the leaf.
 
 ## References
 
-- [CPS-0030 Quantum secure settlement layer](https://github.com/cardano-foundation/CIPs/tree/master/CPS-0030)
-- [CPS-0030 PR 1320, measured impact of a Falcon KES leaf](https://github.com/cardano-foundation/CIPs/pull/1320)
-- [cardano-base, Cardano.Crypto.KES.Sum](https://github.com/IntersectMBO/cardano-base/blob/master/cardano-crypto-class/src/Cardano/Crypto/KES/Sum.hs)
-- [cardano-ledger, KES StandardCrypto](https://github.com/IntersectMBO/cardano-ledger/blob/master/libs/cardano-protocol/src/Cardano/Protocol/Crypto.hs)
-- [FIPS 204, ML-DSA](https://csrc.nist.gov/pubs/fips/204/final)
-- [RFC 6928, increasing TCP's initial window](https://www.rfc-editor.org/rfc/rfc6928)
-- [NIST post quantum cryptography, FN-DSA and FIPS 206 status](https://csrc.nist.gov/projects/post-quantum-cryptography)
-- [Cardano Constitution, guardrails MBHS-01 and MBHS-03](https://github.com/IntersectMBO/cardano-constitution/blob/main/cardano-constitution-2/cardano-constitution-2.txt.md#guardrails-17)
-- [Reference instantiation and conformance vectors](https://github.com/quantova-inc/cardano-pq-tooling/tree/main/kes-mldsa)
+- [CPS-0030 Quantum secure settlement layer][CPS-0030]
+- [CPS-0030 PR 1320, measured impact of a Falcon KES leaf][PR-1320]
+- [cardano-base, Cardano.Crypto.KES.Sum][cardano-base]
+- [cardano-ledger, KES StandardCrypto][cardano-ledger]
+- [FIPS 204, ML-DSA][FIPS-204]
+- [RFC 6928, increasing TCP's initial window][RFC-6928]
+- [NIST post quantum cryptography, FN-DSA and FIPS 206 status][NIST-PQ]
+- [Cardano Constitution, guardrails MBHS-01 and MBHS-03][MBHS]
+- [Reference instantiation and conformance vectors][REFERENCE]
+
+[CPS-0030]: https://github.com/cardano-foundation/CIPs/tree/master/CPS-0030
+[PR-1320]: https://github.com/cardano-foundation/CIPs/pull/1320
+[cardano-base]: https://github.com/IntersectMBO/cardano-base/blob/master/cardano-crypto-class/src/Cardano/Crypto/KES/Sum.hs
+[cardano-ledger]: https://github.com/IntersectMBO/cardano-ledger/blob/master/libs/cardano-protocol/src/Cardano/Protocol/Crypto.hs
+[FIPS-204]: https://csrc.nist.gov/pubs/fips/204/final
+[RFC-6928]: https://www.rfc-editor.org/rfc/rfc6928
+[NIST-PQ]: https://csrc.nist.gov/projects/post-quantum-cryptography
+[MBHS]: https://github.com/IntersectMBO/cardano-constitution/blob/main/cardano-constitution-2/cardano-constitution-2.txt.md#guardrails-17
+[REFERENCE]: https://github.com/quantova-inc/cardano-pq-tooling/tree/main/kes-mldsa
 
 ## Copyright
 
