@@ -229,12 +229,12 @@ is already efficient for a post quantum leaf, its internal nodes being hashes.
 
 - [CPS-0030 Quantum secure settlement layer](https://github.com/cardano-foundation/CIPs/tree/master/CPS-0030)
 - [CPS-0030 PR 1320, measured impact of a Falcon KES leaf](https://github.com/cardano-foundation/CIPs/pull/1320)
-- [cardano-base, Cardano.Crypto.KES.Sum](https://github.com/IntersectMBO/cardano-base)
-- [cardano-ledger, KES StandardCrypto](https://github.com/IntersectMBO/cardano-ledger)
+- [cardano-base, Cardano.Crypto.KES.Sum](https://github.com/IntersectMBO/cardano-base/blob/master/cardano-crypto-class/src/Cardano/Crypto/KES/Sum.hs)
+- [cardano-ledger, KES StandardCrypto](https://github.com/IntersectMBO/cardano-ledger/blob/master/libs/cardano-protocol/src/Cardano/Protocol/Crypto.hs)
 - [FIPS 204, ML-DSA](https://csrc.nist.gov/pubs/fips/204/final)
 - [RFC 6928, increasing TCP's initial window](https://www.rfc-editor.org/rfc/rfc6928)
 - [NIST post quantum cryptography, FN-DSA and FIPS 206 status](https://csrc.nist.gov/projects/post-quantum-cryptography)
-- [Cardano Constitution, guardrails MBHS-01 and MBHS-03](https://github.com/IntersectMBO/cardano-constitution)
+- [Cardano Constitution, guardrails MBHS-01 and MBHS-03](https://github.com/IntersectMBO/cardano-constitution/blob/main/cardano-constitution-2/cardano-constitution-2.txt.md#guardrails-17)
 - [Reference instantiation and conformance vectors](https://github.com/quantova-inc/cardano-pq-tooling/tree/main/kes-mldsa)
 
 ## Copyright
