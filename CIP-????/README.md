@@ -70,6 +70,10 @@ License: CC-BY-4.0
     - [6.3 Building a transaction across the change](#63-building-a-transaction-across-the-change)
   - [7. Stake and voting weight](#7-stake-and-voting-weight)
   - [8. What a Plutus validator sees](#8-what-a-plutus-validator-sees)
+    - [8.1 Reading an output’s value and deposit](#81-reading-an-outputs-value-and-deposit)
+    - [8.2 Reading the signed deposit change](#82-reading-the-signed-deposit-change)
+      - [8.2.1 TopTx declaration](#821-toptx-declaration)
+      - [8.2.2 SubTx declaration](#822-subtx-declaration)
   - [9. The Dijkstra ledger prototype](#9-the-dijkstra-ledger-prototype)
     - [9.1 Reading the ledger specification](#91-reading-the-ledger-specification)
     - [9.2 What the tests verify](#92-what-the-tests-verify)
@@ -1799,15 +1803,130 @@ once in the ADA supply.
 
 ### 8. What a Plutus validator sees
 
-A Plutus V4 validator reads the output’s `Value`. For a deposit-backed
-output carrying **8 ADA** with a **2 ADA external deposit**, an exact-value
-check sees **8 ADA**. This holds both for a new output in the transaction
-and for the resolved input when that output is later spent. The choice of
-stake or voting policy has no effect on this check.
+A validator reads the **payment** on an individual output and the **funding
+decision** on the transaction that creates it.
 
-For a minimum-ADA output, the validator reads the full ADA in `Value`,
-including its embedded reserve. The prototype supports deposit-backed outputs
-in V4. Translation of this output form for V1–V3 remains open. [Script-visible output value](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/domain-model.md#script-visible-output-value)
+#### 8.1 Reading an output’s value and deposit
+
+For a **deposit-backed output**, `txOutValue` contains exactly the application
+assets. The CIP proposes **`txOutDeposit`** to expose the reserve on each
+Plutus V4 output and identify whether it is **embedded** or **external**.
+
+![Both outputs show 8 ADA and 1 token B in txOutValue. The proposed txOutDeposit identifies 2 ADA inside the 8 ADA for a minimum-ADA output, or 2 ADA held separately for a deposit-backed output.](images/plutus-v4-validator-view.svg)
+
+A **new output** reports the reserve required at inclusion. A **resolved input**
+reports its original reserve. For a minimum-ADA input, that amount is capped at
+the ADA it holds. [How the ledger recovers an input’s reserve](#32-how-the-ledger-recovers-an-inputs-reserve-from-unspent)
+
+**Prototype status.** The ledger already computes both reserves. The pinned
+Plutus V4 API exposes `txOutValue`. Exposing `txOutDeposit` is the proposed
+API change.
+
+<details>
+<summary>Annotated Haskell · <strong>Proposed TxOut field</strong></summary>
+
+```haskell
+data TxOutDeposit
+  = EmbeddedDeposit Lovelace  -- Already counted in txOutValue.
+  | ExternalDeposit Lovelace  -- Held separately from the application assets.
+
+-- Proposed record selector. For the deposit-backed successor in the figure,
+-- txOutDeposit successor yields ExternalDeposit (Lovelace 2000000).
+txOutDeposit :: TxOut -> TxOutDeposit
+```
+
+[V4 output type](https://github.com/nhenin/plutus/blob/b621f6e94b1eca3a1566e0fb487e533b1eb86e53/plutus-ledger-api/src/PlutusLedgerApi/V4/Tx.hs#L76-L83) · [Output translation](https://github.com/nhenin/cardano-ledger-specs/blob/8e97d10337fd49ab98dbcf4dbc482ba64049eb9c/eras/dijkstra/impl/src/Cardano/Ledger/Dijkstra/TxInfo.hs#L693-L740) · [Per-output reserve calculation](https://github.com/nhenin/cardano-ledger-specs/blob/8e97d10337fd49ab98dbcf4dbc482ba64049eb9c/eras/dijkstra/impl/src/Cardano/Ledger/Dijkstra/UTxOs/Unspent.hs#L26-L42)
+
+</details>
+
+#### 8.2 Reading the signed deposit change
+
+In the Plutus V4 prototype, **`txInfoUTxODepositDeclaration`** exposes what
+the body being validated signed. A validator running in the **TopTx** reads
+the net for the whole batch. A validator running in a **SubTx** reads that
+SubTx’s contribution and its funding or refund choice.
+
+```haskell
+-- Nothing when this body omits the declaration.
+txInfoUTxODepositDeclaration :: TxInfo -> Maybe UTxODepositDeclaration
+
+data UTxODepositDeclaration
+  = TopTxDeclaration TopTxDepositChange  -- Whole batch.
+  | SubTxDeclaration SubTxDepositChange  -- This SubTx.
+```
+
+The constructors carry positive amounts for allocations and releases. A
+validator that only needs the **signed amount** can call `declaredNetDepositChange`.
+It returns positive lovelace for an allocation, negative lovelace for a release,
+`Just (Lovelace 0)` for an explicit zero, and `Nothing` when the body omits
+the declaration. [V4 context field](https://github.com/nhenin/plutus/blob/b621f6e94b1eca3a1566e0fb487e533b1eb86e53/plutus-ledger-api/src/PlutusLedgerApi/V4/Contexts.hs#L413-L414) · [Net amount accessor](https://github.com/nhenin/plutus/blob/b621f6e94b1eca3a1566e0fb487e533b1eb86e53/plutus-ledger-api/src/PlutusLedgerApi/V4/Contexts.hs#L661-L677)
+
+**One batch, three script contexts.** TopTx uses part of B’s release to cover
+A’s request and refunds the remainder in its own output 0. The other inputs
+and outputs together contribute zero net reserve change.
+
+![The SubTx A script context shows a request for 0.4 ADA. The SubTx B context shows a delegated release of 1 ADA. The TopTx context shows a batch release of 0.6 ADA with TopTx output 0 selected for the refund.](images/plutus-v4-batch-declarations.svg)
+
+##### 8.2.1 TopTx declaration
+
+```haskell
+data TopTxDepositChange
+  = TopTxAllocate Lovelace                -- Net allocation across the batch.
+  | TopTxRelease Lovelace (Maybe Integer) -- Batch release and optional TopTx output index.
+  | TopTxNoDepositChange                  -- Explicitly signed zero.
+```
+
+For a release, the **amount** covers the whole batch. The **output index**
+identifies where TopTx settles **its own share**. In the example the script
+reads `TopTxRelease (Lovelace 600000) (Just 0)`. If the SubTxs settle the
+entire refund in their own outputs, TopTx still declares the batch release
+and the index is `Nothing`. [TopTx settlement examples](#331-toptx-deposit-declaration)
+
+##### 8.2.2 SubTx declaration
+
+```haskell
+data SubTxDepositChange
+  = SubTxAllocate Lovelace                 -- Fund from this SubTx.
+  | SubTxRelease Lovelace SubTxReleaseTarget
+  | SubTxRequestFromTopTx Lovelace         -- Ask TopTx to fund this allocation.
+  | SubTxNoDepositChange                   -- Explicitly signed zero.
+
+data SubTxReleaseTarget
+  = SettleAtOutput Integer                 -- Zero-based index in this SubTx.
+  | DelegateToTopTx                        -- TopTx handles settlement.
+```
+
+A’s validator reads `SubTxRequestFromTopTx (Lovelace 400000)`. Had A funded
+the increase itself, it would read `SubTxAllocate (Lovelace 400000)`.
+The amount is identical, so a contract requiring **TopTx sponsorship** checks
+the constructor. B’s validator reads `SubTxRelease (Lovelace 1000000) DelegateToTopTx`.
+[V4 declaration types](https://github.com/nhenin/plutus/blob/b621f6e94b1eca3a1566e0fb487e533b1eb86e53/plutus-ledger-api/src/PlutusLedgerApi/V4/Contexts.hs#L354-L386) · [Ledger translation for both contexts](https://github.com/nhenin/cardano-ledger-specs/blob/8e97d10337fd49ab98dbcf4dbc482ba64049eb9c/eras/dijkstra/impl/src/Cardano/Ledger/Dijkstra/TxInfo.hs#L635-L674)
+
+<details>
+<summary>Annotated Haskell · <strong>Checks in the TopTx and SubTx A contexts</strong></summary>
+
+![SubTx A needs a 2 ADA deposit and its inputs release 1.6 ADA. Both routes declare 0.4 ADA of allocation, but only the request to the TopTx passes a sponsorship check.](images/plutus-v4-subtx-funding.svg)
+
+```haskell
+-- In the TopTx context, check the batch release and its signed refund index.
+declaresBatchRefund :: TxInfo -> Bool
+declaresBatchRefund info =
+  txInfoUTxODepositDeclaration info
+    == Just (TopTxDeclaration (TopTxRelease (Lovelace 600000) (Just 0)))
+
+-- In SubTx A's context, the contract has identified its successor output.
+acceptsSponsoredPayment :: TxOut -> TxInfo -> Bool
+acceptsSponsoredPayment successor info =
+  -- The successor carries exactly 8 ADA.
+  lovelaceValueOf (txOutValue successor) == Lovelace 8000000
+    -- The signed SubTx requests the 0.4 ADA increase from the TopTx.
+    && txInfoUTxODepositDeclaration info
+      == Just (SubTxDeclaration (SubTxRequestFromTopTx (Lovelace 400000)))
+```
+
+[Ledger projection tests](https://github.com/nhenin/cardano-ledger-specs/blob/8e97d10337fd49ab98dbcf4dbc482ba64049eb9c/eras/dijkstra/impl/testlib/Test/Cardano/Ledger/Dijkstra/TxInfoSpec.hs#L358-L397)
+
+</details>
 
 ### 9. The Dijkstra ledger prototype
 
@@ -2091,7 +2210,6 @@ conditions. [CPS-0037 — open questions](../CPS-0037/README.md#open-questions) 
 
 ## Open Questions
 
-- **Older Plutus versions.** What should a V1–V3 validator see when a transaction uses a deposit-backed output? The prototype exposes application value in V4. The projection for older versions matters to deployed validators that require an exact ADA amount. [Script-visible value](#8-what-a-plutus-validator-sees)
 - **Stake and voting.** Should the protocol adopt equal weight for both output forms, as recommended here, or deliberately favor a form in either distribution? [Recommendation and incentive](#7-stake-and-voting-weight)
 - **Off-node queries.** What common query representation should nodes and indexers expose so a wallet can retrieve allocation origins and pricing history at one chain point? [Data needed by a transaction builder](#34-building-transactions-outside-the-node)
 
