@@ -26,18 +26,14 @@ The ledger enforces the urgency signalling rule: every transaction in a valid Ra
 
 ### Common misconceptions: clarified
 
-* Refunds support two cases:
-  * The transaction offers the urgent fee but ends up in an EB
-  * The transaction offers headroom in its fee to reduce the risk of eviction due to price increases, but not all of that headroom is required at the time of inclusion
-* The premium above the ordinary minimum fee goes to the treasury, so producers cannot earn it by favouring urgent transactions over EB certificates.
+* The premium above the ordinary minimum fee goes to the fee pot, like the rest of the fee.
 * Under the normal block-production policy, a ready, qualifying EB certificate takes precedence over a direct RB transaction payload, regardless of urgent backlog. Urgent backlog therefore does not defer that certificate under this policy. Tips paid directly to a producer could give it a reason to break this policy; see [Why not leave priority to the mempool?](#why-not-leave-priority-to-the-mempool).
-* A transaction entering the urgent lane is eligible but not guaranteed to be included in an RB, provided its fee covers the urgent quote. If it instead enters an EB, it pays the standard quote at inclusion time, with the excess being refunded (assuming the transaction specifies a registered refund account).
-* Each lane’s quote is a posted price calculated by its controller. A larger fee cap provides headroom against quote increases; under the reference FIFO policy, it does not buy an earlier queue position.
+* A transaction entering the urgent lane is eligible but not guaranteed to be included in an RB, provided its fee covers the urgent quote. If it instead enters an EB, it still pays its full posted fee.
+* Each lane’s quote is a posted price calculated by its controller. A larger posted fee provides headroom against quote increases; under the reference FIFO policy, it does not buy an earlier queue position.
 * The standard lane has its own controller; it is not derived from the urgent quote.
 * A standard transaction is _never_ eligible to enter an RB, even if a produced RB would be otherwise empty.
 * Both lanes are dynamically priced. This doesn't mean, however, that either lane will be priced higher than min fee all the time. Only once windowed utilisation exceeds the target (by default in our specification, 50% for the urgent lane and 75% for the standard lane) does the price increase; below the target, conversely, the price decreases again.
 * Standard transactions may never enter RBs in order to make RB entry ledger enforceable, so as to eliminate bribery as a route into the urgent resource for transactions not offering the urgent fee
-* A small portion of determinism is given up. If a transaction elects to use a refund account, certainty of collected fees is lost, as is certainty of that refund account's balance after transaction inclusion. This is a per-transaction choice.
 
 ### A note on linear Leios, as specified in CIP-0164
 
@@ -71,11 +67,11 @@ We initially planned a mechanism based on full tiered pricing, then set it aside
 
 ## Specification
 
-The mechanism at a glance, with a legend below. Fee settlement and the EB announcement gate are drawn in their own figures in the sections that specify them.
+The mechanism at a glance, with a legend below. The EB announcement gate is drawn in its own figure in the section that specifies it.
 
 ```mermaid
 flowchart LR
-    TX["Transaction:<br/>lane choice + max fee<br/>+ refund account"] --> ADM{"Admission:<br/>max fee covers the<br/>current standard quote?"}
+    TX["Transaction:<br/>lane choice + fee"] --> ADM{"Admission:<br/>fee covers the<br/>current standard quote?"}
     ADM -- "no: BidBelowQuote" --> REJ["Rejected"]
     ADM -- "yes" --> Q
     subgraph MP["Mempool"]
@@ -112,7 +108,7 @@ flowchart LR
 
 This CIP introduces a transaction-level urgency signal with two lanes: standard and urgent. Both lanes are dynamically priced, each with its own fee quote controlled by its own EIP-1559 controller. Urgent transactions are eligible for inclusion in both Ranking Blocks and Endorser Blocks. Standard transactions are eligible only for Endorser Blocks. The ledger enforces that Ranking Blocks contain only urgent-paying transactions.
 
-We specify that Ranking Blocks can contain only transactions whose on-ledger fee authorisation covers the urgent quote. A block that breaks the rule is invalid, so a producer cannot substitute a transaction admitted below that quote. The premium goes to the treasury, not the producer. An urgent-paying transaction therefore pays a producer no more than any other transaction of the same size. This rule does not by itself prevent off-chain side payments or other producer manipulation. Those remain part of the Incentives analysis. The rule does remove a key bribery incentive: a producer cannot include a standard-paying transaction in an RB at any price.
+We specify that Ranking Blocks can contain only transactions whose on-ledger fee covers the urgent quote. A block that breaks the rule is invalid, so a producer cannot substitute a transaction admitted below that quote. The premium goes to the fee pot, like the rest of the fee, not to the producer. This rule does not by itself prevent off-chain side payments or other producer manipulation. Those remain part of the Incentives analysis. The rule does remove a key bribery incentive: a producer cannot include a standard-paying transaction in an RB at any price.
 
 We also specify a modification that corrects a problem at moderate load, when RB fill sits between the fill target (0.5 by default) and the RB maximum. Under the modification, a certificate for a non-empty EB can enter the chain in only two cases: the EB's payload reaches the threshold described below, or, as an age-gated escape, at least K Ranking Blocks have been produced since an EB certificate last entered the chain. The modification defends against the following case. At this load, a steady flow mixes some standard transactions with urgent transactions. Without the modification, a producer announces an EB at every opportunity, so RBs frequently carry EB certificates. The outcome is self-sabotaging. Standard transactions wait longer, because a non-full RB cannot carry them. Urgent transactions also wait longer, because certificate-carrying RBs exclude them.
 
@@ -147,9 +143,7 @@ We also specify a modification that corrects a problem at moderate load, when RB
 
 **User-side fee fields**
 
-- **Posted fee vs actual fee:** The posted fee is the amount attached to the transaction at submission. The actual fee is the quote at inclusion time. The ledger refunds the difference.
-- **Refund:** The return of the excess fee to a specified address.
-- **Max fee (the fee ceiling on the user side):** The most a user agrees to pay, posted with the transaction. In the transaction representation this is the ordinary `txfee` field; the excess over the actual fee is credited to the transaction's `feeChangeAccount`. It buffers against quote movement. If a lane's quote exceeds it, the transaction cannot be included through that lane.
+- **Posted fee:** The amount attached to the transaction at submission, in the ordinary `txfee` field. The ledger charges all of it at inclusion; the lane quote is only the minimum it must cover. Any amount above the current quote buffers against quote movement. If a lane's quote exceeds it, the transaction cannot be included through that lane.
 
 **Value / actors**
 
@@ -172,10 +166,10 @@ The recommended operating configuration in one place. Each component is specifie
 | EB announcement threshold | Let `thresholdFraction = max(1 - urgentTargetUtilisation, 1/2)`. Unless the age escape applies, a non-empty certified EB qualifies when any one of its serialised transaction size, its reference-script size, or either component of its execution-unit budget reaches that fraction of the corresponding RB limit. The default fraction is 1/2 (45,056 B for the simulated transaction-size component) |
 | EB announcement age escape | A certificate for a non-empty EB below the threshold can enter an RB once at least K = 10 Ranking Blocks have been produced since the last certified EB |
 | Fee semantics | Per-lane EIP-1559: each lane's quote is its pricing coefficient × the ordinary min fee |
-| Fee-cap basis | For an urgent transaction under rb-only settlement, a wallet may cover both paths by posting max(standard quote, urgent quote). Temporary quote crossings are permitted and do not alter either controller |
-| Premium scope | rb-only: the applicable inclusion quote is the urgent quote in an RB and the standard quote in an EB |
-| Admission, revalidation, and selection (node policy) | Admission requires the posted max fee to cover the current standard quote for either lane, with no mandatory headroom for future price increases. Fee revalidation retains a transaction while its max fee covers a current quote for a permitted inclusion path. Prudent EB selection takes a transaction only if the max fee covers the standard quote one further standard-lane step ahead. RB selection needs only the current urgent quote, since inclusion is immediate |
-| Settlement and refund | Inclusion charges the applicable inclusion quote. The ordinary min-fee component goes to the fee pot, the premium above it goes to the treasury, and the posted excess goes back to the refund account. A posted maximum below the applicable quote is invalid |
+| Posted-fee basis | For an urgent transaction, a wallet may cover both inclusion paths by posting max(standard quote, urgent quote), and pays that amount whichever path includes it. Temporary quote crossings are permitted and do not alter either controller |
+| Fee check at inclusion | The posted fee must cover the urgent quote in an RB and the standard quote in an EB |
+| Admission, revalidation, and selection (node policy) | Admission requires the posted fee to cover the current standard quote for either lane, with no mandatory headroom for future price increases. Fee revalidation retains a transaction while its posted fee covers a current quote for a permitted inclusion path. Prudent EB selection takes a transaction only if the posted fee covers the standard quote one further standard-lane step ahead. RB selection needs only the current urgent quote, since inclusion is immediate |
+| Settlement | Inclusion charges the whole posted fee, and all of it goes to the fee pot. A posted fee below the applicable quote is invalid |
 | Standard controller | Target utilisation 0.75, max-change denominator 16, capacity-weighted utilisation over a window of the 10 most recent processed blocks, initial coefficient 1.0 |
 | Urgent controller | Target utilisation 0.5, max-change denominator 16, reservation utilisation over a 5-sample window, initial coefficient 1.0 |
 | Floors | Absolute coefficient floor 1.0 (no quote below the ordinary min fee). No cross-lane multiplier floor |
@@ -560,7 +554,7 @@ specification is made up of two lists, it can also be expressed via a view (as d
 
 #### Queue structure
 
-RB construction must identify the urgent transactions in the mempool without a scan of the whole queue. The queue structure therefore remains as it is today, but with an additional component: a view of urgent transaction indices (the indices point at the main queue). RB construction consults this view, selecting transactions whose max fee covers the current urgent quote.
+RB construction must identify the urgent transactions in the mempool without a scan of the whole queue. The queue structure therefore remains as it is today, but with an additional component: a view of urgent transaction indices (the indices point at the main queue). RB construction consults this view, selecting transactions whose posted fee covers the current urgent quote.
 
 EB construction operates the same way block construction operates on Cardano today: the node consults the canonical queue in FIFO order. A change in fee eligibility leaves a retained transaction's declared tier and FIFO position unchanged.
 
@@ -573,21 +567,20 @@ Mempool structure remains node policy, so the ledger does not enforce it.
 * A transaction whose offered fee no longer covers any permitted inclusion path should be evicted so as to not take up space in the mempool
 * Admission checks current fee requirements without mandatory headroom for future price increases
 * Submitters may add extra headroom to decrease the likelihood of eviction
-* If a registered refund account is specified, any unnecessary headroom will be refunded
 
 ##### Explanation
 
-A dynamic quote can rise after admission. A posted max fee that covered the quote at submission can then fall short when the transaction is selected. We handle this with three layers of node policy, ordered by when each acts.
+A dynamic quote can rise after admission. A posted fee that covered the quote at submission can then fall short when the transaction is selected. We handle this with three layers of node policy, ordered by when each acts.
 
-The two controllers are independent, so the standard quote can temporarily rise above the urgent quote. This is a permitted controller state, not a reason to impose a cross-lane multiplier floor. To cover both paths, a wallet may set an urgent transaction's fee cap to at least `max(standard quote, urgent quote)`. Its actual fee remains inclusion-point-specific: the urgent quote in an RB and the standard quote in an EB.
+The two controllers are independent, so the standard quote can temporarily rise above the urgent quote. This is a permitted controller state, not a reason to impose a cross-lane multiplier floor. To cover both paths, a wallet may set an urgent transaction's posted fee to at least `max(standard quote, urgent quote)`. It pays that fee in full whichever block includes it. Only the minimum it must cover is inclusion-point-specific: the urgent quote in an RB and the standard quote in an EB.
 
-A possible alternative is a 1× cross-lane clamp, which enforces `urgent quote ≥ standard quote`: it raises the urgent quote whenever the lanes invert. We do not adopt it because it couples the controllers and can raise the RB price when urgent-lane utilisation does not justify it. A wallet can instead cover both settlement paths by choosing the larger quote. This does not change either controller or the inclusion-point-specific charge.
+A possible alternative is a 1× cross-lane clamp, which enforces `urgent quote ≥ standard quote`: it raises the urgent quote whenever the lanes invert. We do not adopt it because it couples the controllers and can raise the RB price when urgent-lane utilisation does not justify it. A wallet can instead cover both inclusion paths by choosing the larger quote. This does not change either controller or the inclusion-point-specific minimum.
 
-At admission, the posted max fee is checked against the current standard quote, for either transaction lane:
+At admission, the posted fee is checked against the current standard quote, for either transaction lane:
 
-$$ \mathrm{maxFee} \ge \mathrm{quote}_{\mathrm{standard}} $$
+$$ \mathrm{postedFee} \ge \mathrm{quote}_{\mathrm{standard}} $$
 
-Submitters may provide additional headroom to reduce the risk of becoming underfunded while queued. For example, if the standard quote rises above an urgent transaction's posted max fee, that transaction no longer covers the fee for EB inclusion (see the fee-sufficiency rule in [Ledger Rule Changes](#ledger-rule-changes)). It can remain queued for RB inclusion if it still covers the urgent quote. Optional headroom can protect against bounded quote increases.
+Submitters may provide additional headroom to reduce the risk of becoming underfunded while queued. For example, if the standard quote rises above an urgent transaction's posted fee, that transaction no longer covers the fee for EB inclusion (see the fee-sufficiency rule in [Ledger Rule Changes](#ledger-rule-changes)). It can remain queued for RB inclusion if it still covers the urgent quote. Optional headroom can protect against bounded quote increases.
 
 For optional wallet headroom and EB producer selection, the largest single-update rise can be calculated as follows.
 
@@ -603,7 +596,7 @@ The stepBound above is the largest single-update rise the update rule permits. A
 
 At selection into an EB, a producer takes only transactions that cover the standard quote through the one further price update that can fire before the certification check. This guarantees that a certified EB cannot fail fee validation. The producer re-checks against current prices because prices can rise while a transaction queues. This extra step applies only to EBs. RB inclusion is immediate: no price update can fire between selection and inclusion, so RB selection checks the current urgent quote alone.
 
-An admitted urgent transaction whose max fee does not cover the urgent quote remains queued for EB selection if it covers the standard quote. The node evicts a transaction on fee grounds when its max fee covers no permitted inclusion path: neither current quote for an urgent transaction, or the standard quote for a standard transaction.
+An admitted urgent transaction whose posted fee does not cover the urgent quote remains queued for EB selection if it covers the standard quote. The node evicts a transaction on fee grounds when its posted fee covers no permitted inclusion path: neither current quote for an urgent transaction, or the standard quote for a standard transaction.
 
 The ledger enforces none of this, since mempool state is not observable on-chain.
 
@@ -648,7 +641,6 @@ tx_tier    = [tier_no]
 
 transaction_body = { ...
   , ? x     : tx_tier          ; claimed tier, defaults to urgent if omitted
-  , ? x + 1 : account_address  ; feeChangeAccount, per CIP-0192
   }
 ```
 
@@ -660,9 +652,7 @@ If `tx_tier` is omitted, the transaction is treated as urgent, equivalent to spe
 Nodes and ledger validation apply this interpretation consistently.
 
 A transaction body may optionally specify the `tier_no` which indicates whether it's an urgent or standard 
-transaction. It carries no coefficient because the amount charged is the ledger's own quote for the tier the 
-transaction lands in ([Ledger Rule Changes](#ledger-rule-changes)). The transaction is rejected if the
-ledger quote exceeds its `txfee` amount.
+transaction. It carries no coefficient because the ledger computes the minimum from its own quote for the tier the transaction lands in. The transaction is rejected if that quote exceeds its `txfee`; otherwise the whole `txfee` is charged.
 
 Tier coefficients operate on a fixed number of decimal places: a `rawCoeff`/`PolicyClause.coeff` value `c` always
 represents the real coefficient `c / 10^tierDec`, where `tierDec` is a fixed constant. 
@@ -717,8 +707,7 @@ controller reads it.
 **`exUnits`** sums `totExUnits`, the execution-unit budgets **declared in the transaction's
   redeemers** — not the units a script actually consumes.
 
-Per-tier attribution is by the transaction's `adjusted_tier_no`, the tier it is actually charged at, not
-the tier it claimed. Every transaction in a block contributes to exactly one tier's clause.
+Per-tier attribution is by the tier the transaction claims (`tx_tier`, urgent if omitted), not by `adjusted_tier_no`, the tier it is included at. Every transaction in a block contributes to exactly one tier's clause.
 
 `capSize` and `capExUnits` are set differently in the two lanes
 ([Controller updates and signals](#controller-updates-and-signals)):
@@ -731,16 +720,6 @@ the tier it claimed. Every transaction in a block contributes to exactly one tie
 - in the `standard` clause they are the producing block's own limits: the RB limits for a
   non-certificate RB, and `maxEBSize`/`maxEBExUnits` for a certified EB. A non-certificate RB stores its
   full capacity against a `size` of zero, since standard traffic cannot occupy an RB at all.
-
-The fee change address specifies where change is returned when a transaction specifies a `txfee` that is
-larger than necessary. This is the `feeChangeAccount` field of
-[CIP-0192](https://github.com/cardano-foundation/CIPs/pull/1218), and its type is an
-**account address** in the sense of CIP-159. 
-Crediting an account leaves the UTxO set changes of a transaction predictable at
-construction time; however, the resulting account balance may not be.
-
-The Agda ledger specification types this field as `Maybe RewardAddress` and credits a
-`feeRewards` map, an expedient to keep the Conway model compiling since Conway has no CIP-159 accounts.
 
 We use the `SDPolicy` fields in the following way:
 
@@ -783,37 +762,14 @@ and `standard` if `tx` was in an EB. Let `adjusted_tier_coeff` be `effectiveTier
 The following are the key rule changes (to transaction application)
 having to do with processing the *fee payment*:
 
-  1. min-fee constraint (enough to cover the tier the transaction is actually *charged*, which may differ 
+  1. min-fee constraint (enough to cover the tier the transaction is actually *included at*, which may differ 
   from the tier it claimed when `rawCoeff(urgent)` and `rawCoeff(standard)` are inverted) : 
   `minfeeAt(adjusted_tier_coeff) ≤ txFee`; a transaction that fails this constraint is invalid for inclusion at 
   its adjusted tier
-  1. `txfee - minfeeAt(adjusted_tier_coeff)` is credited to the `feeChangeAccount` if the transaction names one and
-  it is registered, and goes to the treasury if it does not
-  1. exactly `minfee` is sent to the fee pot
-  1. `minfeeAt(adjusted_tier_coeff) - minfee` is sent to the treasury
+  1. `txfee` is sent to the fee pot
 
 When **phase-2 validation fails** and collateral is collected instead of `txfee`, settlement follows the
-same shape and the fee change credit goes to the same place: `minfee` to the fee pot,
-`minfeeAt(adjusted_tier_coeff) - minfee` to the treasury, and the remainder of the collected collateral
-to the `feeChangeAccount` if the transaction names a registered one, or to the treasury if it does not.
-
-<!-- PORTABILITY: once CIP-0192 (PR #1218) merges, repoint this at the repo-relative ../CIP-0192 -->
-Note that this diverges from
-[CIP-0192](https://github.com/cardano-foundation/CIPs/pull/1218), which states that
-collateral collection needs no change and that any overpayment goes to the fee pot.
-
-To ensure correct accounting, the credit to `feeChangeAccount` (item 2 above), as well as 
-items 3 and 4, appear in the produced/consumed 
-calculation as separate items. Item 2 is not bundled with other debits and credits the tx 
-is making to/from accounts.
-
-Any Plutus script run by the transaction would not have access to the amount of change 
-given to the change account address. For this reason, a script cannot use the fee change amount 
-as input to decide whether its constraints are satisfied. So, the fee change credit cannot affect the 
-outcome of script validation locally vs. 
-at block-application time. The double satisfaction problem does not apply here, as it is not possible to 
-express a Plutus script constraint that depends on the change fee (due to it not being included in
-TxInfo). The change fee cannot, therefore, satisfy (or fail to satisfy) either one or two constraints. 
+same path.
 
 The following changes to transaction application ensure correct tier specification 
 with respect to `policyState`:
@@ -826,7 +782,6 @@ Rule 2 depends on the numeric encoding of the tier labels, so it is worth statin
 `urgent = 0` and `standard = 1`, i.e. **the more urgent tier is the numerically smaller one**. Under that
 encoding `tier_no ≤ adjusted_tier_no`.
 
-Note that these constraints together guarantee that the change amount is never negative.
 A transaction that does not post enough to cover its 
 adjusted tier's coefficient is simply invalid for inclusion at that tier (see 
 [Revalidation and stale fees](#revalidation-and-stale-fees) for the resulting eviction risk).
@@ -928,10 +883,7 @@ p_0.coeff = max( F, ( p_1.coeff × (C·tNum·D + tDen·N − tNum·C) ) / (C·tN
 ```
 
 with the division truncating toward zero. The multiplier's numerator is never negative, since `D ≥ 1`,
-so the real-valued form's `max(0, …)` is discharged rather than dropped. The outer `max` with `F` is a
-ledger invariant rather than a controller recommendation: settlement sends
-`minfeeAt(adjusted_tier_coeff) − minfee` to the treasury, which underflows if a coefficient ever falls
-below `F`. Floating-point arithmetic is not part of consensus.
+so the real-valued form's `max(0, …)` is discharged rather than dropped. The outer `max` with `F` is a ledger invariant rather than a controller recommendation: it holds every quote at or above the ordinary minimum fee.
 
 **NOTE: This section is normative: the state shape, the windowed utilisation computation, and the
 update rule of step 4. The inputs to the rule (`target`, `D`, and the window lengths) are protocol
@@ -1010,17 +962,8 @@ constant fixed in the ledger specification.
 The transaction data `TxInfo` that is shown to Plutus scripts will be affected as follows:
 
 - include the `tx_tier` as a field 
-- include `account_address` as a field
 
-For this reason, a new version of Plutus will be required. 
-The new-version Plutus scripts will be unable to see the amount of change given to the account, 
-or the tier coefficient 
-the transaction will be charged at. However, in addition to being able to view the two new fields, new-version 
-scripts must also be written with the following change in mind:
-the preservation of value calculation has been changed by this proposal in a way that 
-they would be unable to reconstruct internally. This is because new-version scripts will not have access 
-to the exact fee change or the 
-exact amount sent to the treasury.
+For this reason, a new version of Plutus will be required.
 
 ### Block production and node policy
 
@@ -1030,7 +973,7 @@ Block producers must account for fee change over time under dynamic fees. Consid
 2. A Ranking Block is produced, but the submitted transaction misses it due to the congestion.
 3. The urgent price increases, and the submitted transaction becomes ineligible for RB inclusion. It remains queued for EB selection if it still covers the standard quote.
 
-To protect EB fee validity, a prudent producer fills an EB only with transactions whose max fee covers the standard quote one price update ahead. One update can fire between selection and the certification check, and an EB filled this way cannot fail fee validation when certified. The rule is EB-specific: RB inclusion is immediate, so RB selection needs only the current urgent quote. Admission checks the current standard quote without requiring this buffer, as specified in [Revalidation and stale fees](#revalidation-and-stale-fees).
+To protect EB fee validity, a prudent producer fills an EB only with transactions whose posted fee covers the standard quote one price update ahead. One update can fire between selection and the certification check, and an EB filled this way cannot fail fee validation when certified. The rule is EB-specific: RB inclusion is immediate, so RB selection needs only the current urgent quote. Admission checks the current standard quote without requiring this buffer, as specified in [Revalidation and stale fees](#revalidation-and-stale-fees).
 
 Reminder:
 
@@ -1044,25 +987,13 @@ $$ \mathrm{stepBound}_{l} = 0 $$
 
 For EB selection of either a standard or an urgent transaction:
 
-$$ \mathrm{maxFee} \ge \mathrm{quote}_{\mathrm{standard}} \times \left(1+\mathrm{stepBound}_{\mathrm{standard}}\right) $$
+$$ \mathrm{postedFee} \ge \mathrm{quote}_{\mathrm{standard}} \times \left(1+\mathrm{stepBound}_{\mathrm{standard}}\right) $$
 
-This buffered fee-cap check applies at EB selection. Admission requires only the current standard quote. The ledger itself demands no buffer: at inclusion, the posted maximum need only cover the quote at that moment.
+This buffered fee check applies at EB selection. Admission requires only the current standard quote. The ledger itself demands no buffer: at inclusion, the posted fee need only cover the quote at that moment.
 
-Submitters may use the lane-specific $\mathrm{stepBound}$ values to choose optional headroom. A lane's quote can rise to at most $\mathrm{quote} \times (1 + \mathrm{stepBound})^k$ over $k$ worst-case updates. A transaction that queues through those updates remains eligible for retention while its posted maximum covers a current quote for a permitted inclusion path. At the recommended operating targets and $D = 16$, the urgent-lane $\mathrm{stepBound}$ is $1/16$ (target $0.5$) and the standard-lane $\mathrm{stepBound}$ is $1/48$ (target $0.75$). To cover four worst-case updates, a wallet may post roughly 27% above the current urgent quote or roughly 8.6% above the current standard quote; to cover both paths for an urgent transaction, it uses the larger of its two lane amounts. These are optional buffers against price movement, not admission requirements. Any unused buffer is refunded if the transaction specifies a registered refund account. [CIP-0192](https://github.com/cardano-foundation/CIPs/pull/1218) describes this refund mechanism.
+Submitters may use the lane-specific $\mathrm{stepBound}$ values to choose optional headroom. A lane's quote can rise to at most $\mathrm{quote} \times (1 + \mathrm{stepBound})^k$ over $k$ worst-case updates. A transaction that queues through those updates remains eligible for retention while its posted fee covers a current quote for a permitted inclusion path. At the recommended operating targets and $D = 16$, the urgent-lane $\mathrm{stepBound}$ is $1/16$ (target $0.5$) and the standard-lane $\mathrm{stepBound}$ is $1/48$ (target $0.75$). To cover four worst-case updates, a wallet may post roughly 27% above the current urgent quote or roughly 8.6% above the current standard quote; to cover both paths for an urgent transaction, it uses the larger of its two lane amounts. These are optional buffers against price movement, not admission requirements.
 
-The urgent premium is scoped to the Ranking Block (rb-only). An urgent transaction included via an Endorser Block instead pays the standard quote at inclusion time, and the refund returns everything above it. The premium buys the reserved lane. A user whose transaction does not receive Ranking Block inclusion does not pay for it.
-
-If the posted maximum does not cover the inclusion-point quote, the transaction is invalid for inclusion. Checking the quote for the actual inclusion path makes that invariant hold even while the lane quotes are inverted.
-
-Settlement at inclusion splits the posted bid three ways:
-
-```mermaid
-flowchart LR
-    INC["Transaction included:<br/>posted bid b,<br/>quote q at inclusion time"] --> BASE["Base: the ordinary min fee,<br/>to the fee pot"]
-    INC --> PREM["Premium: q minus base,<br/>to the treasury"]
-    INC --> REF["Refund: b minus q,<br/>to the refund account"]
-    EBNOTE["Urgent transaction included<br/>via EB: q is the<br/>standard quote"] -.-> INC
-```
+If the posted fee does not cover the inclusion-point quote, the transaction is invalid for inclusion. Checking the quote for the actual inclusion path makes that invariant hold even while the lane quotes are inverted.
 
 ### Endorser Block announcement threshold
 
@@ -1098,7 +1029,7 @@ The fraction follows the urgent target because a displaced non-certificate Ranki
 
 None of these rules requires a validator to know anything about any mempool. Fee validation enforces that every Ranking Block transaction pays the urgent quote, and the quote itself is recomputable from the chain alone: each controller update is a fixed formula over the utilisation of the blocks before it. When `LEDGERS` processes the immutable EB named by a certificate, it accumulates the `SDPolicy` resource totals in `currentClause`, and the certificate-inclusion rule compares them with the RB-relative thresholds above. The age escape only counts Ranking Blocks since an EB certificate last entered the chain. A validator that holds only the chain can decide every rule in this section. What a producer's mempool contained never enters into it.
 
-A valid Ranking Block cannot contain a transaction whose on-ledger fee authorisation fails to cover the applicable urgent quote. The premium goes to the treasury rather than the producer, so the protocol offers the producer no direct fee revenue when it undercuts that quote or suppresses an EB. This is an incentive argument, not a broader anti-bribery guarantee: off-chain rebates and side payments, paid ordering within the urgent lane, censorship, withholding, and MEV remain open for the Incentives section. The residual behaviour here is EB suppression: a producer declines to announce a qualifying EB. The RB remains urgent-only regardless, and a later producer can announce the batch. This argument addresses latency only. Withholding also moves the standard quote ([Standard controller: 10-block capacity-weighted window](#standard-controller-10-block-capacity-weighted-window)). The simulator announces eligible EBs eagerly and does not model withholding, off-protocol side payments, or other adversarial producer behaviour. We explored work-conserving variants that admitted standard transactions into underfull RBs at the standard rate. They retain more value at light loads, but they do not ledger-enforce the applicable urgent quote for RB inclusion, and they leave below-quote side-payment incentives open. We rejected them.
+A valid Ranking Block cannot contain a transaction whose on-ledger fee fails to cover the applicable urgent quote. The premium goes to the treasury rather than the producer, so the protocol offers the producer no direct fee revenue when it undercuts that quote or suppresses an EB. This is an incentive argument, not a broader anti-bribery guarantee: off-chain rebates and side payments, paid ordering within the urgent lane, censorship, withholding, and MEV remain open for the Incentives section. The residual behaviour here is EB suppression: a producer declines to announce a qualifying EB. The RB remains urgent-only regardless, and a later producer can announce the batch. This argument addresses latency only. Withholding also moves the standard quote ([Standard controller: 10-block capacity-weighted window](#standard-controller-10-block-capacity-weighted-window)). The simulator announces eligible EBs eagerly and does not model withholding, off-protocol side payments, or other adversarial producer behaviour. We explored work-conserving variants that admitted standard transactions into underfull RBs at the standard rate. They retain more value at light loads, but they do not ledger-enforce the applicable urgent quote for RB inclusion, and they leave below-quote side-payment incentives open. We rejected them.
 
 The threshold by itself can starve a trickle load. At very light standard traffic, pooled transactions below every resource threshold can wait indefinitely, and anything that depends on their outputs waits with them. We therefore add a time-gated escape: a certificate for a below-threshold EB can enter the chain once at least K Ranking Blocks have been produced since an EB certificate was last included. The inclusion of any EB certificate resets the count. Both the threshold and the escape are ledger rules, checked when a Ranking Block includes a certificate. A Ranking Block that includes a certificate for a non-qualifying EB is invalid. The rule extends the certificate-inclusion checks that CIP-164 already defines, which every node performs before it accepts a block. Both inputs are on the chain: the count comes from the chain itself, and the certified EB's immutable body determines the `SDPolicy` resource totals that the certificate-inclusion rule checks. Because every certificate inclusion resets the count, at most one below-threshold certificate can appear per K intervals. A reset on certificate inclusion, rather than on announcement, matches what the rule rations: an announced EB that never certifies consumes no Ranking Block space, so it does not reset the count. The escape is permissive, not compulsory. Announcement remains a producer action, and the suppression analysis above is unchanged. The rule remains removable without change to any other rule.
 
@@ -1167,7 +1098,7 @@ CPS-0031 asks that urgent transactions have a way to avoid value-destroying dela
 
 #### Goal 2: permissionless access
 
-CPS-0031 requires that priority be available to anyone willing to fulfil the necessary prerequisites, and not negotiated through relationships or private arrangements. Under this mechanism the only prerequisite is the fee. Any transaction whose posted fee covers the urgent quote is eligible for the urgent lane. The quote is a single posted price that every node computes from the chain by the same formula, so every user sees the same cost at the same time, and no gatekeeper sits between a user and the lane. A relationship cannot substitute for the quote either: a Ranking Block that contains a transaction whose fee authorisation does not cover the urgent quote is invalid, so a producer cannot sell below-quote access at any price. The premium above the ordinary min fee goes to the treasury rather than to the producer, and [Incentives](#incentives) argues that this removes the direct benefit of an off-chain agreement to sell below-quote access, while recording that other off-chain arrangements remain possible. This is the public counterpart of the private SPO arrangements that CPS-0031 reports and rejects: the same priority, but uniformly priced, open to all, and verifiable on-chain.
+CPS-0031 requires that priority be available to anyone willing to fulfil the necessary prerequisites, and not negotiated through relationships or private arrangements. Under this mechanism the only prerequisite is the fee. Any transaction whose posted fee covers the urgent quote is eligible for the urgent lane. The quote is a single posted price that every node computes from the chain by the same formula, so every user sees the same cost at the same time, and no gatekeeper sits between a user and the lane. A relationship cannot substitute for the quote either: a Ranking Block that contains a transaction whose fee does not cover the urgent quote is invalid, so a producer cannot sell below-quote access at any price. The premium above the ordinary min fee goes to the treasury rather than to the producer, and [Incentives](#incentives) argues that this removes the direct benefit of an off-chain agreement to sell below-quote access, while recording that other off-chain arrangements remain possible. This is the public counterpart of the private SPO arrangements that CPS-0031 reports and rejects: the same priority, but uniformly priced, open to all, and verifiable on-chain.
 
 #### Goal 3: predictability over raw speed
 
@@ -1540,7 +1471,6 @@ Mainnet activation uses the [initial compatibility settings](#initial-compatibil
 The proposal is active when all of the following are true:
 
 - [ ] CIP-164 (linear Leios) is active on mainnet, or one hard fork activates both CIP-164 and this mechanism.
-- [ ] The fee change CIP, which specifies the refund mechanism, is merged and active.
 - [ ] The formal ledger specification of the new rules is complete and merged upstream. The rules are: RB lane eligibility, fee settlement, the per-lane quote update, and the EB certificate threshold with the age escape.
 - [ ] The Agda mempool specifications for Leios with urgency signalling are complete and merged upstream.
 - [ ] Simulation or testnet evidence covers the reference-script and execution-unit branches of the EB threshold rule.
@@ -1549,7 +1479,7 @@ The proposal is active when all of the following are true:
 - [ ] Compatibility tests confirm that otherwise valid existing transactions omitting the lane field and offering the ordinary minimum fee remain admissible and RB-eligible under the initial settings, including when EB production is unavailable.
 - [ ] Load tests on a public testnet use the recommended dynamic operating settings and replay a published synthetic workload with assigned value-decay profiles against a flat-fee comparator. The metrics and pass margins are declared before the tests run, and they include both a central measure and a 95th-percentile measure of urgent-class inclusion delay in blocks. Under congestion, urgent-class results improve by at least the declared margins. At low and trickle load, standard-class and overall results stay within the declared regression bounds, and those bounds cover the 95th-percentile standard-class delay as well as its mean.
 - [ ] An independent audit of the specification, the implementation, and the incentives analysis is published. Material findings from the audit are resolved.
-- [ ] Wallets and transaction-construction libraries support the new transaction fields: lane choice, maximum fee, and refund account.
+- [ ] Wallets and transaction-construction libraries support the new lane-choice field and set posted fees from the current lane quotes.
 - [ ] The community agrees on the initial values of the protocol parameters, consistent with [Initial compatibility settings](#initial-compatibility-settings).
 - [ ] A hard fork enables the mechanism on mainnet.
 
@@ -1572,8 +1502,6 @@ The work items, in approximate order:
 Transaction urgency signalling changes the rules by which transactions are admitted to Ranking Blocks under linear Leios. Where this affects ledger validation, transaction format, fee calculation, or block validity, it requires a new major protocol version and a new ledger era, and [CIP-84](../CIP-0084) applies.
 
 A hard-fork event enables the mechanism, either as part of the linear Leios hard fork or in a later hard fork. Incompatible changes require a successor CIP and a subsequent protocol version.
-
-This CIP also depends on [the fee change CIP](https://github.com/cardano-foundation/CIPs/pull/1218).
 
 ### Relationship to CIP-183: conflict-based fee priority
 
