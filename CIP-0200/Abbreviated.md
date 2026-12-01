@@ -50,18 +50,7 @@ An urgent transaction's fee must cover the urgent lane's fee at the time of bloc
 
 If a transaction in the mempool does not cover the lowest of the two lanes' fees at any point after admission, it should be evicted.
 
-An urgent transaction may be put into an EB, for example if an RB is full of other urgent transactions or carries an EB certificate. In this case, the difference between the transaction's fee and the standard fee price will be refunded to a change account if specified.
-
-#### Refunds
-
-A transaction may specify an account. This account will be used for refunds.
-
-Refunds can occur for one reason: A transaction's offered fee is higher than the current fee of the lane it ended up in.
-
-This can occur in three cases:
-* An urgent transaction is added to an EB instead of an RB, and the urgent fee price is higher than the standard fee price
-* The transaction fee is higher than required as a buffer to price movement
-* The transaction fee is higher than required because the price decreased
+An urgent transaction may be put into an EB, for example if an RB is full of other urgent transactions or carries an EB certificate. The full posted fee will still be taken.
 
 ### How
 
@@ -85,13 +74,11 @@ When creating an EB, add transactions to it in a FIFO manner from the mempool.
 
 We add a new field to state the transaction's intended lane.
 
-We add a new field for an optional refund account.
-
 We extend the rules to check a tx's fee is appropriate for its block type.
 
 We extend the rules to ensure the only transactions added to an RB are urgent.
 
-If the tx has a refund account specified, we refund any unused fee. If no refund account is specified, the unused fee goes to the treasury.
+The entire fee (including fee above the actual lane price) goes to the fee pot.
 
 Pricing information is added to the `LedgerState`.
 
@@ -101,7 +88,7 @@ An EB certificate is invalid if it carries less than 50% of the capacity of an R
 
 #### Plutus
 
-New version. Scripts can see the lane and refund account but not the refund amount.
+New version. Scripts can see the selected lane.
 
 #### Compatibility and initial settings
 
@@ -115,18 +102,14 @@ Target fill rate will initially be set to 1.0, meaning dynamic pricing will be t
 
 ### Common misconceptions: clarified
 
-* Refunds support two cases:
-  * The transaction offers the urgent fee but ends up in an EB
-  * The transaction offers headroom in its fee to reduce the risk of eviction due to price increases, but not all of that headroom is required at the time of inclusion
-* The premium above the ordinary minimum fee goes to the treasury, so producers aren't incentivised to prefer RBs over EBs, which could negatively impact linear Leios' improvements.
+* The premium above the ordinary minimum fee goes to the fee pot.
 * Under the normal block-production policy, a ready, qualifying EB certificate takes precedence over a direct RB transaction payload, regardless of urgent backlog. Urgent transactions therefore do not displace EBs under this policy.
-* A transaction entering the urgent lane is eligible, but not guaranteed, to be included in an RB. If it instead enters an EB, it pays the standard quote at inclusion time, with the excess being refunded (assuming the transaction specifies a registered refund account).
+* A transaction entering the urgent lane is eligible, but not guaranteed, to be included in an RB. It may instead enter an EB.
 * Each lane’s price is deterministically calculated using data from prior blocks. A transaction can offer a larger fee to act as headroom against quote increases; this does not buy an earlier queue position, it just protects against eviction.
 * The standard lane has its own, separate, price controller; it is not derived from the urgent quote.
 * A standard transaction is _never_ eligible to enter an RB, even if a produced RB would be otherwise empty.
 * Both lanes are dynamically priced. This doesn't mean, however, that either lane will be priced higher than min fee at all times. Only once windowed utilisation exceeds the target (by default in our specification, 50% for the urgent lane and 75% for the standard lane) does the price increase; below the target, the price decreases, but it won't decrease below min fee.
 * The reason standard transactions may never enter RBs is so that RB entry is ledger-enforceable. This is desirable because it means that standard transactions can't tip producers and hope to be included in an RB. Urgent transactions _can_ still do this, but the incentives to do so are weaker than linear Leios without these changes, due to the urgent fee being required in addition to the tip.
-* A small portion of certainty is given up. If a transaction elects to use a refund account, certainty of collected fees is lost; since [CIP-159](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0159), the refund account's balance after transaction inclusion is already uncertain. Note that this is not a loss of determinism in kind, due to the existence of accounts.
 
 ### A note on linear Leios, as specified in CIP-0164
 
