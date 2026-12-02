@@ -1784,25 +1784,20 @@ when the backing is held separately. At each distribution’s usual snapshot,
 credit the live deposit to the **output’s staking credential** under the same
 eligibility and delegation rules as the ADA in its `Value`.
 
-Suppose a wallet commits **10 ADA** and delegates to both a pool and a DRep.
-Each cell shows how much weight the output contributes **to the pool and to
-the DRep**, measured separately.
+Suppose a wallet commits **10 ADA** at an address whose staking credential
+is eligible and delegated to both a pool and a DRep. Under the recommended
+rule, either output form contributes the same weight.
 
-| Output at the snapshot | CIP recommendation | Dijkstra prototype |
+| Output at the relevant snapshot | Pool stake | DRep voting weight |
 | --- | ---: | ---: |
-| Minimum-ADA · 10 ADA in `Value`, including 2 ADA of backing | 10 ADA each | 10 ADA each |
-| Deposit-backed · 8 ADA in `Value` + 2 ADA external deposit | **10 ADA each** | **8 ADA each** |
+| Minimum-ADA · 10 ADA in `Value`, including 2 ADA of backing | 10 ADA | 10 ADA |
+| Deposit-backed · 8 ADA in `Value` + 2 ADA external deposit | 10 ADA | 10 ADA |
 
-**The incentive depends on which ADA counts.** The prototype counts only ADA
-in `Value`. Under that policy, consolidating several deposit-backed outputs
-can free ADA to earn rewards and carry voting weight when placed in an
-eligible, delegated output. A wallet can also retain that weight by choosing
-the minimum-ADA form in the first place. Giving equal weight to the same
-10 ADA lets the wallet choose the form that fits its payment. If the protocol later aims
-to encourage a switch, it can deliberately favor a form when calculating pool
-stake, DRep voting weight, or both. Either way, the ledger counts the deposit
+If the output address has no staking credential, neither distribution gets
+any weight from it. Even when a delegated wallet funds the deposit, its
+delegation does not carry over to the output. The ledger counts the deposit
 once in the ADA supply.
-[Stake distribution](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/derived-distributions.md#ds-stake) · [DRep voting distribution](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/derived-distributions.md#ds-voting) · [ADA conservation](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/ledger-effects.md#ds-state-conservation)
+[Non-staking application state (UC4)](#uc4-ada-held-in-non-staking-application-state) · [Prototype coverage](#92-what-the-tests-verify) · [ADA conservation](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/ledger-effects.md#ds-state-conservation)
 
 <a id="376-script-contexts-and-legacy-plutus-mode"></a>
 <a id="386-script-contexts-and-legacy-plutus-mode"></a>
@@ -2012,10 +2007,16 @@ build targets, seed and settings for these overlapping runs.
 
 **Scope.** The prototype’s V1 uses a fixed base allowance of 250 bytes. The
 companion CIP specifies 193 bytes plus the actual address size. Its base
-allowance therefore matches the prototype’s for a 57-byte address. Dedicated
-tests for stake and voting remain open, as does rollback across consensus
-and downstream services. The verification record tracks coverage for each rule.
-[Coverage by rule](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/verification.md#current-implementation-status) · [Formula integration and replay cases](../backlog/issues/prototype/PROTO-03-tests.md#deposit-integration-cases)
+allowance therefore matches the prototype’s for a 57-byte address.
+[Formula integration and replay cases](../backlog/issues/prototype/PROTO-03-tests.md#deposit-integration-cases)
+
+For pool stake and DRep voting weight, the prototype counts only ADA in
+`Value`. An eligible, delegated output with 8 ADA in `Value` and a 2 ADA
+external deposit contributes 8 ADA to each distribution it participates in.
+If the recommended rule is adopted, the implementation and its tests must
+also credit the 2 ADA deposit. Rollback across consensus and downstream
+services also needs testing.
+[Recommended stake and voting rule](#7-stake-and-voting-weight) · [Prototype distribution rules](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/derived-distributions.md) · [Coverage by rule](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/verification.md#current-implementation-status)
 
 <a id="53-reference-transaction-construction-api"></a>
 
@@ -2198,10 +2199,11 @@ anyone reconstruct how the ledger arrived at the amount.
    **2 ADA** to credit in the transaction net. The ledger uses the same
    calculation at validation and on replay.
 
-This event-sourcing approach requires earlier rules to remain available
-while live outputs depend on them. The storage cost of the slot per output
-and of retaining the shared history still needs to be measured.
-[Off-chain calculation](#34-building-transactions-outside-the-node) · [Ledger checks](#41-what-the-ledger-checks-at-inclusion) · [Accounting state](#51-what-the-accounting-state-stores)
+This event-sourcing approach requires earlier pricing rules to remain
+available while live outputs depend on them. During implementation, measure
+the additional bytes per live entry for its creation slot and the storage
+used by the shared pricing history.
+[Off-chain calculation](#34-building-transactions-outside-the-node) · [Accounting state](#51-what-the-accounting-state-stores) · [Acceptance criteria](#1-acceptance-criteria)
 
 #### 1.4 Why keep existing deposits fixed when storage prices change?
 
@@ -2249,9 +2251,10 @@ Tying release to the output’s spending conditions preserves that incentive.
 
 #### 2.2 What would changing the cost formula alone solve?
 
-With the **UTxO Storage Cost Formula** alone, a wallet can price a change
-output before choosing its final ADA amount. That resolves the sizing problem
-in UC5. With the existing output form, Bob still receives ADA alongside his
+With the **UTxO Storage Cost Formula** alone, a wallet can calculate the
+storage requirement of any new output before choosing its ADA amount.
+Changing only that amount during balancing leaves the requirement unchanged.
+With the existing output form, Bob still receives ADA alongside his
 token. The separate deposit lets Alice send him an independently spendable
 output containing the token and zero ADA.
 [UC5 worked example](#transaction-builder-friction) · [Companion formula](../CIP-%3F%3F%3F%3F-utxo-cost-formula/README.md)
@@ -2302,7 +2305,7 @@ deposit after a price change.
 
 - <a id="uc1-the-frozen-wallet"></a>[UC1. The frozen wallet](../CPS-0037/README.md#use-case-frozen-wallet) — All available ADA backs the replacement. The fee still needs another source, such as a sponsor.
 - <a id="uc3-funding-ada-controlled-by-the-recipient"></a>[UC3. Funding ada controlled by the recipient](../CPS-0037/README.md#use-case-fund-for-someone-else) — The sender still funds a push payment and the recipient controls the backing. A recipient-funded claim still requires their participation.
-- <a id="uc4-ada-held-in-non-staking-application-state"></a>[UC4. Ada held in non-staking application state](../CPS-0037/README.md#use-case-non-staking-state) — The ADA still earns no pool rewards while committed at this address. Using a staking credential remains an option only where the application permits it.
+- <a id="uc4-ada-held-in-non-staking-application-state"></a>[UC4. Ada held in non-staking application state](../CPS-0037/README.md#use-case-non-staking-state) — Unchanged. The recommended rule credits the deposit to the state output’s staking credential. If that address has no eligible pool delegation, its backing earns no pool rewards in either output form.
 - <a id="uc7-successor-output-top-up"></a>[UC7. Successor-output top-up](../CPS-0037/README.md#use-case-continuing-output) — A 2 ADA reserve still leaves 0.4 ADA to find for a 2.4 ADA successor. A buffer or another input can cover it as before.
 
 <a id="business-flow-friction"></a>
@@ -2334,19 +2337,20 @@ shortfall to TopTx. Its operator supplies the missing ADA and pays the batch fee
 
 ##### UC5. Transaction construction and change balancing
 
-We developed output pricing and deposit accounting together and chose to
-publish them as **two complementary CIPs** so either change can be adopted
-on its own. We **strongly recommend shipping both in the same protocol
-upgrade**. The Dijkstra prototype implements deposit accounting alongside an
-earlier version of the companion formula. The two changes answer different
-questions when a wallet returns change. [Dijkstra implementation and scope](#9-the-dijkstra-ledger-prototype)
+The **UTxO Storage Cost Formula** prices each new output. **This CIP**
+accounts for the net backing that the transaction must supply or can release.
+We developed the two CIPs together. Either can be adopted independently,
+and we **strongly recommend shipping both in the same protocol upgrade**.
+The Dijkstra prototype implements deposit accounting with an earlier version
+of the companion formula. [Dijkstra implementation and scope](#9-the-dijkstra-ledger-prototype)
 
-**How much backing does the change output need?** Wallet libraries can
-already automate balancing. Today, in the CPS example,
-a zero-ADA placeholder gives a minimum of 961,130 lovelace. Writing that amount
-takes four more bytes and raises the minimum to **978,370 lovelace**. The
-**UTxO Storage Cost Formula** lets the wallet price either output form before
-setting its ADA amount. Writing the change amount then leaves its price unchanged.
+**What does the formula change for a builder?** Once the address, native
+assets, datum and reference script are known, the builder can calculate the
+storage requirement for either output form. A change output illustrates
+the difference. In the CPS example, today’s rule prices a zero-ADA
+placeholder at 961,130 lovelace. Writing that amount takes four more bytes
+and raises the minimum to **978,370 lovelace**. With the companion formula,
+setting the ADA amount leaves the storage requirement unchanged.
 [CPS sizing example](../CPS-0037/README.md#a-circular-dependency-between-funding-and-cost) · [Companion formula](../CIP-%3F%3F%3F%3F-utxo-cost-formula/README.md)
 
 ![Writing the first estimate grows the ADA field from one byte to five, raising the minimum by 17,240 lovelace. The companion formula makes the requirement independent of the ADA amount.](images/uc5-change-sizing.svg)
@@ -2357,9 +2361,9 @@ subtracts the original backing recovered from the inputs. For an input created
 under the proposal, the builder uses its creation slot to look up the formula
 and parameters that priced it. The wallet signs the difference and funds the
 shortfall or designates an output for a net refund. A subtransaction can
-delegate settlement to the enclosing transaction. If a funding input adds a
-token to change, the builder must still price the change output again and
-balance the final fee.
+delegate settlement to the enclosing transaction. If a funding input adds
+another distinct native asset to change, the builder must price that output
+again. The transaction fee still needs to be balanced.
 [CPS use case 5](../CPS-0037/README.md#use-case-transaction-construction) · [Calculating the net](#24-computing-and-reviewing-the-net) · [Funding a subtransaction](#251-building-a-token-only-subtx)
 
 ##### UC6. High-fan-out distribution
@@ -2430,10 +2434,10 @@ Rounding up the deposit would violate the exact-deposit rule.
 
 ## Open Questions
 
-- **Should external deposits count toward pool stake and DRep voting weight?**
-  This CIP recommends counting eligible deposits under the output’s staking
-  credential in both distributions. The prototype counts only ADA in `Value`.
-  The protocol decision is open. [Comparison of the two rules](#7-stake-and-voting-weight)
+- **Will the recommended stake rule be adopted at activation?** This CIP
+  recommends crediting eligible external deposits to the output’s staking
+  credential for both pool stake and DRep voting weight. That rule awaits
+  protocol agreement. [Recommended stake and voting rule](#7-stake-and-voting-weight)
 - **How should wallets query historical pricing?** A builder needs each
   input’s creation slot or migration marker and the shared pricing history
   at the same chain point. The open question is which common query format
@@ -2456,8 +2460,9 @@ Rounding up the deposit would violate the exact-deposit rule.
       activation choices, including signed settlement, transaction encoding
       and the Plutus script context.
 - [ ] Establish ADA conservation, exact deposits and release at the original
-      price in the formal specification. Measure storage per live output
-      and the cost of retaining and querying history against the chosen pricing rule.
+      price in the formal specification. For the activation implementation,
+      record the extra bytes per live entry for its allocation origin and
+      the cost of storing and querying the shared pricing history.
 - [ ] Verify the activation implementation against independent expected results
       for both output forms, including price changes, collateral on script
       failure, and pool stake and DRep voting weight at their snapshots.
