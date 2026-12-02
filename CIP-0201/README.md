@@ -14,6 +14,8 @@ Implementors: []
 Discussions:
     - CPS PR: https://github.com/cardano-foundation/CIPs/pull/1270
     - Original PR: https://github.com/cardano-foundation/CIPs/pull/1271
+Solution To:
+    - CPS-0038 | Trustworthy Off-chain Message Dissemination: https://github.com/cardano-foundation/CIPs/pull/1270
 Created: 2026-07-21
 License: CC-BY-4.0
 ---
