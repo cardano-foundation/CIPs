@@ -734,7 +734,7 @@ This standard does not change [CIP-8] or [CIP-30]. Plain CIP-8 signing remains v
 ### Implementation Plan
 
 - [x] Test vectors and a dependency-free reference encoder, published with this CIP.
-- [ ] Review of this CIP by the CIP editors and by wallet, dApp and protocol engineers in the CIP pull request.
+- [x] Review of this CIP by the CIP editors and by wallet, dApp and protocol engineers in the CIP pull request.
 - [ ] Reference JavaScript/TypeScript SDK for dApp and wallet integration, with documentation, examples and at least 95% unit and integration test coverage.
 - [ ] On-chain verification library and example validator, published with the SDK.
 - [ ] Work with wallet teams to implement the `signTypedData` extension and its signing-prompt UX.
