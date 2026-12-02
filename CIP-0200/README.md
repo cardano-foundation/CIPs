@@ -248,7 +248,7 @@ Each transaction payload therefore enters the controller signals exactly once:
 - an RB payload when its non-certificate Ranking Block is produced;
 - an EB payload when its Endorser Block is certified.
 
-An EB announcement is not a controller event and gets no window entry. An announcement is a claim in an RB header, and no ledger rule can check that a real, available EB stands behind it. If announcements counted, a producer can move the standard quote with cost-free fake announcements. The window entries are therefore processed blocks only: non-certificate Ranking Blocks, certificate-carrying Ranking Blocks, and certified Endorser Blocks.
+An EB announcement is not a controller event and gets no window entry. An announcement is a claim in an RB header, and no ledger rule can check that a real, available EB stands behind it. If announcements counted, a producer can move the standard quote with cost-free fake announcements. The standard window's entries are therefore processed blocks only: non-certificate Ranking Blocks, certificate-carrying Ranking Blocks, and certified Endorser Blocks.
 
 Both controllers observe the same payload-application events, but they calculate different utilisation values from them.
 
@@ -819,9 +819,7 @@ additional checks
 are performed, and this state is further updated, given the current protocol parameters and 
 the block type, with the following steps.
 
-This rule runs once per **processed block**, i.e. a non-certificate Ranking Block, a certificate-carrying
-Ranking Block, or a certified Endorser Block. A certificate-carrying Ranking Block has no transaction payload, so it enters the window carrying zero usage *and* zero capacity
-EB announcements are not processed blocks (as they don't go on-chain until they're put in an RB).
+This rule runs once per **Ranking Block**: after the transactions of a non-certificate Ranking Block, or, for a certificate-carrying Ranking Block, after the transactions of the Endorser Block it certifies ([Block validity](#block-validity)). Each controller is therefore updated once per Ranking Block, as [Shared update rule](#shared-update-rule) requires. A certificate-carrying Ranking Block has no transaction payload, so it enters the standard window only, as an entry with zero usage *and* zero capacity (step 3). It does not enter the urgent window. EB announcements are not processed blocks (as they don't go on-chain until they're put in an RB).
 
 The steps are:
 
@@ -832,10 +830,12 @@ The steps are:
   1. For each tier `t`, fill in the capacity fields of `currentClause(t)` from the block type, as described 
   under [Ledger Rule Changes](#ledger-rule-changes): the RB urgent reservation capacity for the `urgent` 
   clause, and the producing block's own capacity for the `standard` clause. Full RB limits are for a 
-  non-certificate Ranking Block (and 0 for a 
-  certificate-carrying Ranking Block), and EB limits are for a certified Endorser Block.
-  1. For each tier `t`, prepend `currentClause(t)` to `diversityPolicy(t)`, dropping the oldest entry 
-  whenever the list exceeds `windowSize(t)` entries. Write the resulting list as 
+  non-certificate Ranking Block, and EB limits are for a certified Endorser Block.
+  1. For each tier `t`, prepend `currentClause(t)` to `diversityPolicy(t)`, dropping the oldest entries 
+  whenever the list exceeds `windowSize(t)` entries. If the rule is running for a certified Endorser 
+  Block, first prepend to `diversityPolicy(standard)` an entry for the certificate-carrying Ranking 
+  Block, with zero usage, zero capacity and `coeff = rawCoeff(standard)`; the urgent window receives 
+  no such entry. Write the resulting list as 
   `P_t = [p_0, p_1, …, p_{k−1}]`, most recent first, with `k = min(windowSize(t), |P_t|)`: `p_0` is the 
   clause for the block being finalized, and `p_1` the clause for the previous processed block
   1. For each tier `t`, set `p_0.coeff` to the coefficient produced by applying the controller update of 
