@@ -1,5 +1,5 @@
 ---
-CIP: ?
+CIP: "?"
 Title: Typed Structured Data Hashing and Signing
 Category: Wallets
 Status: Proposed
@@ -8,7 +8,7 @@ Authors:
     - Midgard Labs <info@midgardlabs.io>
 Implementors: []
 Discussions:
-    - https://github.com/cardano-foundation/CIPs/pull/?
+    - Original PR: https://github.com/cardano-foundation/CIPs/pull/1343
 Created: 2026-11-30
 License: CC-BY-4.0
 ---
@@ -25,7 +25,7 @@ This CIP defines how to hash and sign typed, structured data on Cardano. It spec
 4. a single signature scheme: a plain Ed25519 signature over a fixed-length, domain-tagged message, verifiable both off-chain and on-chain with `verifyEd25519Signature`;
 5. a JSON representation of typed data and a [CIP-30] extension, `signTypedData`, through which dApps request signatures and wallets display what is being signed.
 
-## Motivation: why is this CIP necessary?
+## Motivation: Why is this CIP necessary?
 
 Signed off-chain messages are a basic building block for decentralised applications: governance and DAO voting, delegated or batched actions, login and ownership proofs, and Layer-2 protocols that collect user authorisations off-chain and settle them on-chain.
 
@@ -646,7 +646,7 @@ The `mail` message (`hashStruct(message)` = `c5c2b198…53b3d`) in five domains:
 - **Front-running.** When a signature is submitted for on-chain use, anyone who sees it can submit it first. Protocols MUST be designed so that this is harmless, as in [EIP-712].
 - **Resource limits.** Typed data can be arbitrarily large or deeply nested. Wallets MAY reject requests that exceed reasonable size or nesting limits. Every hash can be computed incrementally, which helps memory-constrained devices.
 
-## Rationale: how does this CIP achieve its goals?
+## Rationale: How does this CIP achieve its goals?
 
 ### Design goals
 
