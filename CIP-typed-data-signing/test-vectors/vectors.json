@@ -1,0 +1,2621 @@
+{
+  "standard": "CIP-????: Typed Structured Data Hashing and Signing",
+  "version": 1,
+  "magic": "43617264616e6f54797065644461746101",
+  "notes": "Keys are the public RFC 8032 section 7.1 TEST 1/2 secret keys. Never use them for real funds. 'trace' lists every hashStruct and array hash in evaluation order; 'encoded' is the serialiseData output hashed at that step (for structs, the typeHash is prepended before hashing).",
+  "keys": {
+    "alice": {
+      "secretKey": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+      "publicKey": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "keyHash": "35dedd2982a03cf39e7dce03c839994ffdec2ec6b04f1cf2d40e61a3"
+    },
+    "bob": {
+      "secretKey": "4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb",
+      "publicKey": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+      "keyHash": "977efb35ab621d39dbeb7274ec7795a34708ff4d25a01a1df04c1f27"
+    }
+  },
+  "valid": [
+    {
+      "name": "mail",
+      "description": "The EIP-712 'Mail' example on mainnet, with a four-field domain.",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533v"
+          },
+          "contents": "Hello, Bob!"
+        }
+      },
+      "signer": "alice",
+      "expected": {
+        "encodeType": {
+          "CardanoDomain": "CardanoDomain(string name,string version,uint networkId,uint networkMagic,scripthash verifyingScriptHash)",
+          "Mail": "Mail(Person from,Person to,string contents)Person(string name,address wallet)",
+          "Person": "Person(string name,address wallet)"
+        },
+        "typeHash": {
+          "CardanoDomain": "0389277347591cdecf6a594c40a55b9b929e648fa74378dd3c83233b93d5d53b",
+          "Mail": "ad50c5935acea6be29b28a7d90a9a0b6b86eff834c636296d0f45b80211e47cb",
+          "Person": "dfa601ec5c000e4db5ff3b28f00636a0da51fa298b40d622bc27b141721f48e1"
+        },
+        "trace": [
+          {
+            "kind": "struct",
+            "type": "CardanoDomain",
+            "path": "domain",
+            "encoded": "9f48416461204d61696c4131011a2d964a09581ccdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621ff",
+            "hash": "dcc42e3f11c4b36c32a9bd1f80c6944d47f0bc314606b8a536f689d151d2a0e9"
+          },
+          {
+            "kind": "struct",
+            "type": "Person",
+            "path": "message.from",
+            "encoded": "9f45416c696365581d6135dedd2982a03cf39e7dce03c839994ffdec2ec6b04f1cf2d40e61a3ff",
+            "hash": "817e201cc844b946a3668d904b256ee16b14eb60e6ee948135024ffcccc8a06f"
+          },
+          {
+            "kind": "struct",
+            "type": "Person",
+            "path": "message.to",
+            "encoded": "9f43426f62581d61977efb35ab621d39dbeb7274ec7795a34708ff4d25a01a1df04c1f27ff",
+            "hash": "c7d2d66ba6fc903839a731d14a25100711940df3cb3cfc03583e67bda695290a"
+          },
+          {
+            "kind": "struct",
+            "type": "Mail",
+            "path": "message",
+            "encoded": "9f5820817e201cc844b946a3668d904b256ee16b14eb60e6ee948135024ffcccc8a06f5820c7d2d66ba6fc903839a731d14a25100711940df3cb3cfc03583e67bda695290a4b48656c6c6f2c20426f6221ff",
+            "hash": "c5c2b19872819fbfba2a7dae33565715a1c33da3a8cbdff80fb8c0f5eac53b3d"
+          }
+        ],
+        "domainSeparator": "dcc42e3f11c4b36c32a9bd1f80c6944d47f0bc314606b8a536f689d151d2a0e9",
+        "messageHash": "c5c2b19872819fbfba2a7dae33565715a1c33da3a8cbdff80fb8c0f5eac53b3d",
+        "signableMessage": "43617264616e6f54797065644461746101dcc42e3f11c4b36c32a9bd1f80c6944d47f0bc314606b8a536f689d151d2a0e9c5c2b19872819fbfba2a7dae33565715a1c33da3a8cbdff80fb8c0f5eac53b3d",
+        "signature": "693ece2a50bada72cd406cc56a59add3cdf63021aef7c05701227ed49506507550e87b9270b833592b4a71f4ab31b9ebc0a6f32c1ec90f4c40460ad032384b0e"
+      }
+    },
+    {
+      "name": "order",
+      "description": "Every domain field and every atomic type on preprod: big integers (CBOR tags 2/3), a byte string over 64 bytes (chunked), nested and empty arrays, a fixed-length array, non-ASCII text, utxoref, and a base address.",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            },
+            {
+              "name": "verifyingAddress",
+              "type": "address"
+            },
+            {
+              "name": "anchorUtxo",
+              "type": "utxoref"
+            },
+            {
+              "name": "policyId",
+              "type": "policyid"
+            },
+            {
+              "name": "salt",
+              "type": "bytes32"
+            }
+          ],
+          "Asset": [
+            {
+              "name": "policy",
+              "type": "policyid"
+            },
+            {
+              "name": "name",
+              "type": "assetname"
+            },
+            {
+              "name": "quantity",
+              "type": "uint"
+            }
+          ],
+          "Order": [
+            {
+              "name": "maker",
+              "type": "address"
+            },
+            {
+              "name": "give",
+              "type": "Asset[]"
+            },
+            {
+              "name": "want",
+              "type": "Asset"
+            },
+            {
+              "name": "fee",
+              "type": "lovelace"
+            },
+            {
+              "name": "expiry",
+              "type": "posixtime"
+            },
+            {
+              "name": "validUntil",
+              "type": "slot"
+            },
+            {
+              "name": "nonce",
+              "type": "uint"
+            },
+            {
+              "name": "partial",
+              "type": "bool"
+            },
+            {
+              "name": "inputs",
+              "type": "utxoref[]"
+            },
+            {
+              "name": "delta",
+              "type": "int"
+            },
+            {
+              "name": "tiers",
+              "type": "uint[][]"
+            },
+            {
+              "name": "tags",
+              "type": "bytes4[2]"
+            },
+            {
+              "name": "blob",
+              "type": "bytes"
+            },
+            {
+              "name": "note",
+              "type": "string"
+            },
+            {
+              "name": "beneficiary",
+              "type": "pubkeyhash"
+            },
+            {
+              "name": "parent",
+              "type": "txid"
+            }
+          ]
+        },
+        "primaryType": "Order",
+        "domain": {
+          "name": "Example DEX",
+          "version": "2",
+          "networkId": 0,
+          "networkMagic": 1,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621",
+          "verifyingAddress": "addr_test1wrxu28symu0l0qz0m2wnn50kdegnc9fdxtrzvyweltatvgg5kz78z",
+          "anchorUtxo": {
+            "txId": "d4e07b5b5551d31512d6152fdee95ff7537ef60b939e4df0f6c63ea5e5cffbf4",
+            "index": 0
+          },
+          "policyId": "e5c98dab638734c4b8e611e307d7d9a661d0ee872f59f92901c86452",
+          "salt": "3aa394787f34eb230efca0f1e966703d685515731780d34f729eeafa375721f1"
+        },
+        "message": {
+          "maker": "addr_test1qq6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrguh0mant2mzr5uah6mjwnk809drguy07nf95qdpmuzvruns49atfr",
+          "give": [
+            {
+              "policy": "e5c98dab638734c4b8e611e307d7d9a661d0ee872f59f92901c86452",
+              "name": "544f4b454e",
+              "quantity": "18446744073709551616"
+            },
+            {
+              "policy": "e5c98dab638734c4b8e611e307d7d9a661d0ee872f59f92901c86452",
+              "name": "",
+              "quantity": 1
+            }
+          ],
+          "want": {
+            "policy": "78f41724d7e2ba740c73c2cf8d7289822688d1da569b23679ec49698",
+            "name": "ff00",
+            "quantity": "18446744073709551615"
+          },
+          "fee": 2000000,
+          "expiry": 1767225600000,
+          "validUntil": 123456789,
+          "nonce": 0,
+          "partial": true,
+          "inputs": [
+            {
+              "txId": "66e9f787106bf68431827fc3cde3db92705e9ca984d404516a2c8014b30c8142",
+              "index": 1
+            },
+            {
+              "txId": "04e2ea9d2d75f7780b84e8f57bb8cf845815367b52575317fe8a4e7b9bb0a1b9",
+              "index": 300
+            }
+          ],
+          "delta": "-18446744073709551617",
+          "tiers": [
+            [
+              1,
+              2
+            ],
+            [],
+            [
+              3
+            ]
+          ],
+          "tags": [
+            "cafebabe",
+            "00000000"
+          ],
+          "blob": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263",
+          "note": "Ünïcødé ✓ 🚀",
+          "beneficiary": "977efb35ab621d39dbeb7274ec7795a34708ff4d25a01a1df04c1f27",
+          "parent": "d61a38a0f73beda90e8c1dfba731f65003742539f4260694f44e22cabef24a8e"
+        }
+      },
+      "signer": "alice",
+      "expected": {
+        "encodeType": {
+          "CardanoDomain": "CardanoDomain(string name,string version,uint networkId,uint networkMagic,scripthash verifyingScriptHash,address verifyingAddress,utxoref anchorUtxo,policyid policyId,bytes32 salt)",
+          "Order": "Order(address maker,Asset[] give,Asset want,lovelace fee,posixtime expiry,slot validUntil,uint nonce,bool partial,utxoref[] inputs,int delta,uint[][] tiers,bytes4[2] tags,bytes blob,string note,pubkeyhash beneficiary,txid parent)Asset(policyid policy,assetname name,uint quantity)",
+          "Asset": "Asset(policyid policy,assetname name,uint quantity)"
+        },
+        "typeHash": {
+          "CardanoDomain": "4c15123b907a267f0b3541530a07b95733b7def00f29205acb141a4b25aefe80",
+          "Order": "d604ff6cef32bc5f9275b463fe65021ec87507a9a34e10f2c057602ce9b98610",
+          "Asset": "fe0bac72a018870200c39f530923aa84704c4fde359f891b15e3278cf268e256"
+        },
+        "trace": [
+          {
+            "kind": "struct",
+            "type": "CardanoDomain",
+            "path": "domain",
+            "encoded": "9f4b4578616d706c652044455841320001581ccdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621581d70cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621d8799f5820d4e07b5b5551d31512d6152fdee95ff7537ef60b939e4df0f6c63ea5e5cffbf400ff581ce5c98dab638734c4b8e611e307d7d9a661d0ee872f59f92901c8645258203aa394787f34eb230efca0f1e966703d685515731780d34f729eeafa375721f1ff",
+            "hash": "0b8bcc5ab1101d7dea11672fa6053a2bbae2a7e6f7be47cd4401a62057cf3a93"
+          },
+          {
+            "kind": "struct",
+            "type": "Asset",
+            "path": "message.give[0]",
+            "encoded": "9f581ce5c98dab638734c4b8e611e307d7d9a661d0ee872f59f92901c8645245544f4b454ec249010000000000000000ff",
+            "hash": "a9eadb28dcc75f8856c342183b0b7539b592c2955b0341860e31335bfeaa344b"
+          },
+          {
+            "kind": "struct",
+            "type": "Asset",
+            "path": "message.give[1]",
+            "encoded": "9f581ce5c98dab638734c4b8e611e307d7d9a661d0ee872f59f92901c864524001ff",
+            "hash": "0d04df66e27ed9feed794d95c89e01490c49270713a6c3a2972cfac87cbcdaad"
+          },
+          {
+            "kind": "array",
+            "type": "Asset[]",
+            "path": "message.give",
+            "encoded": "9f5820a9eadb28dcc75f8856c342183b0b7539b592c2955b0341860e31335bfeaa344b58200d04df66e27ed9feed794d95c89e01490c49270713a6c3a2972cfac87cbcdaadff",
+            "hash": "989b8e231e3a7a9be76dab41e71556917fe02ac668d3ee3d726b5c35b9f0071d"
+          },
+          {
+            "kind": "struct",
+            "type": "Asset",
+            "path": "message.want",
+            "encoded": "9f581c78f41724d7e2ba740c73c2cf8d7289822688d1da569b23679ec4969842ff001bffffffffffffffffff",
+            "hash": "e288376ea9b28323bfd9e4d0fe0908f8d00781adb73ba34c21221782baf17b63"
+          },
+          {
+            "kind": "array",
+            "type": "utxoref[]",
+            "path": "message.inputs",
+            "encoded": "9fd8799f582066e9f787106bf68431827fc3cde3db92705e9ca984d404516a2c8014b30c814201ffd8799f582004e2ea9d2d75f7780b84e8f57bb8cf845815367b52575317fe8a4e7b9bb0a1b919012cffff",
+            "hash": "aa22eb00ff55b3eff819e617af571808b0d5bd9395ea2edd3890bc02708c718a"
+          },
+          {
+            "kind": "array",
+            "type": "uint[]",
+            "path": "message.tiers[0]",
+            "encoded": "9f0102ff",
+            "hash": "ed33125018c5cbc9ae1b242a3ff8f3db2e108e4a63866d0b5238a34502c723ed"
+          },
+          {
+            "kind": "array",
+            "type": "uint[]",
+            "path": "message.tiers[1]",
+            "encoded": "80",
+            "hash": "45b0cfc220ceec5b7c1c62c4d4193d38e4eba48e8815729ce75f9c0ab0e4c1c0"
+          },
+          {
+            "kind": "array",
+            "type": "uint[]",
+            "path": "message.tiers[2]",
+            "encoded": "9f03ff",
+            "hash": "40ceb16db51a014e13675a20cb88f6822146656da43dc298ac932578fcfa4555"
+          },
+          {
+            "kind": "array",
+            "type": "uint[][]",
+            "path": "message.tiers",
+            "encoded": "9f5820ed33125018c5cbc9ae1b242a3ff8f3db2e108e4a63866d0b5238a34502c723ed582045b0cfc220ceec5b7c1c62c4d4193d38e4eba48e8815729ce75f9c0ab0e4c1c0582040ceb16db51a014e13675a20cb88f6822146656da43dc298ac932578fcfa4555ff",
+            "hash": "bbc912b1b108f2d74e9ee20a5b5406826cd3678cc732a73127a9995ec950011d"
+          },
+          {
+            "kind": "array",
+            "type": "bytes4[2]",
+            "path": "message.tags",
+            "encoded": "9f44cafebabe4400000000ff",
+            "hash": "724d1b62cbc6b650ddd8734f23603f20d2e8346737df7e2aee2052344f6559bf"
+          },
+          {
+            "kind": "struct",
+            "type": "Order",
+            "path": "message",
+            "encoded": "9f58390035dedd2982a03cf39e7dce03c839994ffdec2ec6b04f1cf2d40e61a3977efb35ab621d39dbeb7274ec7795a34708ff4d25a01a1df04c1f275820989b8e231e3a7a9be76dab41e71556917fe02ac668d3ee3d726b5c35b9f0071d5820e288376ea9b28323bfd9e4d0fe0908f8d00781adb73ba34c21221782baf17b631a001e84801b0000019b76daa8001a075bcd1500015820aa22eb00ff55b3eff819e617af571808b0d5bd9395ea2edd3890bc02708c718ac3490100000000000000005820bbc912b1b108f2d74e9ee20a5b5406826cd3678cc732a73127a9995ec950011d5820724d1b62cbc6b650ddd8734f23603f20d2e8346737df7e2aee2052344f6559bf5f5840000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f5824404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263ff54c39c6ec3af63c3b864c3a920e29c9320f09f9a80581c977efb35ab621d39dbeb7274ec7795a34708ff4d25a01a1df04c1f275820d61a38a0f73beda90e8c1dfba731f65003742539f4260694f44e22cabef24a8eff",
+            "hash": "aca7bc3bf32a0de296229e3e9c4d07f2ec63ec2c6c71d21da7e5e71dc71379f6"
+          }
+        ],
+        "domainSeparator": "0b8bcc5ab1101d7dea11672fa6053a2bbae2a7e6f7be47cd4401a62057cf3a93",
+        "messageHash": "aca7bc3bf32a0de296229e3e9c4d07f2ec63ec2c6c71d21da7e5e71dc71379f6",
+        "signableMessage": "43617264616e6f547970656444617461010b8bcc5ab1101d7dea11672fa6053a2bbae2a7e6f7be47cd4401a62057cf3a93aca7bc3bf32a0de296229e3e9c4d07f2ec63ec2c6c71d21da7e5e71dc71379f6",
+        "signature": "a913431ac336d8d44489b45eb7be9302701a0f0f8baad0ab9b7558e5b1fe53df4bc747e01eead960d79038f77e9a7b6b62d9520da19bb8d98fb98f08b156fa02"
+      }
+    },
+    {
+      "name": "login",
+      "description": "Minimal domain (only the three required fields) on preview.",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            }
+          ],
+          "Login": [
+            {
+              "name": "challenge",
+              "type": "string"
+            },
+            {
+              "name": "issuedAt",
+              "type": "posixtime"
+            },
+            {
+              "name": "account",
+              "type": "address"
+            }
+          ]
+        },
+        "primaryType": "Login",
+        "domain": {
+          "name": "example.com",
+          "networkId": 0,
+          "networkMagic": 2
+        },
+        "message": {
+          "challenge": "4f2c9b1e",
+          "issuedAt": 1767225600000,
+          "account": "addr_test1vztha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcx5qd7f"
+        }
+      },
+      "signer": "bob",
+      "expected": {
+        "encodeType": {
+          "CardanoDomain": "CardanoDomain(string name,uint networkId,uint networkMagic)",
+          "Login": "Login(string challenge,posixtime issuedAt,address account)"
+        },
+        "typeHash": {
+          "CardanoDomain": "623d32616878d8d8865e41d62f3c9e18b22646185be0c3ad789de9dbf0b3836c",
+          "Login": "961bf52370142f15d85803bb5224c9c9493e3f07ac24c010fad9377534e8d9d2"
+        },
+        "trace": [
+          {
+            "kind": "struct",
+            "type": "CardanoDomain",
+            "path": "domain",
+            "encoded": "9f4b6578616d706c652e636f6d0002ff",
+            "hash": "ff02892c42476b554116ebbbc019675972372eb528b3bacc0aad4e349cbd828a"
+          },
+          {
+            "kind": "struct",
+            "type": "Login",
+            "path": "message",
+            "encoded": "9f4834663263396231651b0000019b76daa800581d60977efb35ab621d39dbeb7274ec7795a34708ff4d25a01a1df04c1f27ff",
+            "hash": "a1dcf63b01097403f543ba50560994624984e2374280d5cacfbecac5a38ee885"
+          }
+        ],
+        "domainSeparator": "ff02892c42476b554116ebbbc019675972372eb528b3bacc0aad4e349cbd828a",
+        "messageHash": "a1dcf63b01097403f543ba50560994624984e2374280d5cacfbecac5a38ee885",
+        "signableMessage": "43617264616e6f54797065644461746101ff02892c42476b554116ebbbc019675972372eb528b3bacc0aad4e349cbd828aa1dcf63b01097403f543ba50560994624984e2374280d5cacfbecac5a38ee885",
+        "signature": "6ac8f53859439059e5d372f39379cff40ebde01f3c41ee8a91a2f6df98de8c37fd2e1b2bc83825289d751c8ac8a04481cdeb9d16799a445be04280f000b2d60e"
+      }
+    },
+    {
+      "name": "recursive",
+      "description": "A self-referencing struct type (tree-shaped data).",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            }
+          ],
+          "Category": [
+            {
+              "name": "label",
+              "type": "string"
+            },
+            {
+              "name": "children",
+              "type": "Category[]"
+            }
+          ]
+        },
+        "primaryType": "Category",
+        "domain": {
+          "name": "Taxonomy",
+          "version": "1",
+          "networkId": 1,
+          "networkMagic": 764824073
+        },
+        "message": {
+          "label": "root",
+          "children": [
+            {
+              "label": "a",
+              "children": []
+            },
+            {
+              "label": "b",
+              "children": [
+                {
+                  "label": "b1",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "signer": "bob",
+      "expected": {
+        "encodeType": {
+          "CardanoDomain": "CardanoDomain(string name,string version,uint networkId,uint networkMagic)",
+          "Category": "Category(string label,Category[] children)"
+        },
+        "typeHash": {
+          "CardanoDomain": "bf0d9d528be5142bbde89a3d8648a1f782a21bd47fb04e6e8744bfab873d9f08",
+          "Category": "bf6ef9a2585b8f5a2704f2104a06a5c23f4df42db6de1b87841921b121f61d69"
+        },
+        "trace": [
+          {
+            "kind": "struct",
+            "type": "CardanoDomain",
+            "path": "domain",
+            "encoded": "9f485461786f6e6f6d794131011a2d964a09ff",
+            "hash": "f6d7cebcee3693d3b761d7b2e146e5092b7aed38d8b6c05891c11594dd4752ae"
+          },
+          {
+            "kind": "array",
+            "type": "Category[]",
+            "path": "message.children[0].children",
+            "encoded": "80",
+            "hash": "45b0cfc220ceec5b7c1c62c4d4193d38e4eba48e8815729ce75f9c0ab0e4c1c0"
+          },
+          {
+            "kind": "struct",
+            "type": "Category",
+            "path": "message.children[0]",
+            "encoded": "9f4161582045b0cfc220ceec5b7c1c62c4d4193d38e4eba48e8815729ce75f9c0ab0e4c1c0ff",
+            "hash": "1b105886ccdb99d2988e653bce047aa10d5624a6544c1d7f1e7547a11b02001d"
+          },
+          {
+            "kind": "array",
+            "type": "Category[]",
+            "path": "message.children[1].children[0].children",
+            "encoded": "80",
+            "hash": "45b0cfc220ceec5b7c1c62c4d4193d38e4eba48e8815729ce75f9c0ab0e4c1c0"
+          },
+          {
+            "kind": "struct",
+            "type": "Category",
+            "path": "message.children[1].children[0]",
+            "encoded": "9f426231582045b0cfc220ceec5b7c1c62c4d4193d38e4eba48e8815729ce75f9c0ab0e4c1c0ff",
+            "hash": "7ae6d6e11e1fc091a6c5d2bbeb887e83f07dac23be4064eb3394057f5df22e0c"
+          },
+          {
+            "kind": "array",
+            "type": "Category[]",
+            "path": "message.children[1].children",
+            "encoded": "9f58207ae6d6e11e1fc091a6c5d2bbeb887e83f07dac23be4064eb3394057f5df22e0cff",
+            "hash": "6cfbec2a8fe3a8d5d27a5b5fcf609790435931ea6d27c2e6a579c2360266796a"
+          },
+          {
+            "kind": "struct",
+            "type": "Category",
+            "path": "message.children[1]",
+            "encoded": "9f416258206cfbec2a8fe3a8d5d27a5b5fcf609790435931ea6d27c2e6a579c2360266796aff",
+            "hash": "f690e43490c6b664f6a96605e07f5bde61ff7ac2a13eac7bff9f086d9de4e0b7"
+          },
+          {
+            "kind": "array",
+            "type": "Category[]",
+            "path": "message.children",
+            "encoded": "9f58201b105886ccdb99d2988e653bce047aa10d5624a6544c1d7f1e7547a11b02001d5820f690e43490c6b664f6a96605e07f5bde61ff7ac2a13eac7bff9f086d9de4e0b7ff",
+            "hash": "a06d11f9f14ce0a06221cf93f10197b54db74a23bac9c65192fb50c4b7737e01"
+          },
+          {
+            "kind": "struct",
+            "type": "Category",
+            "path": "message",
+            "encoded": "9f44726f6f745820a06d11f9f14ce0a06221cf93f10197b54db74a23bac9c65192fb50c4b7737e01ff",
+            "hash": "290999a72d6df571ed5229971a1f361893deb9781ae470579a0611afd4cb95c0"
+          }
+        ],
+        "domainSeparator": "f6d7cebcee3693d3b761d7b2e146e5092b7aed38d8b6c05891c11594dd4752ae",
+        "messageHash": "290999a72d6df571ed5229971a1f361893deb9781ae470579a0611afd4cb95c0",
+        "signableMessage": "43617264616e6f54797065644461746101f6d7cebcee3693d3b761d7b2e146e5092b7aed38d8b6c05891c11594dd4752ae290999a72d6df571ed5229971a1f361893deb9781ae470579a0611afd4cb95c0",
+        "signature": "4466805054d7b38d2b3cd59490b722443b6c6b77700d8edf58a11b795d01d82a9ccc23779a5cd20700144f0e1ec030335d496151ca07c3c3f2f5df813b9da30f"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "description": "A member uses an undefined type token.",
+      "error": "unknown-type",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "uint256"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533v"
+          },
+          "contents": "Hello, Bob!"
+        }
+      }
+    },
+    {
+      "description": "The message omits a declared member.",
+      "error": "missing-field",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533v"
+          }
+        }
+      }
+    },
+    {
+      "description": "The message carries an undeclared member.",
+      "error": "extra-field",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533v"
+          },
+          "contents": "Hello, Bob!",
+          "cc": "Carol"
+        }
+      }
+    },
+    {
+      "description": "primaryType names an undefined struct.",
+      "error": "unknown-primary-type",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Letter",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533v"
+          },
+          "contents": "Hello, Bob!"
+        }
+      }
+    },
+    {
+      "description": "primaryType must not be CardanoDomain.",
+      "error": "unknown-primary-type",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "CardanoDomain",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533v"
+          },
+          "contents": "Hello, Bob!"
+        }
+      }
+    },
+    {
+      "description": "CardanoDomain fields out of canonical order.",
+      "error": "invalid-domain-type",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "name",
+              "type": "string"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533v"
+          },
+          "contents": "Hello, Bob!"
+        }
+      }
+    },
+    {
+      "description": "CardanoDomain without the required networkId.",
+      "error": "invalid-domain-type",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533v"
+          },
+          "contents": "Hello, Bob!"
+        }
+      }
+    },
+    {
+      "description": "CardanoDomain field with a non-canonical type.",
+      "error": "invalid-domain-type",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "int"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533v"
+          },
+          "contents": "Hello, Bob!"
+        }
+      }
+    },
+    {
+      "description": "CardanoDomain without the required networkMagic.",
+      "error": "invalid-domain-type",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533v"
+          },
+          "contents": "Hello, Bob!"
+        }
+      }
+    },
+    {
+      "description": "networkId 1 (mainnet) with the preprod networkMagic.",
+      "error": "inconsistent-network",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1,
+          "networkMagic": 1,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533v"
+          },
+          "contents": "Hello, Bob!"
+        }
+      }
+    },
+    {
+      "description": "networkId 0 (test network) with the mainnet networkMagic.",
+      "error": "inconsistent-network",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 0,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533v"
+          },
+          "contents": "Hello, Bob!"
+        }
+      }
+    },
+    {
+      "description": "types has no CardanoDomain entry.",
+      "error": "missing-domain-type",
+      "typedData": {
+        "types": {
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533v"
+          },
+          "contents": "Hello, Bob!"
+        }
+      }
+    },
+    {
+      "description": "A struct is named like an atomic type.",
+      "error": "reserved-type-name",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ],
+          "address": [
+            {
+              "name": "x",
+              "type": "bytes"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533v"
+          },
+          "contents": "Hello, Bob!"
+        }
+      }
+    },
+    {
+      "description": "A struct declares the same member name twice.",
+      "error": "duplicate-member",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            },
+            {
+              "name": "name",
+              "type": "string"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533v"
+          },
+          "contents": "Hello, Bob!"
+        }
+      }
+    },
+    {
+      "description": "scripthash value is not 28 bytes.",
+      "error": "invalid-value",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "c0ffee"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533v"
+          },
+          "contents": "Hello, Bob!"
+        }
+      }
+    },
+    {
+      "description": "bool given as an integer.",
+      "error": "invalid-value",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            },
+            {
+              "name": "urgent",
+              "type": "bool"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533v"
+          },
+          "contents": "Hello, Bob!",
+          "urgent": 1
+        }
+      }
+    },
+    {
+      "description": "Integer beyond 2^53-1 given as a JSON number.",
+      "error": "invalid-value",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 9007199254740992,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533v"
+          },
+          "contents": "Hello, Bob!"
+        }
+      }
+    },
+    {
+      "description": "Negative value for uint.",
+      "error": "invalid-value",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": -1,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533v"
+          },
+          "contents": "Hello, Bob!"
+        }
+      }
+    },
+    {
+      "description": "Non-integer JSON number.",
+      "error": "invalid-value",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1.5,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533v"
+          },
+          "contents": "Hello, Bob!"
+        }
+      }
+    },
+    {
+      "description": "Address with a bad bech32 checksum.",
+      "error": "invalid-value",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533q"
+          },
+          "contents": "Hello, Bob!"
+        }
+      }
+    },
+    {
+      "description": "Address with the stake prefix on a payment (enterprise) address.",
+      "error": "invalid-value",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "stake1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcmyzh37"
+          },
+          "contents": "Hello, Bob!"
+        }
+      }
+    },
+    {
+      "description": "Address whose mainnet prefix contradicts its testnet header.",
+      "error": "invalid-value",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vztha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcawyq3t"
+          },
+          "contents": "Hello, Bob!"
+        }
+      }
+    },
+    {
+      "description": "Byron address (the CIP-19 Byron test vector, in hex).",
+      "error": "invalid-value",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "82d818582183581cba970ad36654d8dd8f74274b733452ddeab9a62a397746be3c42ccdda0001a9026da5b"
+          },
+          "contents": "Hello, Bob!"
+        }
+      }
+    },
+    {
+      "description": "Pointer address with bytes after the three pointer numbers.",
+      "error": "invalid-value",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "419493315cd92eb5d8c4304e67b7e16ae36d61d34502694657811a2c8e8198bd431b0300"
+          },
+          "contents": "Hello, Bob!"
+        }
+      }
+    },
+    {
+      "description": "Fixed-length array with the wrong number of elements.",
+      "error": "invalid-value",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            },
+            {
+              "name": "cc",
+              "type": "Person[2]"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533v"
+          },
+          "contents": "Hello, Bob!",
+          "cc": []
+        }
+      }
+    },
+    {
+      "description": "Unknown top-level member.",
+      "error": "malformed-typed-data",
+      "typedData": {
+        "types": {
+          "CardanoDomain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "networkId",
+              "type": "uint"
+            },
+            {
+              "name": "networkMagic",
+              "type": "uint"
+            },
+            {
+              "name": "verifyingScriptHash",
+              "type": "scripthash"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ada Mail",
+          "version": "1",
+          "networkId": 1,
+          "networkMagic": 764824073,
+          "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+        },
+        "message": {
+          "from": {
+            "name": "Alice",
+            "wallet": "addr1vy6aahffs2sreuu70h8q8jpen98lmmpwc6cy788j6s8xrgcpajqhn"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "addr1vxtha7e44d3p6wwmade8fmrhjk35wz8lf5j6qxsa7pxp7fcau533v"
+          },
+          "contents": "Hello, Bob!"
+        },
+        "profile": "A"
+      }
+    }
+  ],
+  "domainSeparationExamples": [
+    {
+      "label": "mail on mainnet",
+      "domain": {
+        "name": "Ada Mail",
+        "version": "1",
+        "networkId": 1,
+        "networkMagic": 764824073,
+        "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+      },
+      "domainSeparator": "dcc42e3f11c4b36c32a9bd1f80c6944d47f0bc314606b8a536f689d151d2a0e9",
+      "messageHash": "c5c2b19872819fbfba2a7dae33565715a1c33da3a8cbdff80fb8c0f5eac53b3d",
+      "signableMessage": "43617264616e6f54797065644461746101dcc42e3f11c4b36c32a9bd1f80c6944d47f0bc314606b8a536f689d151d2a0e9c5c2b19872819fbfba2a7dae33565715a1c33da3a8cbdff80fb8c0f5eac53b3d"
+    },
+    {
+      "label": "mail on preprod",
+      "domain": {
+        "name": "Ada Mail",
+        "version": "1",
+        "networkId": 0,
+        "networkMagic": 1,
+        "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+      },
+      "domainSeparator": "e73a20ab0e1083194dd312f55fb1dfb9edf99a06635e32264f42a98ad836ddf0",
+      "messageHash": "c5c2b19872819fbfba2a7dae33565715a1c33da3a8cbdff80fb8c0f5eac53b3d",
+      "signableMessage": "43617264616e6f54797065644461746101e73a20ab0e1083194dd312f55fb1dfb9edf99a06635e32264f42a98ad836ddf0c5c2b19872819fbfba2a7dae33565715a1c33da3a8cbdff80fb8c0f5eac53b3d"
+    },
+    {
+      "label": "mail on preview",
+      "domain": {
+        "name": "Ada Mail",
+        "version": "1",
+        "networkId": 0,
+        "networkMagic": 2,
+        "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621"
+      },
+      "domainSeparator": "9ffd6c7f80839cc894035e35bd5d17b9d29dc2245f1b8079c8b72d6fd11bee8b",
+      "messageHash": "c5c2b19872819fbfba2a7dae33565715a1c33da3a8cbdff80fb8c0f5eac53b3d",
+      "signableMessage": "43617264616e6f547970656444617461019ffd6c7f80839cc894035e35bd5d17b9d29dc2245f1b8079c8b72d6fd11bee8bc5c2b19872819fbfba2a7dae33565715a1c33da3a8cbdff80fb8c0f5eac53b3d"
+    },
+    {
+      "label": "mail on mainnet, protocol instance anchored at output #0",
+      "domain": {
+        "name": "Ada Mail",
+        "version": "1",
+        "networkId": 1,
+        "networkMagic": 764824073,
+        "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621",
+        "anchorUtxo": {
+          "txId": "8580e0d98a8556116ac3f156e541d80a597470532226005316741643704d3044",
+          "index": 0
+        }
+      },
+      "domainSeparator": "72e194d5e6e3b39011ec02df87ca3e5b6280fe6fda443b6002f5f84120fbc4b0",
+      "messageHash": "c5c2b19872819fbfba2a7dae33565715a1c33da3a8cbdff80fb8c0f5eac53b3d",
+      "signableMessage": "43617264616e6f5479706564446174610172e194d5e6e3b39011ec02df87ca3e5b6280fe6fda443b6002f5f84120fbc4b0c5c2b19872819fbfba2a7dae33565715a1c33da3a8cbdff80fb8c0f5eac53b3d"
+    },
+    {
+      "label": "mail on mainnet, protocol instance anchored at output #1",
+      "domain": {
+        "name": "Ada Mail",
+        "version": "1",
+        "networkId": 1,
+        "networkMagic": 764824073,
+        "verifyingScriptHash": "cdc51e04df1ff7804fda9d39d1f66e513c152d32c62611d9fafab621",
+        "anchorUtxo": {
+          "txId": "8580e0d98a8556116ac3f156e541d80a597470532226005316741643704d3044",
+          "index": 1
+        }
+      },
+      "domainSeparator": "f815b8f613655fde6054ea598a1b6a8551e2676b8c574e92906c6118b81265d5",
+      "messageHash": "c5c2b19872819fbfba2a7dae33565715a1c33da3a8cbdff80fb8c0f5eac53b3d",
+      "signableMessage": "43617264616e6f54797065644461746101f815b8f613655fde6054ea598a1b6a8551e2676b8c574e92906c6118b81265d5c5c2b19872819fbfba2a7dae33565715a1c33da3a8cbdff80fb8c0f5eac53b3d"
+    }
+  ]
+}
