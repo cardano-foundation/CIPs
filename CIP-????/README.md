@@ -2014,8 +2014,7 @@ For pool stake and DRep voting weight, the prototype counts only ADA in
 `Value`. An eligible, delegated output with 8 ADA in `Value` and a 2 ADA
 external deposit contributes 8 ADA to each distribution it participates in.
 If the recommended rule is adopted, the implementation and its tests must
-also credit the 2 ADA deposit. Rollback across consensus and downstream
-services also needs testing.
+also credit the 2 ADA deposit.
 [Recommended stake and voting rule](#7-stake-and-voting-weight) · [Prototype distribution rules](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/derived-distributions.md) · [Coverage by rule](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/verification.md#current-implementation-status)
 
 <a id="53-reference-transaction-construction-api"></a>
