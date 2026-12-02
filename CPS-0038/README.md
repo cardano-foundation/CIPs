@@ -11,7 +11,7 @@ Authors:
     - Dana Alibrandi <dalibrandi@gmail.com>
     - Mauro Jaskelioff <mauro.jaskelioff@iohk.io>
 Proposed Solutions:
-    - Decentralised Pub/Sub Message Dissemination: https://github.com/cardano-foundation/CIPs/pull/1271
+    - CIP-0201 (Pub/Sub Messaging): https://github.com/cardano-foundation/CIPs/pull/1271
 Discussions:
     - Original PR: https://github.com/cardano-foundation/CIPs/pull/1270
 Created: 2026-08-20
