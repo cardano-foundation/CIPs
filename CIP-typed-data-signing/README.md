@@ -50,7 +50,7 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHOULD", "SHOULD NOT", "RECOMMEND
 ### Conventions
 
 - `blake2b_256(x)` and `blake2b_224(x)` are the 32-byte and 28-byte Blake2b digests ([RFC 7693]) of the byte string `x`. They are available on-chain as the Plutus builtins `blake2b_256` and `blake2b_224`.
-- `serialiseData(d)` is the CBOR serialisation of the Plutus Data value `d`, exactly as produced by the Plutus builtin of the same name. Its rules are restated in [§3.1](#31-plutus-data-serialisation).
+- `serialiseData(d)` is the CBOR serialisation of the Plutus Data value `d`, exactly as produced by the Plutus builtin of the same name. Its rules are restated in [Plutus Data serialisation](#plutus-data-serialisation).
 - `‖` is byte-string concatenation. `utf8(s)` is the UTF-8 encoding of the text `s`, with no Unicode normalisation.
 - Plutus Data values are written `I n` (integer), `B b` (byte string), `List [d₁, …, dₙ]` and `Constr 0 [d₁, …, dₙ]`.
 
@@ -72,8 +72,8 @@ A **struct type** has a name and an ordered list of one or more **members**. Eac
 
 - Struct names and member names MUST match the identifier grammar `[A-Za-z_][A-Za-z0-9_]*`.
 - Member names MUST be unique within a struct.
-- A struct name MUST NOT be an atomic type token (§1.3, §1.4) and MUST NOT match `bytes[0-9]+`.
-- The name `CardanoDomain` is reserved for the domain struct (§4). No other struct may reference it as a member type.
+- A struct name MUST NOT be an atomic type token (see [Core atomic types](#core-atomic-types) and [Cardano semantic types](#cardano-semantic-types)) and MUST NOT match `bytes[0-9]+`.
+- The name `CardanoDomain` is reserved for the domain struct (see [Domain separator](#domain-separator)). No other struct may reference it as a member type.
 
 A **type expression** is an atomic type token or a struct name, followed by zero or more array suffixes:
 
@@ -89,11 +89,11 @@ Struct types MAY be recursive (a struct may contain arrays of itself, directly o
 
 #### Typed data
 
-A **typed message** is an instance of a struct type, the **primary type**, together with the definitions of every struct type it uses. The set of signable typed messages is the set of all instances of all struct types definable under §1.
+A **typed message** is an instance of a struct type, the **primary type**, together with the definitions of every struct type it uses. The set of signable typed messages is the set of all instances of all struct types definable under the rules of [Type system](#type-system).
 
 #### Core atomic types
 
-| Token | Meaning | Value range | `enc` (§3.2) |
+| Token | Meaning | Value range | [`enc`](#enc) |
 |---|---|---|---|
 | `bool` | boolean | `true` / `false` | `I 1` / `I 0` |
 | `int` | integer (Plutus `Integer`) | any integer | `I n` |
@@ -104,7 +104,7 @@ A **typed message** is an instance of a struct type, the **primary type**, toget
 
 #### Cardano semantic types
 
-These tokens refine the core types with Cardano-specific meaning. Each encodes exactly like its underlying type. A conforming wallet SHOULD validate and display them according to their meaning (§8.3). They make signing prompts meaningful and let validators reason about fields.
+These tokens refine the core types with Cardano-specific meaning. Each encodes exactly like its underlying type. A conforming wallet SHOULD validate and display them according to their meaning (see [Display](#display)). They make signing prompts meaningful and let validators reason about fields.
 
 | Token | Meaning | Underlying type / value | `enc` |
 |---|---|---|---|
@@ -121,7 +121,7 @@ These tokens refine the core types with Cardano-specific meaning. Each encodes e
 
 The `utxoref` encoding is the Plutus V3 `TxOutRef` representation, so a validator can compare it directly with an output reference taken from its script context.
 
-Implementations MUST reject a type expression whose base is neither an atomic token listed above nor a struct defined in the typed data. Future versions of this standard MAY add atomic types (§10).
+Implementations MUST reject a type expression whose base is neither an atomic token listed above nor a struct defined in the typed data. Future versions of this standard MAY add atomic types (see [Versioning](#versioning)).
 
 ### `encodeType` and `typeHash`
 
@@ -170,7 +170,7 @@ Every CBOR head (major type and argument, length or tag) uses the shortest possi
 
 `enc(v)` maps a member value `v` to a Plutus Data value according to its type:
 
-- **Atomic and semantic types**: as given in the `enc` columns of §1.3 and §1.4.
+- **Atomic and semantic types**: as given in the `enc` columns of [Core atomic types](#core-atomic-types) and [Cardano semantic types](#cardano-semantic-types).
 - **Struct types**: the 32-byte struct hash: `enc(s) = B hashStruct(s)`.
 - **Array types**: the 32-byte hash of the list of element encodings: `enc([e₁, …, eₖ]) = B blake2b_256( serialiseData( List [enc(e₁), …, enc(eₖ)] ) )`. This applies recursively to arrays of arrays.
 
@@ -200,10 +200,10 @@ where `domain` is an instance of the struct type `CardanoDomain`. The typed data
 | 1 | `name` | `string` | REQUIRED. Human-readable name of the signing domain (the dApp or protocol). |
 | 2 | `version` | `string` | The current major version of the signing domain. Signatures from different versions are not compatible. |
 | 3 | `networkId` | `uint` | REQUIRED. The Cardano network id: `1` for mainnet, `0` for every other network. This is the same value carried in address headers and returned by [CIP-30] `getNetworkId`. |
-| 4 | `networkMagic` | `uint` | REQUIRED. The network magic of the network the signature is for (§4.1). Together with `networkId` it replaces EIP-712's `chainId`. |
+| 4 | `networkMagic` | `uint` | REQUIRED. The network magic of the network the signature is for (see [Network separation](#network-separation)). Together with `networkId` it replaces EIP-712's `chainId`. |
 | 5 | `verifyingScriptHash` | `scripthash` | Hash of the Plutus script expected to verify the signature. The analogue of EIP-712's `verifyingContract`. |
 | 6 | `verifyingAddress` | `address` | An address associated with the domain, for protocols that bind to an address rather than a bare script hash. |
-| 7 | `anchorUtxo` | `utxoref` | A UTxO that uniquely identifies one *instance* of a protocol, for example the output consumed to mint a thread token, or an L2's genesis output (§4.2). |
+| 7 | `anchorUtxo` | `utxoref` | A UTxO that uniquely identifies one *instance* of a protocol, for example the output consumed to mint a thread token, or an L2's genesis output (see [Protocol-instance separation](#protocol-instance-separation)). |
 | 8 | `policyId` | `policyid` | A minting policy that identifies the domain, for token-scoped protocols. |
 | 9 | `salt` | `bytes32` | A disambiguating salt of last resort. |
 
@@ -221,13 +221,13 @@ Every domain names its network twice: `networkId` (as in addresses) and `network
 Rules:
 
 - `networkId` MUST be `1` if `networkMagic` is `764824073`, and `0` otherwise. Implementations MUST reject a domain that breaks this rule.
-- A wallet MUST reject a request whose `networkId` or `networkMagic` differs from the network it is connected to (§8.2).
+- A wallet MUST reject a request whose `networkId` or `networkMagic` differs from the network it is connected to (see [Wallet requirements](#wallet-requirements)).
 
 Both fields are part of `domainSeparator`, so the same message signed for mainnet, preprod and preview produces three different `signableMessage`s. A signature collected on one network can never verify for another. The `domainSeparationExamples` in the test vectors show this concretely.
 
 #### Protocol-instance separation
 
-`verifyingScriptHash`, `verifyingAddress` and `policyId` separate *protocols*. In the eUTxO model, many instances of the same protocol often run the same script, for example two pools, two DAOs or two L2 heads. `anchorUtxo` separates *instances*. It names an output that was consumed when the instance was created, typically the output spent to mint the instance's unique thread token. The ledger guarantees that an output can be spent only once, so no other instance can have the same anchor. A protocol whose instances share a script SHOULD include `anchorUtxo`. §6.2 describes how validators obtain these values.
+`verifyingScriptHash`, `verifyingAddress` and `policyId` separate *protocols*. In the eUTxO model, many instances of the same protocol often run the same script, for example two pools, two DAOs or two L2 heads. `anchorUtxo` separates *instances*. It names an output that was consumed when the instance was created, typically the output spent to mint the instance's unique thread token. The ledger guarantees that an output can be spent only once, so no other instance can have the same anchor. A protocol whose instances share a script SHOULD include `anchorUtxo`. [Use in transactions](#use-in-transactions) describes how validators obtain these values.
 
 ### Signable message and signature
 
@@ -236,7 +236,7 @@ MAGIC           = utf8("CardanoTypedData") ‖ 0x01           -- 17 bytes: 43617
 signableMessage = MAGIC ‖ domainSeparator ‖ hashStruct(message)
 ```
 
-`signableMessage` is always exactly 81 bytes. Its final `MAGIC` byte is the version of this standard (§10).
+`signableMessage` is always exactly 81 bytes. Its final `MAGIC` byte is the version of this standard (see [Versioning](#versioning)).
 
 The signature is a plain Ed25519 signature ([RFC 8032]) over `signableMessage`:
 
@@ -257,10 +257,10 @@ Wallets that use BIP32-Ed25519 extended keys produce standard Ed25519 signatures
 
 A signature consists of the 64-byte `signature` and the signer's 32-byte Ed25519 public key `key`. A verifier holding the typed data:
 
-1. MUST validate the typed data (§7.3) and recompute `signableMessage` itself. It MUST NOT trust a `signableMessage`, hash or encoding supplied by the signer or a third party.
+1. MUST validate the typed data (see [Validation](#validation)) and recompute `signableMessage` itself. It MUST NOT trust a `signableMessage`, hash or encoding supplied by the signer or a third party.
 2. MUST check that `Ed25519.verify(key, signableMessage, signature)` succeeds.
 3. MUST check that `blake2b_224(key)` equals the credential hash it expects the signer to have, for example the payment credential of the claimed signer address.
-4. MUST apply its own application-level replay protection (§12).
+4. MUST apply its own application-level replay protection (see [Security considerations](#security-considerations)).
 
 #### On-chain verification
 
@@ -310,7 +310,7 @@ The **carried form** of a value is the Plutus Data that PlutusTx and Aiken deriv
 | struct | `Constr 0 [carried(v₁), …, carried(vₙ)]`, members in declaration order |
 | `T[]`, `T[n]` | `List [carried(e₁), …]` |
 | `bool` | `Constr 0 []` for false, `Constr 1 []` for true |
-| every other atomic or semantic type | the same as `enc` (§1.3, §1.4) |
+| every other atomic or semantic type | the same as `enc` (see [Core atomic types](#core-atomic-types) and [Cardano semantic types](#cardano-semantic-types)) |
 
 The carried form is *not* what is hashed. The validator converts it to `enc` while hashing: a carried struct becomes `B hashStruct(…)`, a list becomes `B blake2b_256(serialiseData(List […]))`, and a boolean becomes `I 0` or `I 1`. A protocol MAY define its redeemer to carry a nested struct or array as its 32-byte `enc` hash instead of its contents, when the validator does not need to inspect it. This saves transaction size.
 
@@ -326,7 +326,7 @@ The carried form is *not* what is hashed. The validator converts it to `enc` whi
 - the payment credential of an address in the message itself (for example `Order.maker`);
 - a key hash read from a reference input.
 
-**Replay protection in the eUTxO model.** The validator MUST make each signed authorisation usable only as intended (§12). It can use one or more of these patterns:
+**Replay protection in the eUTxO model.** The validator MUST make each signed authorisation usable only as intended (see [Security considerations](#security-considerations)). It can use one or more of these patterns:
 
 | Pattern | Message field | Validator check |
 |---|---|---|
@@ -419,17 +419,17 @@ dApps and wallets exchange typed data as a JSON object, `TypedData`. It mirrors 
 - a pointer address (types 4, 5) is the header and a 28-byte credential, followed by exactly three [CIP-19] variable-length natural numbers (slot, transaction index, certificate index) and nothing else. Each number uses its shortest form, so its first byte is not `0x80`;
 - in bech32 form, the checksum is a valid Bech32 checksum (not Bech32m; the 90-character limit of [BIP-173] does not apply), and the prefix matches the header: `addr` for types 0–7 and `stake` for types 14 and 15, with the suffix `_test` exactly when the network id is 0.
 
-These rules check structure only. Whether an address belongs to the domain's network is a display matter (§8.3).
+These rules check structure only. Whether an address belongs to the domain's network is a display matter (see [Display](#display)).
 
 #### Validation
 
 Implementations MUST reject typed data that fails any of these checks:
 
 1. The top-level object has exactly the members `types`, `primaryType`, `domain` and `message`.
-2. Every struct definition is well-formed (§1.1), and every type expression is well-formed and refers to an atomic token or a defined struct.
-3. `CardanoDomain` is present and complies with §4, including the network rule of §4.1. `primaryType` names a defined struct other than `CardanoDomain`.
+2. Every struct definition is well-formed (see [Struct types](#struct-types)), and every type expression is well-formed and refers to an atomic token or a defined struct.
+3. `CardanoDomain` is present and complies with [Domain separator](#domain-separator), including the network rule of [Network separation](#network-separation). `primaryType` names a defined struct other than `CardanoDomain`.
 4. `domain` and `message`, and every nested struct value, have exactly the declared members. No member is missing and none is extra.
-5. Every value has the representation and range its type requires (§7.2).
+5. Every value has the representation and range its type requires (see [Value representation](#value-representation)).
 
 Struct definitions not reachable from `primaryType` or `CardanoDomain` do not affect any hash, but MUST still be well-formed.
 
@@ -468,7 +468,7 @@ Struct definitions not reachable from `primaryType` or `CardanoDomain` do not af
 }
 ```
 
-The schema checks shape only. The rules in §7.3 still apply.
+The schema checks shape only. The rules in [Validation](#validation) still apply.
 
 ### Wallet API
 
@@ -477,7 +477,7 @@ This CIP defines a [CIP-30] extension. Following CIP-30's extension rules, a dAp
 #### `api.cipXXXX.signTypedData(addr: Address, typedData: TypedData): Promise<TypedDataSignature>`
 
 - `addr`: the address whose key should sign, in the same format [CIP-30] `signData` accepts.
-- `typedData`: a `TypedData` object (§7).
+- `typedData`: a `TypedData` object (see [JSON representation](#json-representation)).
 
 ```ts
 type TypedDataSignature = {
@@ -488,7 +488,7 @@ type TypedDataSignature = {
 
 Errors are the [CIP-30] error types:
 
-- `APIError` with code `InvalidRequest`: `typedData` fails validation (§7.3), or `domain.networkId` or `domain.networkMagic` does not match the wallet's active network.
+- `APIError` with code `InvalidRequest`: `typedData` fails validation (see [Validation](#validation)), or `domain.networkId` or `domain.networkMagic` does not match the wallet's active network.
 - `DataSignError` with code `AddressNotPK`: `addr` has a script credential where a key credential is needed.
 - `DataSignError` with code `ProofGeneration`: the wallet does not control the key for `addr`.
 - `DataSignError` with code `UserDeclined`: the user declined to sign.
@@ -497,11 +497,11 @@ Errors are the [CIP-30] error types:
 
 A conforming wallet MUST:
 
-1. Validate `typedData` (§7.3) and reject it if invalid.
+1. Validate `typedData` (see [Validation](#validation)) and reject it if invalid.
 2. Reject the request if `domain.networkId` or `domain.networkMagic` differs from the wallet's active network.
-3. Compute `signableMessage` itself from `typedData` (§2–§5).
-4. Display the decoded `domain` and `message` to the user, as described in §8.3, before asking for approval. It MUST NOT present only a hash or the raw `signableMessage`.
-5. Sign `signableMessage` as specified in §5, and only after the user approves.
+3. Compute `signableMessage` itself from `typedData`, as specified from [`encodeType` and `typeHash`](#encodetype-and-typehash) through [Signable message and signature](#signable-message-and-signature).
+4. Display the decoded `domain` and `message` to the user, as described in [Display](#display), before asking for approval. It MUST NOT present only a hash or the raw `signableMessage`.
+5. Sign `signableMessage` as specified in [Signable message and signature](#signable-message-and-signature), and only after the user approves.
 
 #### Display
 
@@ -517,7 +517,7 @@ Hardware wallets and other devices that cannot display the full message MUST NOT
 
 ### CDDL
 
-The following [CDDL][RFC 8610] describes the Plutus Data that `encodeData` serialises. It uses the ledger's definitions of `bounded_bytes` and `big_int` from the Conway CDDL. The byte-level rules of §3.1 (indefinite-length lists, chunked byte strings, shortest heads) take precedence over CDDL, which cannot express them.
+The following [CDDL][RFC 8610] describes the Plutus Data that `encodeData` serialises. It uses the ledger's definitions of `bounded_bytes` and `big_int` from the Conway CDDL. The byte-level rules of [Plutus Data serialisation](#plutus-data-serialisation) (indefinite-length lists, chunked byte strings, shortest heads) take precedence over CDDL, which cannot express them.
 
 ```cddl
 ; encodeData(s) = serialiseData( List [enc(v1), ..., enc(vn)] )
@@ -538,7 +538,7 @@ utxoref_member = #6.121([txid : bytes .size 32, index : uint])
 ; enc of an array is the hash of serialiseData of:
 encoded_array = [* member]
 
-; RECOMMENDED redeemer (or datum) carrying a signed message (§6.2)
+; RECOMMENDED redeemer (or datum) carrying a signed message (see "Use in transactions")
 signed_message = #6.121([ message   : plutus_data,       ; carried form of the message
                           key       : bytes .size 32,
                           signature : bytes .size 64 ])
@@ -570,7 +570,7 @@ The signing keys are the public test keys of [RFC 8032] §7.1 (TEST 1 for `alice
 
 #### Worked example: `mail`
 
-Typed data: as in §7.1, signed by `alice`.
+Typed data: as in [Structure](#structure), signed by `alice`.
 
 ```
 alice publicKey          d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a
@@ -628,21 +628,21 @@ The `mail` message (`hashStruct(message)` = `c5c2b198…53b3d`) in five domains:
 
 ### Security considerations
 
-- **Replay protection.** Replay across *domains* is prevented by the standard itself. `domainSeparator` commits to the network (`networkId` and `networkMagic`, §4.1), the protocol (`verifyingScriptHash`, `verifyingAddress`, `policyId`) and the instance (`anchorUtxo`, §4.2), so a signature verifies in exactly one domain. Replay *within* a domain is the application's responsibility, as with [EIP-712]. This standard secures *what* is signed, not *how often* it may be acted on. Applications MUST reject duplicate messages or make the authorised action idempotent, using the patterns of §6.2: one-shot UTxO references, nonces, expiry, or a consumed set.
+- **Replay protection.** Replay across *domains* is prevented by the standard itself. `domainSeparator` commits to the network (`networkId` and `networkMagic`, [Network separation](#network-separation)), the protocol (`verifyingScriptHash`, `verifyingAddress`, `policyId`) and the instance (`anchorUtxo`, [Protocol-instance separation](#protocol-instance-separation)), so a signature verifies in exactly one domain. Replay *within* a domain is the application's responsibility, as with [EIP-712]. This standard secures *what* is signed, not *how often* it may be acted on. Applications MUST reject duplicate messages or make the authorised action idempotent, using the patterns of [Use in transactions](#use-in-transactions): one-shot UTxO references, nonces, expiry, or a consumed set.
 - **Type safety.** A signature commits to the *type* of the message, not just its bytes:
   - every struct hash is prefixed with `typeHash`, which covers the struct's name, every member's name and type, and every referenced struct type. A signature for one type cannot be reinterpreted as another type, and renaming, reordering or retyping a member changes every hash that depends on it;
-  - every value is checked against its declared type before encoding (§7.3): integer ranges, byte lengths, address well-formedness and exact struct members. There are no implicit conversions (no booleans from integers, no integers from non-integral numbers), and unknown types and fields are rejected rather than ignored;
-  - semantic types (§1.4) let a wallet validate and display a field by its meaning, for example an address's network or a hash's length, rather than as opaque bytes;
-  - on-chain, validators SHOULD decode the redeemer into the protocol's own types (§6.2) and fail on any mismatch.
+  - every value is checked against its declared type before encoding (see [Validation](#validation)): integer ranges, byte lengths, address well-formedness and exact struct members. There are no implicit conversions (no booleans from integers, no integers from non-integral numbers), and unknown types and fields are rejected rather than ignored;
+  - semantic types (see [Cardano semantic types](#cardano-semantic-types)) let a wallet validate and display a field by its meaning, for example an address's network or a hash's length, rather than as opaque bytes;
+  - on-chain, validators SHOULD decode the redeemer into the protocol's own types (see [Use in transactions](#use-in-transactions)) and fail on any mismatch.
 
   Implementations MUST treat any validation failure as fatal. They MUST NOT repair, coerce or partially sign typed data.
 - **Messages cannot be confused with transactions.** The keys used here also sign transactions. Transaction witnesses sign 32-byte transaction-body hashes, and [CIP-8] signs a COSE `Sig_structure` (a CBOR array, first byte `0x84`). `signableMessage` is 81 bytes long and begins with the ASCII bytes of `MAGIC`, so it can equal neither. A signature under this standard therefore cannot be a valid transaction witness or CIP-8 signature, and vice versa, unless Ed25519 itself is broken. Other specifications that sign raw messages with wallet keys SHOULD avoid 81-byte messages beginning with `MAGIC`.
 - **No caller-supplied bytes.** All of the above holds only because the wallet builds `signableMessage` itself from the typed data it displays. A wallet MUST NOT offer, for the same keys, any interface that signs raw bytes supplied by a dApp. Such an interface would let a dApp obtain a signature on any `signableMessage` while the user sees something else.
-- **No blind signing.** Showing only a hash reintroduces the problem this standard exists to remove (§8.2, §8.3).
+- **No blind signing.** Showing only a hash reintroduces the problem this standard exists to remove (see [Wallet requirements](#wallet-requirements) and [Display](#display)).
 - **Recompute, never trust, the encoding.** Verifiers MUST rebuild every encoding and hash from the typed data. Accepting a preimage from the signer breaks the injectivity argument.
-- **Text is signed as bytes.** Strings are not normalised. Two strings that look identical but differ in code points produce different signatures, and an attacker may use look-alike text to mislead. Wallets SHOULD make such differences visible (§8.3).
-- **Binding keys to identities.** A signature proves control of `key`. Verifiers MUST check that `blake2b_224(key)` is the credential they expect (§6). Otherwise any key's signature would be accepted.
-- **Networks are always distinguished.** `networkMagic` is required, so preprod, preview and any other network get different domain separators even though they all use `networkId = 0` (§4.1).
+- **Text is signed as bytes.** Strings are not normalised. Two strings that look identical but differ in code points produce different signatures, and an attacker may use look-alike text to mislead. Wallets SHOULD make such differences visible (see [Display](#display)).
+- **Binding keys to identities.** A signature proves control of `key`. Verifiers MUST check that `blake2b_224(key)` is the credential they expect (see [Verification](#verification)). Otherwise any key's signature would be accepted.
+- **Networks are always distinguished.** `networkMagic` is required, so preprod, preview and any other network get different domain separators even though they all use `networkId = 0` (see [Network separation](#network-separation)).
 - **Front-running.** When a signature is submitted for on-chain use, anyone who sees it can submit it first. Protocols MUST be designed so that this is harmless, as in [EIP-712].
 - **Resource limits.** Typed data can be arbitrarily large or deeply nested. Wallets MAY reject requests that exceed reasonable size or nesting limits. Every hash can be computed incrementally, which helps memory-constrained devices.
 
@@ -664,7 +664,7 @@ A tempting design would offer two profiles: one wrapping the message in a [CIP-8
 
 - **On-chain verification must be first-class.** Verifying a COSE signature in Plutus means rebuilding the COSE `Sig_structure`, including a protected header that contains a CBOR text-string key (`"address"`). Plutus Data cannot represent text strings, so a validator would have to splice raw CBOR bytes together. That is expensive and easy to get wrong. A raw Ed25519 signature over a fixed 81-byte message is checked with one `verifyEd25519Signature` call.
 - **One message, one signature.** With two profiles, the same typed message has two incompatible valid signatures, chosen by the dApp. Every verifier must handle both, and every request carries an extra field to get wrong. [EIP-712] has exactly one scheme, which is part of why it was adopted so widely.
-- **Wallets must implement this standard anyway.** Rendering typed data safely needs new wallet code under any design (§8). Reusing the CIP-8 envelope saves wallets very little and costs every verifier on-chain complexity. Wallets should adopt this standard. The standard should not bend to existing wallet functions.
+- **Wallets must implement this standard anyway.** Rendering typed data safely needs new wallet code under any design (see [Wallet API](#wallet-api)). Reusing the CIP-8 envelope saves wallets very little and costs every verifier on-chain complexity. Wallets should adopt this standard. The standard should not bend to existing wallet functions.
 
 ### Signing the message, not its hash
 
@@ -674,7 +674,7 @@ Ed25519 hashes its input internally, so pre-hashing `signableMessage` adds nothi
 
 [RFC 8949] deterministic CBOR (definite-length items, as in [CIP-21]) is not what `serialiseData` produces. The Plutus builtin uses indefinite-length lists and chunks byte strings longer than 64 bytes. A validator cannot efficiently produce RFC 8949 deterministic encodings, but it can call `serialiseData`. Defining the encoding as `serialiseData` of a Plutus Data value makes each `hashStruct` exactly one `serialiseData` plus one `blake2b_256` on-chain. Off-chain, it reuses the Plutus Data encoders that every Cardano library and many wallets already ship. The serialisation is fully determined by the Plutus Core specification, so it is deterministic and injective.
 
-For the `mail` vector, rebuilding the whole message and verifying the signature in the Plutus V3 machine costs about 82 million CPU steps and 18.5 thousand memory units. Doing the same from a redeemer, including decoding it into record types (§6.2), costs about 103 million CPU steps and 82 thousand memory units. Both figures were measured with Aiken v1.1.21, and both are around 1% of the per-transaction budget.
+For the `mail` vector, rebuilding the whole message and verifying the signature in the Plutus V3 machine costs about 82 million CPU steps and 18.5 thousand memory units. Doing the same from a redeemer, including decoding it into record types (see [Use in transactions](#use-in-transactions)), costs about 103 million CPU steps and 82 thousand memory units. Both figures were measured with Aiken v1.1.21, and both are around 1% of the per-transaction budget.
 
 Each struct is encoded as a Plutus `List` of its members in declaration order, not as a `Map`. Member names are already covered by `typeHash`, and a list has no ordering ambiguity. Booleans encode as `I 0` / `I 1` because Plutus Data has no boolean. Strings encode as their UTF-8 bytes because Plutus Data has no text type. This is unambiguous because the type is fixed by `typeHash`.
 
@@ -693,11 +693,11 @@ As in [EIP-712], prefixing every struct hash with `typeHash` puts hashes of diff
   - `networkMagic` is what actually distinguishes networks, and it is the only identifier that tells preprod from preview.
   - Both are REQUIRED because cross-network replay is the risk [CIP-8] explicitly mentions, and checking them costs wallets nothing.
   - Keeping `networkId` as well lets wallets and validators compare a domain directly with address headers.
-  - The consistency rule (§4.1) prevents contradictory pairs.
+  - The consistency rule (see [Network separation](#network-separation)) prevents contradictory pairs.
   - A testnet signature is far less valuable than a mainnet one, but test networks are where users are most often asked to sign throwaway messages. Separating them costs nothing.
 - **`verifyingContract` → `verifyingScriptHash` / `verifyingAddress`.** Cardano has no contract accounts. Authorisation logic lives in scripts identified by their hash, and value lives at addresses. Binding to either lets the wallet warn about an unfamiliar validator and tells the validator it is the intended consumer.
 - **`anchorUtxo` and `policyId` for the eUTxO model.** An EVM contract is a long-lived singleton with one address. An eUTxO protocol *instance* is usually identified by a unique token or the output consumed when it was created, and many instances can share the same script. `anchorUtxo` binds a signature to one instance, so an authorisation for one deployment cannot be replayed against another deployment of the same validator. `policyId` serves the same purpose for token-scoped protocols.
-- **A recommended transaction layout (§6.2).** Without a common layout, every protocol would invent its own redeemer format, and SDKs, batchers and indexers could not handle signed messages generically. The carried form matches the default record encoding of PlutusTx and Aiken, so a validator decodes the message into its own types with no hand-written parsing.
+- **A recommended transaction layout (see [Use in transactions](#use-in-transactions)).** Without a common layout, every protocol would invent its own redeemer format, and SDKs, batchers and indexers could not handle signed messages generically. The carried form matches the default record encoding of PlutusTx and Aiken, so a validator decodes the message into its own types with no hand-written parsing.
 - **`name` is REQUIRED** so a wallet always has something meaningful to show. Together with the network fields, it is the minimum a user needs to judge a request.
 - **Fixed field order and types** make `CardanoDomain` a closed vocabulary. A wallet can interpret every field it is asked to display.
 
@@ -726,7 +726,7 @@ This standard does not change [CIP-8] or [CIP-30]. Plain CIP-8 signing remains v
 
 ### Acceptance Criteria
 
-- [ ] At least one wallet implements the `signTypedData` extension (§8), displays decoded typed data to the user, and passes all test vectors (valid and invalid).
+- [ ] At least one wallet implements the `signTypedData` extension (see [Wallet API](#wallet-api)), displays decoded typed data to the user, and passes all test vectors (valid and invalid).
 - [ ] An open-source reference SDK (JavaScript/TypeScript) implements construction, validation, hashing, signing and verification of typed data, and passes all test vectors.
 - [ ] An open-source on-chain verification library, with an example validator, verifies the test vectors with `serialiseData`, `blake2b_256` and `verifyEd25519Signature`.
 - [ ] At least one dApp or protocol uses this standard on mainnet.
