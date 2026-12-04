@@ -317,6 +317,25 @@ scope check pass could replace free variables by `error` and proceed to evaluate
 a now well-scoped term. That preserves free variable semantics as outlined in
 this CIP.
 
+A reintroduced scope check would also have to be charged for appropriately.
+Charging a UPLC program ultimately happens via fee parameters: constants that
+price things like transaction size (per byte) and declared execution budget (per CPU
+and memory unit). That execution budget is then used by the CEK
+machine, which consumes units per step taken, based on its cost model. See the
+[developer documentation](https://developers.cardano.org/docs/developers/curriculum/fundamentals/core-concepts/fees/) for more detail on the fee calculation.
+
+The scope check this CIP aims to remove is charged for indirectly via the
+transaction size fee parameter. Reintroducing it would firstly require
+benchmarks that show that the real execution savings outweigh its cost (for
+example via the validation benchmark suite). Those benchmarks would then also
+inform any recalibration of fee parameters or changes to the cost model.
+Recalibration can be performed via a governance action.
+
+For example, if scope checking would enable faster variable lookup, the CEK cost
+model could be updated to consume fewer CPU units per CEK step that evaluates a
+variable, without changing the fee parameter pricing CPU units. The scope check itself would
+again be accounted for indirectly via the size fee parameter.
+
 #### A scope check for array-based CEK environments
 
 The scope check statically determines that any variable will be bound to a value
