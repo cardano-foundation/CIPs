@@ -1,5 +1,5 @@
-; Insert this group into the existing transaction_body map.
-; Key 30 is a placeholder, not an assigned transaction-body key.
+; Insert this group into both the transaction_body and sub_transaction_body maps.
+; Key 30 is a placeholder pending assignment.
 enactment_fields = (
   ? 30 : required_enactments
 )
@@ -7,7 +7,7 @@ enactment_fields = (
 required_enactments = nonempty_oset<gov_action_id>
 
 ; Existing ledger types, repeated here to make the fragment self-contained.
-; Set elements must be distinct; CDDL alone does not enforce uniqueness.
+; Decoders must reject duplicate IDs within a body. Different bodies may share IDs.
 ; Decoders must preserve the array order with or without tag 258.
 nonempty_oset<a0> = #6.258([+ a0]) / [+ a0]
 

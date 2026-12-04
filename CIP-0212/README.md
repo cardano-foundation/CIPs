@@ -15,10 +15,11 @@ License: CC-BY-4.0
 
 ## Abstract
 
-This CIP introduces an optional `required_enactments` transaction-body field.
-The ledger checks the supplied governance action IDs against a permanent set of
-enacted actions during phase 1 and exposes them in Plutus `TxInfo`. The set starts
-empty at activation and records enactments processed under the new rules.
+Top-level and sub-transaction bodies may each declare `required_enactments`.
+During phase 1 the ledger checks every declared governance action ID against a
+permanent set of enacted actions. Compatible Plutus scripts can read the IDs
+declared in their own body. The set starts empty at activation and records
+enactments processed under the new rules.
 
 ## Motivation: Why is this CIP necessary?
 
@@ -32,6 +33,11 @@ action has enacted rather than remaining pending.
 
 Like required signers, the field declares requirements that the ledger checks and
 makes available to scripts.
+
+A signer can require action `A` when signing a sub-transaction that pays from a
+key-owned input. Any batch builder can include the signed payment without
+repeating `A` in the top-level body or adding a guard. Changing the requirement
+would invalidate the signature.
 
 ### Existing cost-model workaround
 
@@ -70,8 +76,9 @@ boundary. The baseline stores only IDs; action contents and parent links are not
 added. Include the set in ledger-state serialization and snapshots, and restore
 it with the rest of the state on rollback.
 
-Validation uses the state immediately before applying the transaction, after any
-epoch transition due for its block.
+A top-level transaction and its sub-transactions, if any, form a batch. Validate
+every body against the enacted set immediately before applying the batch, after
+any epoch transition due for its block.
 
 ### Initialization
 
@@ -85,10 +92,12 @@ processed under the new rules.
 
 ### Transaction-body field
 
-Insert `enactment_fields` into the transaction-body map. Key `30` is a placeholder.
-The field uses the ledger's [nonempty ordered set][ordered-set-encoding] of
-`gov_action_id`, with the same tagged and untagged array forms as
-[required signers][required-signers]. See [enactment.cddl](./enactment.cddl).
+Insert `enactment_fields` into both the top-level `transaction_body` map and the
+`sub_transaction_body` map defined by [CIP-0118](../CIP-0118/README.md#cddl).
+Key `30` is a placeholder. The field uses the ledger's
+[nonempty ordered set][ordered-set-encoding] of `gov_action_id`, with the same
+tagged and untagged array forms as [required signers][required-signers].
+See [enactment.cddl](./enactment.cddl).
 
 ```cddl
 enactment_fields = (
@@ -107,32 +116,38 @@ gov_action_id = [
 transaction_id = bytes .size 32
 ```
 
-Omitting the field makes no enactment requirement. If present, it must contain at
-least one distinct action ID. Empty collections, duplicate IDs, `nil`, and
-malformed IDs are always rejected. The field does not assert that an action is
-the latest or that another action has not enacted.
+A body that omits the field imposes no enactment requirement. A present
+field must contain at least one action ID. Empty collections, `nil`, malformed
+IDs, and duplicate IDs within one body are always rejected. Different bodies
+may require the same ID. The field does not assert that an action is the latest
+or that another action has not enacted.
 
 ### Phase-1 validation
 
-When `is_valid = true`, every supplied ID must belong to the enacted set. Any
-missing ID causes a phase-1 failure reporting the missing IDs. The check also
-applies to transactions without Plutus scripts.
-
-When `is_valid = false`, skip these membership lookups. This follows the existing
-[`validateTreasuryValue` check][treasury-check]. In that case, block inclusion alone
-does not prove enactment.
+Check every ID declared by the top-level body and by each sub-transaction body
+for both `is_valid = true` and `is_valid = false`. If any ID is absent from the
+enacted set, report the missing IDs and reject the entire batch in phase 1,
+before any collateral is collected. The same rule applies to key-only bodies
+and bodies that run otherwise eligible older Plutus scripts.
 
 ### Plutus script context
 
-The baseline adds the following field to `TxInfo`:
+In the new Plutus ledger language version, `TxInfo` carries the body's
+declaration as a list.
 
 ```haskell
 txInfoRequiredEnactments :: [GovernanceActionId]
 ```
 
-Copy the IDs from `required_enactments` into the Plutus Data list in CBOR array
-order, using the existing `GovernanceActionId` encoding. Omission produces an
-empty list.
+For each compatible script, copy the IDs from the body in which it executes
+into the Plutus Data list in CBOR array order, using the existing
+`GovernanceActionId` encoding. Omission produces an empty list even if another
+body declares requirements.
+
+A compatible top-level guard also sees each child's list in the corresponding
+`SubTxInfo` entry of `txInfoSubTxs`. Apply the same order and omission rules to
+each entry. Together with the top-level list, these entries give the guard every
+declaration in the batch. See [CIP-0118's script context](../CIP-0118/README.md#txinfo).
 
 #### Enriched context — open design question
 
@@ -143,9 +158,10 @@ alongside proof of enactment. If adopted, it would replace the baseline list wit
 txInfoRequiredEnactments :: Map GovernanceActionId ProposalProcedure
 ```
 
-Emit one map entry per ID in `required_enactments`, in the same CBOR array order
-as the baseline list. Each ID maps to its authenticated original proposal.
-Omitting the field produces an empty map.
+For each body, emit one map entry per declared ID in the same order as its
+baseline list. Each ID maps to its authenticated original proposal. Omitting
+the field produces an empty map for that body. The same translation applies to
+each child's entry in a top-level guard's context.
 
 Values use the existing Plutus `ProposalProcedure` representation: the original
 deposit, return credential, and governance action. Metadata anchors are omitted,
@@ -153,10 +169,11 @@ as in the existing [`transProposal` translation][proposal-translation]. The map
 would use Plutus Data map encoding with the existing key and value encodings;
 this requires no new UPLC primitive.
 
-The storage and authentication design remains open for reviewer input, including
-resolution behavior when `is_valid = false`. Adoption of this extension is not a
-prerequisite for activating the baseline. Empty initialization at activation and
-the exclusion of pre-activation enactments apply to either design.
+The enriched context uses the same phase-1 membership check, including when
+`is_valid = false`. How to store and authenticate proposal contents for an
+enacted ID remains open for review. The baseline can activate independently of
+this extension. Empty initialization at activation and the exclusion of
+pre-activation enactments apply to either design.
 
 ### Repeated reads and availability
 
@@ -173,10 +190,10 @@ After activation, changes to the specified encoding or validation rules require 
 new CIP that supersedes this one. The replacement CIP must define its protocol
 activation and any further ledger language change.
 
-The field is accepted from the activating protocol version onward. The hard-fork
-transition initializes the enacted set as specified above.
-
-This draft covers top-level transactions only.
+From the activating protocol version onward, nodes must support body codecs,
+phase-1 membership checks, and context translation for both top-level and
+sub-transaction bodies. The hard-fork transition initializes the enacted set
+as specified above.
 
 ## Rationale: How does this CIP achieve its goals?
 
@@ -187,18 +204,18 @@ permanent state beyond the latest roots currently retained by the ledger.
 Starting with an empty set keeps activation independent of historical enactment
 data.
 
-In the baseline, supplying IDs in the transaction keeps script inputs fixed.
-Ledger state decides whether the requirements are met; it does not change what
-the script sees. The enriched context would also require authenticated proposal
-contents for those IDs.
+In the baseline, each body's declaration fixes the list supplied to its scripts.
+Ledger state determines whether the batch meets those requirements. The enriched
+context would also require authenticated proposal contents for those IDs.
 
 ### Lookup and storage costs
 
 A balanced [Haskell `Set`][set-complexity] supports membership checks in
-`O(log N)` time, where `N` is the number of enacted IDs. Checking `k` supplied IDs
-takes `O(k log N)` time without scanning history. Transaction and block size
-limits bound `k`, but validation costs must be benchmarked for large histories
-and transactions filled with IDs, including unsuccessful lookups.
+`O(log N)` time, where `N` is the number of enacted IDs. For `k` IDs supplied
+across all bodies in a batch, checking membership takes `O(k log N)` time
+without scanning history. Transaction and block size limits bound `k`, but
+validation costs must be benchmarked for large histories and transactions
+filled with IDs, including unsuccessful lookups.
 
 The set grows permanently with actual enactments. Submitting a proposal or
 requiring an ID does not add an entry. Each entry stores a 32-byte transaction
@@ -241,23 +258,28 @@ separate review.
 
 ### Compatibility
 
-The new context requires scripts to target the new ledger language version.
-Changing a deployed context layout would alter the arguments existing scripts
-receive. The policy for combining this field with older scripts remains open.
+A body may declare `required_enactments` when it uses only key witnesses or
+when it runs older Plutus scripts otherwise eligible under the ledger's
+transaction and batching rules. Translate each script's context for its ledger
+language version. Older contexts omit the field even when their body declares
+it. Phase 1 enforces the declaration independently of whether any script reads it.
 
 ### Open Questions
 
 - Assign the transaction-body key and activation protocol version.
-- Select the Plutus ledger language version and `TxInfo` field position, and
-  define handling of transactions that also use older script versions.
+- Select the Plutus ledger language version and field positions in `TxInfo`
+  and `SubTxInfo`.
+- Would limiting `required_enactments` to top-level bodies materially simplify
+  implementation or validation? If so, would that benefit justify giving up a
+  sub-transaction signer’s ability to require enactment directly?
 - Should the desired enriched context be adopted, and which storage and
   authentication approach should supply the original proposal contents?
 - If adopted, how should context construction, node queries, and off-chain
   execution-budget estimation obtain the same authenticated proposal data?
 - What limits or fees should cover resolved proposal sizes and context
   construction if the enriched context is adopted?
-- How should enriched context resolution handle unavailable or mismatched data
-  when `is_valid = false`, given that the baseline skips membership checks?
+- If an ID passes the membership check, how should the enriched context handle
+  unavailable or mismatched proposal data when `is_valid = false`?
 
 These choices, community review, and an implementation commitment are pending.
 The enrichment questions are conditional on adopting that extension.
@@ -267,8 +289,9 @@ The enrichment questions are conditional on adopting that extension.
 ### Acceptance Criteria
 
 - [ ] Assign the body key, activation version, and Plutus context encoding.
-- [ ] Implement the enacted set, state codecs, body codecs, phase-1 checks, and
-      context translation.
+- [ ] Implement the enacted set and its state codecs. Demonstrate body encoding,
+      decoding, phase-1 checks, and context translation for both top-level and
+      sub-transaction bodies.
 - [ ] Verify empty-set initialization at activation and accumulation of enactments
       processed under the new rules.
 - [ ] Update the `plutus` repository's interface specification and implementation.
@@ -283,15 +306,33 @@ The enrichment questions are conditional on adopting that extension.
 
 Required test cases:
 
-- Omitted fields; accepted set encodings; rejection of empty collections, `nil`,
-  duplicate and malformed IDs; all-present and partly missing requirements.
-- Both validation branches and unconditional structural checks, including
-  transactions without Plutus scripts.
+- At each level, test omission and both accepted set encodings. On both
+  validity branches, reject empty collections, `nil`, malformed IDs, and
+  duplicate IDs within a body.
+- Sign a sub-transaction that pays from a key-owned input and requires `A`.
+  Have an independent builder include it in a key-only batch whose top-level
+  body omits the field. The batch passes with `A` enacted and fails in phase 1
+  with `A` missing. Removing the declaration invalidates the child's signature.
+  Verify the same two membership outcomes for a key-only top-level payment.
+- With `A`, `B`, and `C` enacted, require `[B, A]` at the top level and
+  `[C, A]` in one child. Omit the field in a second child. Compatible scripts
+  see `[B, A]`, `[C, A]`, and `[]` respectively. A compatible top-level guard
+  also sees `[C, A]` and `[]` in the corresponding `SubTxInfo` entries.
+- In an otherwise eligible mixed-version batch, declare IDs in both the
+  top-level body running an older script and a child running a compatible
+  script. Check that the older context omits the field and the child's context
+  contains its declared IDs. An unmet requirement in the older script's body
+  still fails phase 1.
+- For each value of `is_valid`, add a missing ID to otherwise satisfied
+  requirements, first in the top-level body and then only in a child. In all
+  four cases, phase 1 rejects the whole batch and reports the missing ID. With
+  all IDs enacted, an otherwise admissible phase-2-invalid batch follows the
+  usual collateral rule.
 - Require the same enacted IDs in two orders, `[A#1, B#0, A#0]` and
   `[B#0, A#0, A#1]`, where `A` and `B` are distinct transaction hashes and the
-  number after `#` is the action index. Set `is_valid = true` and test each
-  order with and without tag 258. In all four cases, the membership check
-  passes and `txInfoRequiredEnactments` lists the IDs in the supplied order.
+  number after `#` is the action index. With `is_valid = true`, test each order
+  with and without tag 258 at both body levels. In each case, the membership
+  check passes and `txInfoRequiredEnactments` lists the IDs in the supplied order.
 - Every enactable action type, including treasury withdrawals; repeated reads and
   reads after subsequent enactments; all actions enacted at the same boundary
   under the new rules remain available.
@@ -309,8 +350,9 @@ If the enriched context is adopted, additional validation must cover:
 - For every enactable action type, each ID maps to its original proposal and
   the encoded keys match the baseline list element for element. Check both
   permutations with and without tag 258. Omission produces an empty map.
-- Missing, mismatched, or forged proposal data under the selected authentication
-  design, including resolution behavior in both validity branches.
+- For IDs that pass the membership check, exercise the selected authentication
+  design with missing, mismatched, and forged proposal data on both validity
+  branches.
 - Identical proposal values after replay, snapshot restoration, and restart;
   rollback of the selected chain's enactments and any retained proposal data.
 - Large resolved contexts, context-construction costs, and agreement between
@@ -322,10 +364,11 @@ If the enriched context is adopted, additional validation must cover:
    assignments above.
 2. Add the enacted set, empty-set initialization at the hard fork, epoch-transition
    updates, and state codecs for persistence and snapshots.
-3. Add the body field and codecs, and place the membership check alongside the
-   current treasury value check.
-4. Update the Plutus specification and implementation, node queries,
-   transaction builders, and script libraries.
+3. Extend both body codecs and check every declaration in phase 1 before
+   applying either validity branch.
+4. Translate each body's declaration in the Plutus interface, including the
+   per-child entries for top-level guards. Update the Plutus specification and
+   implementation, node queries, transaction builders, and script libraries.
 5. Add test vectors, integration tests and benchmarks; verify empty initialization,
    subsequent enactment tracking, and snapshot/replay agreement on a test network.
 6. Release the node and Plutus changes, then activate through a hard fork enabling
@@ -336,6 +379,7 @@ If the enriched context is adopted, additional validation must cover:
 - [CIP-0001: CIP Process](../CIP-0001/README.md).
 - [CIP-0035: Plutus Core Evolution](../CIP-0035/README.md).
 - [CIP-0084: Cardano Ledger Evolution](../CIP-0084/README.md).
+- [CIP-0118: Nested Transactions](../CIP-0118/README.md).
 - [CIP-1694: A First Step Towards On-Chain Decentralized Governance](../CIP-1694/README.md).
 - Reference ledger source below is pinned to commit
   [`d2e02427567ae650677ebf2e9c17f2a5e69c0dd4`][ledger-baseline].
@@ -346,7 +390,6 @@ If the enriched context is adopted, additional validation must cover:
 [epoch-enactment]: https://github.com/IntersectMBO/cardano-ledger/blob/d2e02427567ae650677ebf2e9c17f2a5e69c0dd4/eras/conway/impl/src/Cardano/Ledger/Conway/Rules/Epoch.hs#L318-L329
 [required-signers]: https://github.com/IntersectMBO/cardano-ledger/blob/d2e02427567ae650677ebf2e9c17f2a5e69c0dd4/eras/conway/impl/cddl/data/conway.cddl#L621-L623
 [ordered-set-encoding]: https://github.com/IntersectMBO/cardano-ledger/blob/d2e02427567ae650677ebf2e9c17f2a5e69c0dd4/eras/conway/impl/cddl/data/conway.cddl#L429-L431
-[treasury-check]: https://github.com/IntersectMBO/cardano-ledger/blob/d2e02427567ae650677ebf2e9c17f2a5e69c0dd4/eras/conway/impl/src/Cardano/Ledger/Conway/Rules/Ledger.hs#L375-L379
 [proposal-translation]: https://github.com/IntersectMBO/cardano-ledger/blob/d2e02427567ae650677ebf2e9c17f2a5e69c0dd4/eras/conway/impl/src/Cardano/Ledger/Conway/TxInfo.hs#L732-L742
 [set-complexity]: https://hackage-content.haskell.org/package/containers-0.8/docs/Data-Set.html
 [reward-funding]: https://docs.cardano.org/about-cardano/learn/pledging-rewards
