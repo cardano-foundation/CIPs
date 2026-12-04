@@ -122,7 +122,7 @@ Goals are ranked in the order below. Proposed solutions should state the scope a
 
 ### Related documents
 
-- A proposed solution to this statement: [CIP](https://github.com/input-output-hk/pubsub/blob/main/docs/cip/README.md).
+- A proposed solution to this statement: [CIP-0201](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0201).
 - CIP-0137, *Decentralized Message Queue*. <https://github.com/cardano-foundation/CIPs/tree/master/CIP-0137> — an existing Network-category proposal for
   topic-based message diffusion on Cardano. It addresses part of this problem for stake pool
   operators, authenticating participants by their operational certificates so that Sybil
