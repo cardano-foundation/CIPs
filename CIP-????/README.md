@@ -20,89 +20,6 @@ Created: 2026-08-03
 License: CC-BY-4.0
 ---
 
-**Table of contents**
-
-- [Abstract](#abstract)
-- [Motivation: Why is this CIP necessary?](#motivation-why-is-this-cip-necessary)
-  - [1. Preliminaries — the live UTxO set and its economic deterrent](#1-preliminaries--the-live-utxo-set-and-its-economic-deterrent)
-  - [2. From straightforward payments to hidden application intent](#2-from-straightforward-payments-to-hidden-application-intent)
-    - [2.1 An ADA payment already covers the minimum](#21-an-ada-payment-already-covers-the-minimum)
-    - [2.2 A token-only transfer introduces ADA funding](#22-a-token-only-transfer-introduces-ada-funding)
-    - [2.3 The recorded value obscures the intended payment](#23-the-recorded-value-obscures-the-intended-payment)
-  - [3. Composition multiplies the funding work](#3-composition-multiplies-the-funding-work)
-  - [4. Explicit deposits with a choice of output form](#4-explicit-deposits-with-a-choice-of-output-form)
-- [Specification](#specification)
-  - [1. Application value and resource backing](#1-application-value-and-resource-backing)
-    - [1.1 The banknote analogy](#11-the-banknote-analogy)
-    - [1.2 Minimum-ADA vs deposit-backed outputs](#12-minimum-ada-vs-deposit-backed-outputs)
-    - [1.3 Calculating the deposit for one output](#13-calculating-the-deposit-for-one-output)
-    - [1.4 From individual deposits to transaction netting](#14-from-individual-deposits-to-transaction-netting)
-  - [2. Transaction-building experience](#2-transaction-building-experience)
-    - [2.1 Build the application. Review the net.](#21-build-the-application-review-the-net)
-    - [2.2 Describing the application flow](#22-describing-the-application-flow)
-    - [2.3 Choosing funding and refund policies](#23-choosing-funding-and-refund-policies)
-    - [2.4 Computing and reviewing the net](#24-computing-and-reviewing-the-net)
-    - [2.5 Composing SubTxs and delegating to TopTx](#25-composing-subtxs-and-delegating-to-toptx)
-      - [2.5.1 Building a token-only SubTx](#251-building-a-token-only-subtx)
-      - [2.5.2 Netting across SubTxs](#252-netting-across-subtxs)
-    - [2.6 Mixing minimum-ADA and deposit-backed outputs](#26-mixing-minimum-ada-and-deposit-backed-outputs)
-      - [2.6.1 Choosing the form of each payment](#261-choosing-the-form-of-each-payment)
-      - [2.6.2 Spending an input below the minimum](#262-spending-an-input-below-the-minimum)
-  - [3. The ledger’s transaction interface](#3-the-ledgers-transaction-interface)
-    - [3.1 TxOut forms and encoding](#31-txout-forms-and-encoding)
-    - [3.2 How the ledger recovers an input’s reserve from `Unspent`](#32-how-the-ledger-recovers-an-inputs-reserve-from-unspent)
-    - [3.3 TxBody deposit declarations and encoding](#33-txbody-deposit-declarations-and-encoding)
-      - [3.3.1 TopTx deposit declaration](#331-toptx-deposit-declaration)
-      - [3.3.2 SubTx deposit declaration](#332-subtx-deposit-declaration)
-    - [3.4 Building transactions outside the node](#34-building-transactions-outside-the-node)
-  - [4. From submission to the recorded outcome](#4-from-submission-to-the-recorded-outcome)
-    - [4.1 What the ledger checks at inclusion](#41-what-the-ledger-checks-at-inclusion)
-    - [4.2 How execution changes the live UTxO set](#42-how-execution-changes-the-live-utxo-set)
-      - [4.2.1 Ordinary success](#421-ordinary-success)
-      - [4.2.2 Accepted phase-2 failure](#422-accepted-phase-2-failure)
-  - [5. Tracking UTxO reserves across blocks](#5-tracking-utxo-reserves-across-blocks)
-    - [5.1 What the accounting state stores](#51-what-the-accounting-state-stores)
-    - [5.2 From one input’s reserve to total UTxO backing](#52-from-one-inputs-reserve-to-total-utxo-backing)
-    - [5.3 Restoring a consistent view after rollback](#53-restoring-a-consistent-view-after-rollback)
-  - [6. Formula activation and parameter changes](#6-formula-activation-and-parameter-changes)
-    - [6.1 Changing the byte price within an era](#61-changing-the-byte-price-within-an-era)
-    - [6.2 Introducing a new formula at a hard fork](#62-introducing-a-new-formula-at-a-hard-fork)
-    - [6.3 Building a transaction across the change](#63-building-a-transaction-across-the-change)
-  - [7. Stake and voting weight](#7-stake-and-voting-weight)
-  - [8. What a Plutus validator sees](#8-what-a-plutus-validator-sees)
-    - [8.1 Reading an output’s value and deposit](#81-reading-an-outputs-value-and-deposit)
-    - [8.2 Reading the signed deposit change](#82-reading-the-signed-deposit-change)
-      - [8.2.1 TopTx declaration](#821-toptx-declaration)
-      - [8.2.2 SubTx declaration](#822-subtx-declaration)
-  - [9. The Dijkstra ledger prototype](#9-the-dijkstra-ledger-prototype)
-    - [9.1 Reading the ledger specification](#91-reading-the-ledger-specification)
-    - [9.2 What the tests verify](#92-what-the-tests-verify)
-    - [9.3 Reference transaction-construction API](#93-reference-transaction-construction-api)
-- [Rationale: How does this CIP achieve its goals?](#rationale-how-does-this-cip-achieve-its-goals)
-  - [1. Design decisions](#1-design-decisions)
-    - [1.1 Why keep both output forms?](#11-why-keep-both-output-forms)
-    - [1.2 Why sign one net reserve change?](#12-why-sign-one-net-reserve-change)
-    - [1.3 Why record the creation slot for each output?](#13-why-record-the-creation-slot-for-each-output)
-    - [1.4 Why keep existing deposits fixed when storage prices change?](#14-why-keep-existing-deposits-fixed-when-storage-prices-change)
-  - [2. Alternatives and related work](#2-alternatives-and-related-work)
-    - [2.1 Who recovers the backing when an output is spent?](#21-who-recovers-the-backing-when-an-output-is-spent)
-    - [2.2 What would changing the cost formula alone solve?](#22-what-would-changing-the-cost-formula-alone-solve)
-    - [2.3 Related work on account payments](#23-related-work-on-account-payments)
-  - [3. Evaluation against CPS-0037](#3-evaluation-against-cps-0037)
-    - [3.1 Effects on the seven use cases](#31-effects-on-the-seven-use-cases)
-      - [UC2. Sending less than minUTxO](#uc2-sending-less-than-minutxo)
-      - [UC5. Transaction construction and change balancing](#uc5-transaction-construction-and-change-balancing)
-      - [UC6. High-fan-out distribution](#uc6-high-fan-out-distribution)
-    - [3.2 Answers to the five CPS questions](#32-answers-to-the-five-cps-questions)
-- [Open Questions](#open-questions)
-- [Path to Active](#path-to-active)
-  - [1. Acceptance Criteria](#1-acceptance-criteria)
-  - [2. Implementation Plan](#2-implementation-plan)
-- [References](#references)
-- [Copyright](#copyright)
-
-<a id="1-abstract"></a>
-
 ## Abstract
 
 This CIP continues the community work on minUTxO, including discussions at
@@ -127,9 +44,7 @@ by the enclosing transaction.
 
 Deposit accounting uses the era’s pricing rule. Allocation origins and pricing
 history preserve each original deposit across price changes. We strongly
-recommend adopting this CIP alongside the [UTxO Storage Cost Formula](../CIP-%3F%3F%3F%3F-utxo-cost-formula/README.md).
-
-<a id="2-motivation-why-is-this-cip-necessary"></a>
+recommend adopting this CIP alongside the [UTxO Storage Cost Formula](https://github.com/nhenin/CIPs/blob/ac37717c9820556db1b1bde2a25cfc6b85601e97/CIP-%3F%3F%3F%3F/README.md).
 
 ## Motivation: Why is this CIP necessary?
 
@@ -138,9 +53,7 @@ addresses the **funding and accounting work** that arises when the ADA backing
 ledger state becomes part of the **application's transfers**.
 [CPS-0037](../CPS-0037/README.md)
 
-<a id="21-preliminaries--the-live-utxo-set-and-its-economic-deterrent"></a>
-
-### 1. Preliminaries — the live UTxO set and its economic deterrent
+### Preliminaries — the live UTxO set and its economic deterrent
 
 Each node maintains the **live UTxO set**, a map from input references to unspent
 outputs. In ordinary successful execution, a transaction removes the outputs it
@@ -161,33 +74,21 @@ That commitment is the **economic deterrent** this proposal preserves. It is the
 also creates **accidental friction**, as the following examples show.
 [CPS-0037 — necessary and accidental friction](../CPS-0037/README.md#necessary-resource-friction-and-accidental-implementation-friction)
 
-<a id="21-resource-costs-and-accidental-friction"></a>
-<a id="21-application-value-independent-of-resource-funding"></a>
-<a id="22-from-ada-payments-to-application-workflows"></a>
-<a id="23-explicit-accounting-and-readable-history"></a>
-<a id="21-when-resource-funding-obscures-an-application-payment"></a>
-
-<a id="22-from-straightforward-payments-to-hidden-application-intent"></a>
-
-### 2. From straightforward payments to hidden application intent
+### From straightforward payments to hidden application intent
 
 The same rule affects these **3 application flows** differently. The examples use
 illustrative minima for outputs with different contents.
 
 ![Three application flows show increasing friction. A 100 ADA payment covers its minimum. A token-only transfer requires 1.6 ADA. A 20 ADA payment with tokens requires a 12 ADA top-up, obscuring the intended payment in the recorded 32 ADA Value.](images/motivation-application-payments.png?v=b6148519)
 
-<a id="221-an-ada-payment-already-covers-the-minimum"></a>
-
-#### 2.1 An ADA payment already covers the minimum
+#### An ADA payment already covers the minimum
 
 An application sends **100 ADA** to a script output with a large datum and a
 reference script. Its minimum is approximately **52 ADA**. The payment already
 covers the requirement, so this output needs **no additional funding**. The
 intended payment can be recorded directly in `Value`.
 
-<a id="222-a-token-only-transfer-introduces-ada-funding"></a>
-
-#### 2.2 A token-only transfer introduces ADA funding
+#### A token-only transfer introduces ADA funding
 
 The intended payment is **1 token and zero ADA**. With a **1.6 ADA minimum**, the
 output must also carry that ADA. Sending tokens to **3 recipients** through
@@ -195,9 +96,7 @@ output must also carry that ADA. Sending tokens to **3 recipients** through
 has **ADA funding** to manage, and each recipient's spending conditions control
 that ADA. [CPS-0037 — token transfers and funding control](../CPS-0037/README.md#use-case-fund-for-someone-else)
 
-<a id="223-the-recorded-value-obscures-the-intended-payment"></a>
-
-#### 2.3 The recorded value obscures the intended payment
+#### The recorded value obscures the intended payment
 
 An application sends **1,000 tokens and 20 ADA** to a script output with a
 **32 ADA minimum**. A **12 ADA top-up** brings its recorded `Value` to
@@ -209,15 +108,7 @@ payment**. Applications must preserve that **application context** through a
 datum, metadata or their own records, and consult it when interpreting subsequent
 transfers and transaction history. [CPS-0037 — application value and resource backing](../CPS-0037/README.md#applicative-value-and-operational-backing)
 
-<a id="22-transaction-level-netting"></a>
-<a id="23-ada-free-subtxs"></a>
-<a id="24-transaction-level-netting"></a>
-<a id="25-ada-free-subtxs"></a>
-<a id="22-composition-multiplies-the-funding-work"></a>
-
-<a id="23-composition-multiplies-the-funding-work"></a>
-
-### 3. Composition multiplies the funding work
+### Composition multiplies the funding work
 
 Applications must repeat this accounting across **recipient outputs** and
 **successive state updates**. If an output holds 32 ADA and its successor needs
@@ -233,16 +124,7 @@ amounts still need separate bookkeeping. Transaction-level accounting provides a
 place to coordinate those resource-funding movements.
 [Nested transactions](https://cips.cardano.org/cip/CIP-0118)
 
-<a id="24-asset-free-txouts"></a>
-<a id="25-a-predictable-deposit-calculation"></a>
-<a id="26-asset-free-txouts"></a>
-<a id="26-pricing-evolution-and-compatibility"></a>
-<a id="27-simple-calculation-and-historical-recovery"></a>
-<a id="23-explicit-deposits-with-a-choice-of-output-form"></a>
-
-<a id="24-explicit-deposits-with-a-choice-of-output-form"></a>
-
-### 4. Explicit deposits with a choice of output form
+### Explicit deposits with a choice of output form
 
 The goal is to preserve the **economic deterrent** while making **application
 amounts explicit** and resource funding easier to coordinate. **Deposit-backed
@@ -262,11 +144,7 @@ The **UTxO Storage Cost Formula** can price an ordinary minimum-ADA output on
 its own. Conversely, the deposit accounting in this CIP can use another ledger
 pricing rule, provided it prices both output forms and its historical results
 can be reproduced when an output is spent.
-[UTxO Storage Cost Formula](../CIP-%3F%3F%3F%3F-utxo-cost-formula/README.md)
-
-<a id="317-scope-and-terminology"></a>
-
-<a id="3-specification"></a>
+[UTxO Storage Cost Formula](https://github.com/nhenin/CIPs/blob/ac37717c9820556db1b1bde2a25cfc6b85601e97/CIP-%3F%3F%3F%3F/README.md)
 
 ## Specification
 
@@ -286,20 +164,16 @@ contributes and which ADA a Plutus validator can read from its value.
 > **Ledger specification.** The companion document in `cardano-ledger` defines
 > the validation rules, state transitions and accounting invariants for this
 > feature. The prototype chapter follows a signed declaration through the
-> implementation and its tests. [Ledger specification](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/README.md) · [The Dijkstra ledger prototype](#9-the-dijkstra-ledger-prototype)
+> implementation and its tests. [Ledger specification](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/README.md) · [The Dijkstra ledger prototype](#the-dijkstra-ledger-prototype)
 
-<a id="31-application-value-and-resource-backing"></a>
-
-### 1. Application value and resource backing
+### Application value and resource backing
 
 Two amounts are involved when an application creates an output. The application
 chooses the value it intends to transfer. The storage cost formula determines
 the ADA backing required for the output to occupy the live UTxO set. This proposal
 introduces a deposit-backed output that accounts for each amount separately.
 
-<a id="311-the-banknote-analogy"></a>
-
-#### 1.1 The banknote analogy
+#### The banknote analogy
 
 A **20-euro banknote** gives its holder 20 euros of spending power. Producing the
 note also requires paper, ink and printing. Its face value expresses what it can
@@ -317,13 +191,7 @@ illustrative **32 ADA deposit** gives **52 ADA committed for this output**,
 alongside the tokens. The deposit is held while the output is unspent. Spending
 the output releases that deposit through the transaction balance.
 
-<a id="311-choosing-each-output-form"></a>
-
-<a id="312-minimum-ada-and-deposit-backed-outputs"></a>
-
-<a id="312-minimum-ada-vs-deposit-backed-outputs"></a>
-
-#### 1.2 Minimum-ADA vs deposit-backed outputs
+#### Minimum-ADA vs deposit-backed outputs
 
 The transaction builder chooses the form of each new ordinary output. In a **minimum-ADA
 output**, the ADA in `Value` also satisfies the resource requirement. In a
@@ -364,16 +232,14 @@ When a minimum-ADA output is spent, its full value enters the transaction balanc
 Spending a deposit-backed output contributes its application value and releases
 its historical external deposit into that balance.
 
-<a id="313-calculating-the-deposit-for-one-output"></a>
-
-#### 1.3 Calculating the deposit for one output
+#### Calculating the deposit for one output
 
 **When creating an output**, apply the active storage cost formula to its
 contents. Take the deposit-backed output above that pays **5 ADA**. Suppose
 the formula assigns this output **400 pricing units**.
 At an illustrative **5,000 lovelace per unit**, its deposit is
 `400 × 5,000 = 2,000,000 lovelace`, or **2 ADA**. The companion CIP proposes
-one way to measure an output in pricing units. [UTxO Storage Cost Formula](../CIP-%3F%3F%3F%3F-utxo-cost-formula/README.md)
+one way to measure an output in pricing units. [UTxO Storage Cost Formula](https://github.com/nhenin/CIPs/blob/ac37717c9820556db1b1bde2a25cfc6b85601e97/CIP-%3F%3F%3F%3F/README.md)
 
 **When spending that output**, recover the **2 ADA** allocated when it entered
 the live UTxO set. For a newly created output, the ledger pairs the `TxOut`
@@ -392,11 +258,7 @@ already included in its value. The transaction can credit at most the ADA the
 input actually holds. For a **deposit-backed input**, it credits the full
 external deposit, even when the application value contains zero ADA.
 
-<a id="313-from-individual-deposits-to-transaction-netting"></a>
-
-<a id="314-from-individual-deposits-to-transaction-netting"></a>
-
-#### 1.4 From individual deposits to transaction netting
+#### From individual deposits to transaction netting
 
 The builder also chooses how many outputs carry a payment. Just as
 **20 coins of 1 euro** can be exchanged for **1 banknote of 20 euros**,
@@ -412,19 +274,9 @@ its resource-funding effect as **one net amount**. The following section shows h
 this works in practice, with a **funding input** for top-ups, a **refund output**
 for released ADA, and a calculation that prepares the net declaration for review.
 
-<a id="31-moving-minutxo-accounting-from-txouts-to-transactions"></a>
-<a id="31-transaction-builder-experience"></a>
-<a id="31-transaction-building-dsl"></a>
+### Transaction-building experience
 
-<a id="32-transaction-building-dsl"></a>
-
-<a id="32-transaction-building-experience"></a>
-
-### 2. Transaction-building experience
-
-<a id="321-build-the-application-review-the-net"></a>
-
-#### 2.1 Build the application. Review the net.
+#### Build the application. Review the net.
 
 Transaction builders describe the **application flow**, choose **funding and
 refund policies**, and review the **net deposit change**. For the final set of
@@ -437,11 +289,7 @@ declaration for a standalone transaction or a TopTx/SubTx batch.
 This workflow runs in transaction-construction software. The ledger validates its
 **signed result** and records individual deposit allocations when applying it.
 
-<a id="321-describing-the-application-flow"></a>
-
-<a id="322-describing-the-application-flow"></a>
-
-#### 2.2 Describing the application flow
+#### Describing the application flow
 
 An application wants to consolidate **3 units of token C in a single output**.
 The transaction builder selects 3 deposit-backed inputs, each with 1 token and
@@ -479,15 +327,7 @@ cancel in the net and are omitted from the breakdown below.
 
 </details>
 
-<a id="313-funding-and-refund-policies"></a>
-
-<a id="323-funding-and-refund-policies"></a>
-
-<a id="322-choosing-funding-and-refund-policies"></a>
-
-<a id="323-choosing-funding-and-refund-policies"></a>
-
-#### 2.3 Choosing funding and refund policies
+#### Choosing funding and refund policies
 
 The builder chooses **where a top-up comes from** and **where a refund goes**.
 An application can reuse these choices across transfers. In the consolidation
@@ -527,19 +367,9 @@ the same declaration. Here, output 0 is already in the draft and the reserve
 stays unspent. The builder sets the refund output’s value and balances assets,
 change and fees before signing.
 
-For a Haskell implementation, see the [reference transaction-construction API](#93-reference-transaction-construction-api).
+For a Haskell implementation, see the [reference transaction-construction API](#reference-transaction-construction-api).
 
-<a id="311-builder-experience-consolidating-token-outputs"></a>
-<a id="312-consolidation-and-the-net-declaration"></a>
-<a id="312-computing-and-reviewing-the-net"></a>
-
-<a id="322-computing-and-reviewing-the-net"></a>
-
-<a id="323-computing-and-reviewing-the-net"></a>
-
-<a id="324-computing-and-reviewing-the-net"></a>
-
-#### 2.4 Computing and reviewing the net
+#### Computing and reviewing the net
 
 With the inputs, outputs and reserve policy chosen, the builder can see **how
 much ADA this transaction needs to commit or can recover**. For a standalone
@@ -575,18 +405,7 @@ deposit by **1.6 ADA**.
 The builder can use this preview to compare valid representations of the same
 application state, then review the declaration for the chosen draft before signing.
 
-<a id="32-subtx-composition-and-delegation"></a>
-<a id="33-subtx-composition-and-delegation"></a>
-<a id="321-local-accounting-or-delegation-to-toptx"></a>
-<a id="331-local-accounting-or-delegation-to-toptx"></a>
-
-<a id="324-subtx-accounting-and-delegation-to-toptx"></a>
-
-<a id="324-composing-subtxs-and-delegating-to-toptx"></a>
-
-<a id="325-composing-subtxs-and-delegating-to-toptx"></a>
-
-#### 2.5 Composing SubTxs and delegating to TopTx
+#### Composing SubTxs and delegating to TopTx
 
 In a nested transaction, the enclosing **TopTx** brings together **SubTxs** that
 can have different authors. Each author calculates the net deposit change for
@@ -609,20 +428,7 @@ When the new outputs require exactly the reserve recovered from the inputs, a
 SubTx that declares its net signs **No deposit change**. There is no top-up or
 refund to delegate.
 
-<a id="315-an-ada-free-subtx-under-formula-v1"></a>
-<a id="323-an-ada-free-subtx-under-formula-v1"></a>
-<a id="323-an-ada-free-subtx-using-the-storage-cost-formula"></a>
-<a id="333-an-ada-free-subtx-using-the-storage-cost-formula"></a>
-
-<a id="326-an-ada-free-subtx-example"></a>
-
-<a id="3242-an-ada-free-subtx-example"></a>
-
-<a id="3252-an-ada-free-subtx-example"></a>
-
-<a id="3251-building-a-token-only-subtx"></a>
-
-##### 2.5.1 Building a token-only SubTx
+##### Building a token-only SubTx
 
 Alice holds tokens B and C in a single deposit-backed output. She sends **B to
 Bob** and **C to Carol**. Each recipient’s deposit-backed output holds one token
@@ -642,7 +448,7 @@ input that holds her tokens.
 Assume 57-byte base addresses, no datum or reference script, and the same
 pricing rules for all 3 outputs. At 4,310 lovelace per byte, Alice’s two-asset
 output releases **1.71538 ADA**. Bob’s and Carol’s one-asset outputs each
-require **1.39644 ADA**. [UTxO Storage Cost Formula](../CIP-%3F%3F%3F%3F-utxo-cost-formula/README.md)
+require **1.39644 ADA**. [UTxO Storage Cost Formula](https://github.com/nhenin/CIPs/blob/ac37717c9820556db1b1bde2a25cfc6b85601e97/CIP-%3F%3F%3F%3F/README.md)
 
 ```math
 2 \times 1.39644 - 1.71538 = 1.0775\ \text{ADA}
@@ -655,18 +461,7 @@ batch funds the allocation once.
 
 </details>
 
-<a id="322-netting-across-subtxs"></a>
-<a id="332-netting-across-subtxs"></a>
-
-<a id="325-netting-across-subtxs"></a>
-
-<a id="3241-netting-across-subtxs"></a>
-
-<a id="3251-netting-across-subtxs"></a>
-
-<a id="3252-netting-across-subtxs"></a>
-
-##### 2.5.2 Netting across SubTxs
+##### Netting across SubTxs
 
 The TopTx builder reviews **two amounts**.
 
@@ -699,20 +494,14 @@ its refund to its own output. This is why the builder prepares each SubTx’s
 declaration first and reviews the enclosing transaction again whenever a child’s
 inputs, outputs or delegation choice changes.
 
-<a id="326-mixing-minimum-ada-and-deposit-backed-outputs"></a>
-
-#### 2.6 Mixing minimum-ADA and deposit-backed outputs
+#### Mixing minimum-ADA and deposit-backed outputs
 
 At the hard fork, all existing UTxOs have the minimum-ADA form. When spending
 them, a builder can introduce deposit backing **one output at a time**. Reserves
 from all spent inputs can fund any new output. The builder reviews a single
-[transaction net](#24-computing-and-reviewing-the-net) across both forms.
+[transaction net](#computing-and-reviewing-the-net) across both forms.
 
-<a id="3261-one-input-two-output-forms"></a>
-
-<a id="3261-choosing-the-form-of-each-payment"></a>
-
-##### 2.6.1 Choosing the form of each payment
+##### Choosing the form of each payment
 
 Keep a **minimum-ADA output** when a contract expects the backing ADA in its
 value. Choose a **deposit-backed output** when the recipient should see exactly
@@ -726,9 +515,7 @@ counts towards the net even when the external deposit for the token stays the sa
 
 ![Bob’s payment includes 1.6 ADA of reserve. Carol’s token needs a separate 2 ADA deposit.](images/06a2-split-payment.png?v=6b19649a)
 
-<a id="3262-spending-an-input-below-the-minimum"></a>
-
-##### 2.6.2 Spending an input below the minimum
+##### Spending an input below the minimum
 
 A pre-fork output can hold less ADA than the minimum calculated at migration.
 In that case **all the ADA it holds counts as reserve**. The builder
@@ -737,21 +524,9 @@ This works for either form of successor. [Migration rule](#at-the-deposit-hard-f
 
 ![The 100 tokens go to a deposit-backed output. The old input supplies 2 ADA of its deposit and other funds supply 1 ADA.](images/06b-underfunded-input.png?v=3c5f1f76)
 
-<a id="33-ledger-interface-and-validation"></a>
+### The ledger’s transaction interface
 
-<a id="33-ledger"></a>
-
-<a id="33-ledger-specification"></a>
-<a id="331-signed-transaction-interface"></a>
-<a id="331-from-txouts-to-the-signed-deposit-declaration"></a>
-
-<a id="331-the-ledgers-transaction-interface"></a>
-
-<a id="33-the-ledgers-transaction-interface"></a>
-
-### 3. The ledger’s transaction interface
-
-The [transaction-building experience](#2-transaction-building-experience)
+The [transaction-building experience](#transaction-building-experience)
 gives the builder two choices to express in the **signed transaction**:
 which form to use for each new ordinary `TxOut`, and how to fund or settle the net
 reserve change declared in the `TxBody`.
@@ -762,21 +537,11 @@ own state** and recovers the reserve credited on spend. The ledger compares the
 reserves required by the new outputs with the reserves recovered from spending
 inputs to check the signed net. [Allocation records and reserve recovery](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/domain-model.md#section-1-1) · [Net-change rule](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/transaction-rules.md#ds-tx-accounting-net-change)
 
-<a id="322-output-representation"></a>
-<a id="351-the-two-txout-forms"></a>
-<a id="361-the-two-txout-forms"></a>
-
-<a id="3312-txout-forms-and-encoding"></a>
-
-<a id="3311-txout-forms-and-encoding"></a>
-
-<a id="331-txout-forms-and-encoding"></a>
-
-#### 3.1 TxOut forms and encoding
+#### TxOut forms and encoding
 
 The builder chooses a form **for each ordinary output** in the signed `TxBody`. In the
 split payment below, the same transaction pays Bob in ADA and sends Carol a
-token. [Choosing the form of each payment](#261-choosing-the-form-of-each-payment)
+token. [Choosing the form of each payment](#choosing-the-form-of-each-payment)
 
 ![One TxBody creates Bob’s minimum-ADA output 0 with 5 ADA, including its 1.6 ADA minimum, and Carol’s deposit-backed output 1 with 1 token B and zero ADA. A separate 2 ADA deposit backs output 1 while it is unspent.](images/txout-forms-in-one-body.svg?v=1e0cb02b)
 
@@ -787,7 +552,7 @@ token. [Choosing the form of each payment](#261-choosing-the-form-of-each-paymen
 
 When either output is spent, the `TxIn` identifies it by transaction ID and
 output index. The ledger reads its form from that live entry. A collateral
-return follows a fixed rule for its output form. [Collateral returns on accepted phase-2 failure](#422-accepted-phase-2-failure)
+return follows a fixed rule for its output form. [Collateral returns on accepted phase-2 failure](#accepted-phase-2-failure)
 
 **How the ledger recognises the form.** In a CBOR output map, exactly one
 value key is present. Key `1` identifies the minimum-ADA form and key `4`
@@ -870,28 +635,7 @@ application_assets = value
 
 </details>
 
-<a id="321-the-live-utxo-resource"></a>
-<a id="352-unspent-entries-and-allocation-origins"></a>
-<a id="362-unspent-entries-and-allocation-origins"></a>
-<a id="341-unspent-entries-and-allocation-origins"></a>
-
-<a id="3331-unspent-entries-and-allocation-origins"></a>
-<a id="334-historical-deposits-and-pricing-changes"></a>
-<a id="3341-storage-cost-formula-and-allocation-history"></a>
-<a id="342-storage-cost-formula-and-allocation-history"></a>
-<a id="323-dependency-on-utxo-storage-cost-formula"></a>
-<a id="361-dependency-on-utxo-storage-cost-formula"></a>
-<a id="371-dependency-on-utxo-storage-cost-formula"></a>
-
-<a id="3312-recovering-the-original-deposit-from-an-unspent-entry"></a>
-<a id="3312-historical-reserves-for-minimum-ada-and-deposit-backed-outputs"></a>
-<a id="3312-the-unspent-type-and-deposit-calculation"></a>
-
-<a id="3312-how-the-ledger-recovers-an-inputs-reserve-from-unspent"></a>
-
-<a id="332-how-the-ledger-recovers-an-inputs-reserve-from-unspent"></a>
-
-#### 3.2 How the ledger recovers an input’s reserve from `Unspent`
+#### How the ledger recovers an input’s reserve from `Unspent`
 
 **What the ledger records.**\
 Suppose the transaction paying Bob and Carol is included at slot 100.\
@@ -982,33 +726,19 @@ It returns zero for a minimum-ADA output whose reserve is already in its
 
 </details>
 
-<a id="312-txbody-deposit-declarations"></a>
-<a id="33-txbody-declarations-and-encoding"></a>
-<a id="33-ledger-interface-and-txbody-declarations"></a>
-<a id="34-ledger-interface-and-txbody-declarations"></a>
-<a id="332-txbody-deposit-declarations-and-encoding"></a>
-
-<a id="3311-txbody-deposit-declarations-and-encoding"></a>
-
-<a id="3312-txbody-deposit-declarations-and-encoding"></a>
-
-<a id="3313-txbody-deposit-declarations-and-encoding"></a>
-
-<a id="333-txbody-deposit-declarations-and-encoding"></a>
-
-#### 3.3 TxBody deposit declarations and encoding
+#### TxBody deposit declarations and encoding
 
 Spending inputs and outputs occupy keys `0` and `1` in the signed body.
 The proposal adds **key `28`** alongside them for the **net deposit declaration**.
 
-- The [TopTx declaration](#331-toptx-deposit-declaration) covers the **whole batch**.
-- The [SubTx declaration](#332-subtx-deposit-declaration) covers **that SubTx’s contribution** and records who handles it.
+- The [TopTx declaration](#toptx-deposit-declaration) covers the **whole batch**.
+- The [SubTx declaration](#subtx-deposit-declaration) covers **that SubTx’s contribution** and records who handles it.
 
 ![Selected CBOR fields in the signed body. TopTx key 23 contains the SubTxs. The new key 28 carries the batch net in TopTx and the individual net and any delegation in a SubTx.](images/txbody-declaration-field.svg?v=fc428033)
 
 **Preparing a TopTx.**\
 The prototype exposes two Haskell functions for the
-[preview and update steps](#23-choosing-funding-and-refund-policies).
+[preview and update steps](#choosing-funding-and-refund-policies).
 
 **Review the declaration.**\
 `computeNetBalance history utxos strategy body`\
@@ -1062,7 +792,7 @@ declaration before signing**.
 
 The declaration includes the historical backing of every selected input and
 the active backing of every new output, including funding inputs and refund
-outputs. [What the ledger checks at inclusion](#41-what-the-ledger-checks-at-inclusion)
+outputs. [What the ledger checks at inclusion](#what-the-ledger-checks-at-inclusion)
 
 For a **SubTx**, the corresponding calls are `computeSubTxNetBalance` and
 `updateSubTxBodyWithNetBalance`.\
@@ -1075,15 +805,9 @@ to TopTx. [SubTx functions](https://github.com/nhenin/cardano-ledger-specs/blob/
 
 - `Allocate(1.6 ADA)` declares the size of a top-up. Its funding input appears among the ordinary spending inputs as a `TxIn`.
 - In `Release(1.6 ADA, output 1)`, the index selects the **second ordinary output of the declaring body**. Its value already includes the refund.
-- An explicit **No deposit change** declares that input and output reserves balance. Omitting key `28` makes no declaration. [When a declaration is required](#41-what-the-ledger-checks-at-inclusion)
+- An explicit **No deposit change** declares that input and output reserves balance. Omitting key `28` makes no declaration. [When a declaration is required](#what-the-ledger-checks-at-inclusion)
 
-<a id="33121-toptx-deposit-declaration"></a>
-
-<a id="33131-toptx-deposit-declaration"></a>
-
-<a id="3331-toptx-deposit-declaration"></a>
-
-##### 3.3.1 TopTx deposit declaration
+##### TopTx deposit declaration
 
 TopTx signs the **net reserve change for the whole batch**. Each SubTx
 contributes once, including those that handle their funding or refund locally.
@@ -1107,12 +831,6 @@ In each example, the rest of the batch has zero net reserve change.
 - **`No deposit change`** — Alice delegates a 1.6 ADA release to TopTx and
   Bob asks TopTx to fund a 1.6 ADA allocation. Alice’s release covers Bob’s
   top-up, so TopTx declares zero even though both SubTxs declare a change.
-
-<a id="332-haskell-representation"></a>
-<a id="342-haskell-representation"></a>
-
-<a id="333-cbor-encoding"></a>
-<a id="343-cbor-encoding"></a>
 
 <details>
 <summary>Annotated Haskell · <strong>TopTx</strong> declaration and CBOR encoding</summary>
@@ -1158,13 +876,7 @@ values. Validation checks that an index selects an existing ordinary output.
 
 </details>
 
-<a id="33122-subtx-deposit-declaration"></a>
-
-<a id="33132-subtx-deposit-declaration"></a>
-
-<a id="3332-subtx-deposit-declaration"></a>
-
-##### 3.3.2 SubTx deposit declaration
+##### SubTx deposit declaration
 
 A SubTx signs **its own net reserve change**. It can fund an allocation
 locally or ask TopTx to fund it. For a release, it can name a refund output
@@ -1236,18 +948,7 @@ sub_tx_release_target =
 
 </details>
 
-<a id="363-recovering-deposits-outside-the-node"></a>
-<a id="373-recovering-deposits-outside-the-node"></a>
-<a id="345-recovering-deposits-outside-the-node"></a>
-<a id="3343-recovering-deposits-outside-the-node"></a>
-<a id="341-ledger-data-for-a-draft-transaction"></a>
-<a id="342-from-a-local-calculation-to-a-signed-declaration"></a>
-
-<a id="3314-building-transactions-outside-the-node"></a>
-
-<a id="334-building-transactions-outside-the-node"></a>
-
-#### 3.4 Building transactions outside the node
+#### Building transactions outside the node
 
 A wallet must calculate a payment’s top-up or refund **before it asks for a
 signature**. A service assembling SubTxs needs the batch net to finish its
@@ -1263,7 +964,7 @@ through a node query or an indexer.
 - **For each spending input**, start with the `TxOut` the builder already
   resolves, including the payload data its pricing formula measures. The only
   extra field per input is its **allocation origin** (creation slot or
-  migration marker). [How the ledger recovers an input’s reserve](#32-how-the-ledger-recovers-an-inputs-reserve-from-unspent)
+  migration marker). [How the ledger recovers an input’s reserve](#how-the-ledger-recovers-an-inputs-reserve-from-unspent)
 - **For all inputs and outputs**, the shared **pricing history**. The baseline
   and dated changes give the formula version and parameters at each input’s
   origin and at the intended inclusion slot for new outputs.
@@ -1275,7 +976,7 @@ locally. Clients need a **common query format** to interpret allocation
 origins and pricing history consistently across providers. With the same
 draft and funding and refund choices, they must derive the same net, down to
 the lovelace, including any funding input or refund output the policy selects.
-[Funding and refund policies](#23-choosing-funding-and-refund-policies)
+[Funding and refund policies](#choosing-funding-and-refund-policies)
 
 The SDK uses whichever pricing rule the ledger adopts for the two output forms.
 With today’s minimum-ADA rule, it needs the exact CBOR size of the entire
@@ -1283,19 +984,12 @@ With today’s minimum-ADA rule, it needs the exact CBOR size of the entire
 uses fixed allowances, counts distinct native assets and measures the address,
 datum and reference script. It can then calculate the required backing before
 setting the output’s ADA amount.
-[UTxO Storage Cost Formula](../CIP-%3F%3F%3F%3F-utxo-cost-formula/README.md)
+[UTxO Storage Cost Formula](https://github.com/nhenin/CIPs/blob/ac37717c9820556db1b1bde2a25cfc6b85601e97/CIP-%3F%3F%3F%3F/README.md)
 
 The signed body carries the declaration and any settlement choice. The input
 origins and pricing history stay outside it.
 
-<a id="332-validation-rules"></a>
-
-<a id="332-applying-a-transaction-to-the-ledger-state"></a>
-
-<a id="34-applying-a-transaction-to-the-ledger-state"></a>
-<a id="4-applying-a-transaction-to-the-ledger-state"></a>
-
-### 4. From submission to the recorded outcome
+### From submission to the recorded outcome
 
 A wallet submits a payment of **5 ADA and 1 token B** in a deposit-backed
 output. It spends a minimum-ADA input holding the token and 7.2 ADA, of
@@ -1306,16 +1000,7 @@ the input must fund the payment, the full external deposit and the 0.2 ADA fee.
 
 ![The declaration is Allocate 0.4 ADA because 2 ADA of new backing replaces 1.6 ADA of embedded backing. The 7.2 ADA input funds the 5 ADA output value, the full 2 ADA external deposit and the 0.2 ADA fee.](images/ledger-reserve-and-store.svg)
 
-<a id="331-declaration-meaning-and-presence"></a>
-<a id="341-declaration-meaning-and-presence"></a>
-<a id="3321-declaration-presence-and-exactness"></a>
-
-<a id="3321-checking-the-transaction-against-the-current-state"></a>
-
-<a id="341-checking-the-transaction-against-the-current-state"></a>
-<a id="41-checking-the-transaction-against-the-current-state"></a>
-
-#### 4.1 What the ledger checks at inclusion
+#### What the ledger checks at inclusion
 
 If the wallet signed **Allocate 2 ADA**, the payment would still balance, but
 the ledger would reject it. To check the declaration, the ledger resolves the
@@ -1324,22 +1009,6 @@ contributes its historical reserve, capped at the ADA in its value for a
 minimum-ADA input. Each new ordinary output contributes the reserve required
 **at inclusion**. Reference-only and collateral-only inputs contribute nothing
 to this calculation.
-
-<a id="34-transaction-accounting-and-validation"></a>
-<a id="35-transaction-accounting-and-validation"></a>
-<a id="313-netting-and-the-transaction-balance"></a>
-<a id="341-netting-and-the-transaction-balance"></a>
-<a id="351-netting-and-the-transaction-balance"></a>
-<a id="333-netting-and-the-transaction-balance"></a>
-<a id="3322-netting-and-the-transaction-balance"></a>
-<a id="314-release-authority-and-settlement"></a>
-<a id="342-release-authority-and-settlement"></a>
-<a id="352-release-authority-and-settlement"></a>
-<a id="334-release-authority-and-settlement"></a>
-<a id="3323-release-authority-and-settlement"></a>
-
-<a id="462-local-release-guarantees"></a>
-<a id="62-local-release-guarantees"></a>
 
 - **What must be signed?** Spending or creating a deposit-backed output on the
   ordinary path requires a declaration, even when the net is zero. A body using
@@ -1369,21 +1038,7 @@ outcome. When any body supplies a redeemer, collateral must also meet its own
 funding and eligibility rules, match any declared total and preserve the native
 assets in the return. [Ledger specification — checks by execution path](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/transaction-rules.md#ds-tx)
 
-<a id="316-script-outcomes-and-collateral"></a>
-<a id="343-script-outcomes-and-collateral"></a>
-<a id="353-script-outcomes-and-collateral"></a>
-<a id="335-script-outcomes-and-collateral"></a>
-<a id="3324-script-outcomes-and-collateral"></a>
-<a id="353-applying-the-transaction"></a>
-<a id="363-applying-the-transaction"></a>
-
-<a id="3322-applying-the-outcome"></a>
-
-<a id="342-applying-the-outcome"></a>
-<a id="42-applying-the-outcome"></a>
-<a id="42-what-appears-on-chain"></a>
-
-#### 4.2 How execution changes the live UTxO set
+#### How execution changes the live UTxO set
 
 The resource the deposit protects is the **live UTxO set**. Every node must
 keep each unspent output available for future transactions, including any
@@ -1405,9 +1060,7 @@ follow the left branch for success or the right branch for an accepted failure.
 
 ![The same two live inputs have two possible outcomes. On success old#0 is spent to create tx#0 and col#0 stays live. On accepted script failure old#0 stays live and col#0 is spent to create the return at tx#1.](images/applied-mixed-output-transaction.svg?v=fa20685c)
 
-<a id="3421-ordinary-success"></a>
-
-##### 4.2.1 Ordinary success
+##### Ordinary success
 
 When the validator accepts the spend, the node removes **`old#0`** and
 inserts **`tx#0`** at slot 120. The recipient can now spend its **5 ADA and
@@ -1425,9 +1078,7 @@ and output index. Any refund is already in its signed value. A reference input
 used only to read an output leaves that entry and its backing in place.
 [Ledger specification — applying the selected entries](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/ledger-effects.md#applied-inputs-and-outputs)
 
-<a id="3422-accepted-phase-2-failure"></a>
-
-##### 4.2.2 Accepted phase-2 failure
+##### Accepted phase-2 failure
 
 **How can a balanced payment fail?** Phase 2 runs the Plutus validators.
 Suppose the datum on `old#0` identifies order 17 and its validator requires
@@ -1471,22 +1122,7 @@ rule, those 2 ADA remain recoverable when `tx#1` is spent.
 
 ![Comparison of two fixed protocol rules for a 4 ADA return. The prototype design always creates a deposit-backed return: 2 ADA backs the return and fees total 1 ADA. Requiring minimum-ADA returns instead would direct the released 2 ADA to fees, for a total of 3 ADA in this example.](images/applied-collateral-outcome.svg?v=00176c2e)
 
-<a id="32-deposit-model"></a>
-<a id="35-output-representation-and-ledger-application"></a>
-<a id="36-output-representation-and-ledger-application"></a>
-<a id="36-deterministic-deposit-recovery"></a>
-<a id="37-deterministic-deposit-recovery"></a>
-<a id="34-ledger-state-and-deposit-lifecycle"></a>
-<a id="333-ledger-state-and-transaction-application"></a>
-
-<a id="333-deposit-accounting-across-blocks"></a>
-
-<a id="35-deposit-accounting-across-blocks"></a>
-
-<a id="5-deposit-accounting-across-blocks"></a>
-<a id="5-tracking-a-deposit-across-blocks"></a>
-
-### 5. Tracking UTxO reserves across blocks
+### Tracking UTxO reserves across blocks
 
 After the payment succeeds at slot 120, a wallet sees **5 ADA and 1 token B**
 in `tx#0`. When it selects that output as an input, its **`Unspent` entry**
@@ -1495,22 +1131,7 @@ and how much ADA is available for the application. A wallet can total those
 amounts for its selected inputs, and an indexer can do so for every entry
 in the live UTxO set.
 
-<a id="324-allocation-history-and-the-store-invariant"></a>
-<a id="362-formula-history-and-the-store-invariant"></a>
-<a id="372-formula-history-and-the-store-invariant"></a>
-<a id="3332-utxostore-and-deposit-accounting"></a>
-<a id="3331-utxostore-and-deposit-accounting"></a>
-<a id="343-applying-transactions-and-maintaining-the-store-invariant"></a>
-<a id="3333-applying-transactions-and-maintaining-the-store-invariant"></a>
-
-<a id="3331-the-external-deposit-balance"></a>
-
-<a id="351-the-external-deposit-balance"></a>
-
-<a id="51-the-external-deposit-balance"></a>
-<a id="51-reading-a-live-output-and-its-deposit"></a>
-
-#### 5.1 What the accounting state stores
+#### What the accounting state stores
 
 In the Dijkstra prototype, `LedgerState` contains an **`AccountingState`**.
 Its `UTxOStore` holds the live outputs and their backing. Fees, certificate
@@ -1536,28 +1157,6 @@ slot, 120. Applying the pricing rules for that slot to the output recovers
 its **2 ADA external deposit**. The output’s spending conditions govern who
 can release it. [Ledger specification — Store and per-input queries](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/domain-model.md#section-1-1)
 
-<a id="331-parameter-changes-and-migration"></a>
-<a id="371-activation-and-the-migration-baseline"></a>
-<a id="381-activation-and-the-migration-baseline"></a>
-
-<a id="351-activation-and-the-migration-baseline"></a>
-
-<a id="341-activation-and-the-migration-baseline"></a>
-
-<a id="361-activation-and-the-migration-baseline"></a>
-
-<a id="372-legacy-outputs-below-the-new-minimum"></a>
-<a id="382-legacy-outputs-below-the-new-minimum"></a>
-
-<a id="352-legacy-outputs-below-the-new-minimum"></a>
-
-<a id="342-legacy-outputs-below-the-new-minimum"></a>
-
-<a id="362-legacy-outputs-below-the-new-minimum"></a>
-
-<a id="61-activation-and-the-migration-baseline"></a>
-<a id="62-legacy-outputs-below-the-new-minimum"></a>
-<a id="71-spending-outputs-imported-at-the-hard-fork"></a>
 <a id="at-the-deposit-hard-fork"></a>
 
 **At the deposit hard fork.** The ledger imports each live output as a
@@ -1567,9 +1166,9 @@ datum and reference script. All its ADA stays in its value, so
 pricing baseline once and marks each imported entry `AtStoreMigration`.
 When that entry is spent, the marker selects the baseline and the embedded
 reserve is capped at the ADA the output holds. Even an output below the
-baseline minimum remains spendable. [Hard-fork translation](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/ledger-effects.md#ds-state-translation) · [Worked example — funding the shortfall](#262-spending-an-input-below-the-minimum)
+baseline minimum remains spendable. [Hard-fork translation](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/ledger-effects.md#ds-state-translation) · [Worked example — funding the shortfall](#spending-an-input-below-the-minimum)
 
-#### 5.2 From one input’s reserve to total UTxO backing
+#### From one input’s reserve to total UTxO backing
 
 **What can a wallet learn from one input?** For a **minimum-ADA output**
 holding 5 ADA with a historical minimum of 1.6 ADA, the wallet can identify
@@ -1605,21 +1204,7 @@ It sums the historical reserves of the live minimum-ADA entries and adds
 the external one is stored. For a smaller selection, both subtotals must
 cover only those references. [Ledger specification — external balance invariant](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/ledger-effects.md#ds-state-balance-n02) · [How the ledger sums selected input reserves](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/eras/dijkstra/impl/src/Cardano/Ledger/Dijkstra/Rules/DepositStore/Accounting.hs#L175-L192)
 
-<a id="333-encoding-validation-and-versioning"></a>
-<a id="375-encoding-validation-and-persistence"></a>
-<a id="385-encoding-validation-and-persistence"></a>
-<a id="346-persistence-rollback-and-replay"></a>
-
-<a id="3334-persistence-rollback-and-replay"></a>
-
-<a id="3333-persistence-rollback-and-replay"></a>
-
-<a id="353-persistence-rollback-and-replay"></a>
-
-<a id="53-persistence-rollback-and-replay"></a>
-<a id="54-restoring-a-consistent-view-after-rollback"></a>
-
-#### 5.3 Restoring a consistent view after rollback
+#### Restoring a consistent view after rollback
 
 Suppose a rollback undoes the payment at slot 120. The indexer removes
 `tx#0`, subtracts its **2 ADA external deposit** from the total and restores
@@ -1636,29 +1221,7 @@ also reproduce each embedded reserve. [Store snapshot decoder](https://github.co
 Replaying the same blocks must reproduce the same balances on both the
 ordinary and collateral paths. [Ledger specification — snapshot restoration tests](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/ledger-effects.md#ds-state-recovery) · [Consensus rollback and replay requirement](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/ledger-effects.md#ds-state-recovery-n02)
 
-<a id="373-formula-and-parameter-changes"></a>
-<a id="383-formula-and-parameter-changes"></a>
-<a id="344-formula-and-parameter-changes"></a>
-
-<a id="3342-formula-and-parameter-changes"></a>
-
-<a id="3332-activating-a-pricing-change"></a>
-
-<a id="352-activating-a-pricing-change"></a>
-
-<a id="52-activating-a-pricing-change"></a>
-<a id="52-spending-an-output-after-a-price-change"></a>
-<a id="53-spending-an-output-after-a-price-change"></a>
-
-<a id="53-querying-and-spending-an-output-across-a-price-change"></a>
-
-<a id="6-new-formula-activation"></a>
-
-<a id="463-pricing-and-activation"></a>
-<a id="63-pricing-and-activation"></a>
-<a id="62-pricing-and-activation"></a>
-
-### 6. Formula activation and parameter changes
+### Formula activation and parameter changes
 
 **A new formula comes with a hard fork.** The new ledger rules determine how
 many bytes to charge for an output. **Changing the price per byte** uses
@@ -1673,10 +1236,7 @@ preserve the backing of those already live.
 
 ![The initial hard fork establishes V1 at 4,310 lovelace per byte. A parameter update within that era raises the rate to 5,000. In this example, a later hard fork introduces V2 at the same rate. Spending an output recovers its original deposit.](images/pricing-timeline.svg?v=c109f613)
 
-<a id="61-when-the-new-price-takes-effect"></a>
-<a id="61-updating-the-price-per-byte"></a>
-
-#### 6.1 Changing the byte price within an era
+#### Changing the byte price within an era
 
 A change to `coinsPerUTxOByte` requires **no hard fork**. Once the parameter
 update takes effect, the new rate applies from the **first slot of that
@@ -1692,9 +1252,7 @@ from **4,310 to 5,000 lovelace per byte** raises the deposit for a new output
 of that shape from **1.71538 ADA to 1.99 ADA**. A live deposit-backed output
 created at the old rate still releases **1.71538 ADA** when spent.
 
-<a id="62-activating-a-new-formula-version"></a>
-
-#### 6.2 Introducing a new formula at a hard fork
+#### Introducing a new formula at a hard fork
 
 Changing the **measurement rules or byte allowances** changes the ledger
 rules. Nodes and transaction builders implement the new calculation as part
@@ -1703,7 +1261,7 @@ From the first slot under the new rules, the ledger records the new version
 with the effective byte price and uses it for new outputs. Wallets use that
 same calculation for new outputs and retain the earlier versions for inputs
 created under them.
-[UTxO Storage Cost Formula — enforcement and versioning](../CIP-%3F%3F%3F%3F-utxo-cost-formula/README.md#33-enforcement-and-compatibility)
+[UTxO Storage Cost Formula — enforcement and versioning](https://github.com/nhenin/CIPs/blob/ac37717c9820556db1b1bde2a25cfc6b85601e97/CIP-%3F%3F%3F%3F/README.md#enforcement-and-compatibility)
 
 For example, suppose a future hard fork adopts the prototype’s **experimental
 V2** and keeps the rate at **5,000 lovelace per byte**. V2 charges **420 bytes**
@@ -1712,9 +1270,7 @@ after the fork requires **2.10 ADA**. An identical output created immediately
 before the fork under V1 still releases **1.99 ADA**.
 [Ledger specification — V1 and experimental V2](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/domain-model.md#ds-pricing)
 
-<a id="62-transactions-signed-before-activation"></a>
-
-#### 6.3 Building a transaction across the change
+#### Building a transaction across the change
 
 Suppose a wallet signs **No deposit change** to replace the original 2-asset
 output with an identical successor. The input releases its **1.71538 ADA
@@ -1732,50 +1288,14 @@ the wallet can refresh its inputs and pricing history at the same chain
 point, recalculate the new outputs, and rebalance. If the signed net has
 changed, the ledger rejects the old declaration and the inputs remain
 unspent. The wallet must collect fresh signatures for the revised body.
-[Off-node calculation](#34-building-transactions-outside-the-node) · [Ledger specification — exact TopTx declaration](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/transaction-rules.md#ds-tx-exactness-toptx)
+[Off-node calculation](#building-transactions-outside-the-node) · [Ledger specification — exact TopTx declaration](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/transaction-rules.md#ds-tx-exactness-toptx)
 
 Wallets already handle this timing issue for **transaction fees**. A fee
 agreed at signing can fall below the minimum in force at inclusion. For a
 deposit declaration, the signed net must be **exact**, so a price decrease
 can also require a new signature. [Ledger validity interval and minimum fee checks](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/eras/dijkstra/impl/src/Cardano/Ledger/Dijkstra/Rules/Utxo.hs#L365-L390)
 
-<a id="33-lifecycle-and-compatibility"></a>
-<a id="37-migration-and-compatibility"></a>
-<a id="38-migration-and-compatibility"></a>
-
-<a id="35-activation-and-compatibility"></a>
-
-<a id="34-activation-and-compatibility"></a>
-
-<a id="36-activation-and-compatibility"></a>
-
-<a id="6-activation-and-compatibility"></a>
-
-<a id="7-compatibility"></a>
-
-<a id="7-how-scripts-stake-and-voting-use-output-value"></a>
-
-<a id="332-stake-voting-and-monetary-conservation"></a>
-<a id="374-stake-voting-and-monetary-conservation"></a>
-<a id="384-stake-voting-and-monetary-conservation"></a>
-
-<a id="354-stake-voting-and-monetary-conservation"></a>
-
-<a id="344-stake-voting-and-monetary-conservation"></a>
-
-<a id="364-stake-voting-and-monetary-conservation"></a>
-
-<a id="64-stake-voting-and-monetary-conservation"></a>
-
-<a id="73-stake-and-voting-weight"></a>
-
-<a id="72-which-ada-counts-towards-stake-and-voting-weight"></a>
-
-<a id="465-stake-and-voting"></a>
-<a id="65-stake-and-voting"></a>
-<a id="64-stake-and-voting"></a>
-
-### 7. Stake and voting weight
+### Stake and voting weight
 
 **This CIP recommends counting external deposits towards both pool stake and
 DRep voting weight.** Today, all ADA in an eligible minimum-ADA output counts,
@@ -1797,27 +1317,9 @@ If the output address has no staking credential, neither distribution gets
 any weight from it. Even when a delegated wallet funds the deposit, its
 delegation does not carry over to the output. The ledger counts the deposit
 once in the ADA supply.
-[Non-staking application state (UC4)](#uc4-ada-held-in-non-staking-application-state) · [Prototype coverage](#92-what-the-tests-verify) · [ADA conservation](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/ledger-effects.md#ds-state-conservation)
+[Non-staking application state (UC4)](#uc4-ada-held-in-non-staking-application-state) · [Prototype coverage](#what-the-tests-verify) · [ADA conservation](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/ledger-effects.md#ds-state-conservation)
 
-<a id="376-script-contexts-and-legacy-plutus-mode"></a>
-<a id="386-script-contexts-and-legacy-plutus-mode"></a>
-
-<a id="353-script-contexts-and-existing-contracts"></a>
-
-<a id="343-script-contexts-and-existing-contracts"></a>
-
-<a id="363-script-contexts-and-existing-contracts"></a>
-
-<a id="63-script-contexts-and-existing-contracts"></a>
-
-<a id="72-script-contexts-and-existing-contracts"></a>
-
-<a id="71-what-a-plutus-validator-sees"></a>
-
-<a id="461-plutus-compatibility"></a>
-<a id="61-plutus-compatibility"></a>
-
-### 8. What a Plutus validator sees
+### What a Plutus validator sees
 
 **Plutus V1, V2 and V3 preserve their existing behavior for minimum-ADA
 outputs.** A deployed validator that checks `txOutValue` still sees the full
@@ -1829,7 +1331,7 @@ in **Plutus V4** only. The following sections describe how a V4 validator
 reads the payment on an output and the funding decision on the transaction.
 [Plutus support by version](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/verification.md#plutus-context-status)
 
-#### 8.1 Reading an output’s value and deposit
+#### Reading an output’s value and deposit
 
 For a **deposit-backed output**, `txOutValue` contains exactly the application
 assets. The CIP proposes **`txOutDeposit`** to expose the reserve on each
@@ -1839,7 +1341,7 @@ Plutus V4 output and identify whether it is **embedded** or **external**.
 
 A **new output** reports the reserve required at inclusion. A **resolved input**
 reports its original reserve. For a minimum-ADA input, that amount is capped at
-the ADA it holds. [How the ledger recovers an input’s reserve](#32-how-the-ledger-recovers-an-inputs-reserve-from-unspent)
+the ADA it holds. [How the ledger recovers an input’s reserve](#how-the-ledger-recovers-an-inputs-reserve-from-unspent)
 
 **Prototype status.** The ledger already computes both reserves. The pinned
 Plutus V4 API exposes `txOutValue`. Exposing `txOutDeposit` is the proposed
@@ -1862,7 +1364,7 @@ txOutDeposit :: TxOut -> TxOutDeposit
 
 </details>
 
-#### 8.2 Reading the signed deposit change
+#### Reading the signed deposit change
 
 In the Plutus V4 prototype, **`txInfoUTxODepositDeclaration`** exposes what
 the body being validated signed. A validator running in the **TopTx** reads
@@ -1890,7 +1392,7 @@ and outputs together contribute zero net reserve change.
 
 ![The SubTx A script context shows a request for 0.4 ADA. The SubTx B context shows a delegated release of 1 ADA. The TopTx context shows a batch release of 0.6 ADA with TopTx output 0 selected for the refund.](images/plutus-v4-batch-declarations.svg)
 
-##### 8.2.1 TopTx declaration
+##### TopTx declaration
 
 ```haskell
 data TopTxDepositChange
@@ -1903,9 +1405,9 @@ For a release, the **amount** covers the whole batch. The **output index**
 identifies where TopTx settles **its own share**. In the example the script
 reads `TopTxRelease (Lovelace 600000) (Just 0)`. If the SubTxs settle the
 entire refund in their own outputs, TopTx still declares the batch release
-and the index is `Nothing`. [TopTx settlement examples](#331-toptx-deposit-declaration)
+and the index is `Nothing`. [TopTx settlement examples](#toptx-deposit-declaration)
 
-##### 8.2.2 SubTx declaration
+##### SubTx declaration
 
 ```haskell
 data SubTxDepositChange
@@ -1951,7 +1453,7 @@ acceptsSponsoredPayment successor info =
 
 </details>
 
-### 9. The Dijkstra ledger prototype
+### The Dijkstra ledger prototype
 
 The Dijkstra prototype in `cardano-ledger` implements both designs. It uses
 a prototype version of the storage-cost formula to price both output forms
@@ -1963,7 +1465,7 @@ rules at each step. Its worked examples, Haskell tests and dated verification
 record let readers follow a transaction from the rule to the observed result.
 [Ledger specification](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/README.md) · [Haskell implementation](https://github.com/nhenin/cardano-ledger-specs/pull/3)
 
-#### 9.1 Reading the ledger specification
+#### Reading the ledger specification
 
 | Reader’s question | Where to look |
 | --- | --- |
@@ -1981,7 +1483,7 @@ submits that transaction and checks for the specific ledger failure
 `InsufficientSettlementOutput`.
 [Settlement rule and example](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/transaction-rules.md#ds-tx-settlement-output-coin-f01) · [Executable test](https://github.com/nhenin/cardano-ledger-specs/blob/77c14d0374100a0f3858bc567214bd62d30f795d/eras/dijkstra/impl/test/Test/Cardano/Ledger/Dijkstra/Imp/DepositStore/TransactionRules/Tx/Settlement/OutputCoinSpec.hs#L56-L73)
 
-#### 9.2 What the tests verify
+#### What the tests verify
 
 **Construction and validation.** An input releases **1.6 ADA** of embedded
 reserve and its successor requires a **2 ADA** external deposit. The API tests
@@ -2008,27 +1510,16 @@ build targets, seed and settings for these overlapping runs.
 **Scope.** The prototype’s V1 uses a fixed base allowance of 250 bytes. The
 companion CIP specifies 193 bytes plus the actual address size. Its base
 allowance therefore matches the prototype’s for a 57-byte address.
-[Formula integration and replay cases](../backlog/issues/prototype/PROTO-03-tests.md#deposit-integration-cases)
+[Formula integration and replay cases](https://github.com/input-output-hk/arc-cardano-minutxo-alternatives/blob/9bfe879eb2575ee3b5027d1f331e6394b6662792/backlog/issues/prototype/PROTO-03-tests.md#deposit-integration-cases)
 
 For pool stake and DRep voting weight, the prototype counts only ADA in
 `Value`. An eligible, delegated output with 8 ADA in `Value` and a 2 ADA
 external deposit contributes 8 ADA to each distribution it participates in.
 If the recommended rule is adopted, the implementation and its tests must
 also credit the 2 ADA deposit.
-[Recommended stake and voting rule](#7-stake-and-voting-weight) · [Prototype distribution rules](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/derived-distributions.md) · [Coverage by rule](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/verification.md#current-implementation-status)
+[Recommended stake and voting rule](#stake-and-voting-weight) · [Prototype distribution rules](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/derived-distributions.md) · [Coverage by rule](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/verification.md#current-implementation-status)
 
-<a id="53-reference-transaction-construction-api"></a>
-
-<a id="3-reference-transaction-construction-api"></a>
-
-<a id="91-reference-transaction-construction-api"></a>
-
-#### 9.3 Reference transaction-construction API
-
-<a id="38-reference-transaction-construction-api"></a>
-<a id="381-funding-and-settlement-strategies"></a>
-<a id="382-preparing-transaction-bodies"></a>
-<a id="383-constructing-declarations"></a>
+#### Reference transaction-construction API
 
 The reference API takes the builder’s funding and refund choices and prepares
 the deposit declaration for signing. It includes the reserves of both
@@ -2097,8 +1588,6 @@ is its attributed release. For a SubTx, it is its own release. Subsequent change
 to the body can require another calculation.
 [Builder API](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/libs/cardano-ledger-api/src/Cardano/Ledger/Api/Tx/Body/DepositBalance.hs) · [Strategy types and behavior](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/libs/cardano-ledger-api/src/Cardano/Ledger/Api/Tx/Body/DepositBalance/Strategy.hs)
 
-<a id="4-rationale-how-does-this-cip-achieve-its-goals"></a>
-
 ## Rationale: How does this CIP achieve its goals?
 
 Every live output still needs ADA backing. What justifies adding a second
@@ -2108,13 +1597,9 @@ when the minimum is higher. The transaction still has to fund that output.
 In four of the seven cases, the original problem remains.
 [CPS-0037 evaluation requirements](../CPS-0037/README.md#evaluation-requirements)
 
-### 1. Design decisions
+### Design decisions
 
-<a id="41-application-value-and-funding"></a>
-<a id="1-application-value-and-funding"></a>
-<a id="1-why-keep-both-output-forms"></a>
-
-#### 1.1 Why keep both output forms?
+#### Why keep both output forms?
 
 **Both forms are useful.** An ADA payment can cover its own minimum. A token
 payment can carry zero ADA in `Value` if the transaction funds a separate
@@ -2128,20 +1613,15 @@ deposit. Suppose Bob’s output needs **2 ADA** of backing in either case.
 A separate deposit would raise the cost of funding the first payment to
 **7 ADA**. For the second payment, it is what lets Bob’s output hold just
 the token. It also lets Alice pay an exact ADA amount below the minimum.
-[Payment examples](#12-minimum-ada-vs-deposit-backed-outputs)
+[Payment examples](#minimum-ada-vs-deposit-backed-outputs)
 
 **Existing contracts still need the minimum-ADA form.** Pre-fork outputs
 must remain spendable with their original `Value`. A deployed contract may
 also require the backing ADA to appear in the next state output’s `Value`,
 so builders must be able to create a minimum-ADA successor.
-[Hard-fork migration](#at-the-deposit-hard-fork) · [Plutus compatibility](#8-what-a-plutus-validator-sees)
+[Hard-fork migration](#at-the-deposit-hard-fork) · [Plutus compatibility](#what-a-plutus-validator-sees)
 
-<a id="464-declarations"></a>
-<a id="64-declarations"></a>
-<a id="63-declarations"></a>
-<a id="2-why-sign-one-net-reserve-change"></a>
-
-#### 1.2 Why sign one net reserve change?
+#### Why sign one net reserve change?
 
 **The builder prices each output. The signer authorizes one net change for
 the transaction.** Today the builder has to work the minimum ADA into each
@@ -2159,20 +1639,15 @@ Assume the other inputs and outputs make no net change to the reserve.
 and 2 ADA is already available from the input. Each recipient controls the
 deposit on their own output. The same calculation includes the reserves of
 minimum-ADA outputs whenever the transaction uses both forms.
-[Computing the net](#24-computing-and-reviewing-the-net) · [Distribution example](#uc6-high-fan-out-distribution)
+[Computing the net](#computing-and-reviewing-the-net) · [Distribution example](#uc6-high-fan-out-distribution)
 
 If Alice asks a sponsor to cover the 4 ADA, she can sign that request in her
 subtransaction. The sponsor sees the amount before signing the enclosing
 transaction. The ledger checks the declarations at inclusion. A price change
 that alters a signed net requires a new signature for the affected body.
-[Delegating funding](#25-composing-subtxs-and-delegating-to-toptx) · [Building across a price change](#63-building-a-transaction-across-the-change)
+[Delegating funding](#composing-subtxs-and-delegating-to-toptx) · [Building across a price change](#building-a-transaction-across-the-change)
 
-<a id="45-resource-protection-and-implementation-costs"></a>
-<a id="5-resource-protection-and-implementation-costs"></a>
-<a id="3-why-recover-the-reserve-at-its-original-price"></a>
-<a id="13-why-recover-the-reserve-at-its-original-price"></a>
-
-#### 1.3 Why record the creation slot for each output?
+#### Why record the creation slot for each output?
 
 **A deposit must release exactly what was allocated.** A minimum-ADA output
 holding 5 ADA satisfies a 2 ADA minimum. If Bob receives a deposit-backed
@@ -2184,7 +1659,7 @@ creation. A wallet or node could then read the refund directly. We chose to
 record the creation slot alongside the accepted output. Those facts and the
 shared history of formulas and parameters are the canonical record. They let
 anyone reconstruct how the ledger arrived at the amount.
-[Early draft](https://github.com/input-output-hk/arc-cardano-minutxo-alternatives/blob/bcbd82985efd2275272cf2db25cf5f54a5fc8872/CIP-%3F%3F%3F%3F/README.md#L108-L119) · [Adam Dean’s account in the CPS review](https://github.com/cardano-foundation/CIPs/pull/1268#issuecomment-5835357254)
+[Early draft](https://github.com/input-output-hk/arc-cardano-minutxo-alternatives/blob/bcbd82985efd2275272cf2db25cf5f54a5fc8872/CIP-%3F%3F%3F%3F/README.md?plain=1#L108-L119) · [Adam Dean’s account in the CPS review](https://github.com/cardano-foundation/CIPs/pull/1268#issuecomment-5835357254)
 
 **How Bob’s wallet recovers the 2 ADA off-chain before signing**
 
@@ -2202,16 +1677,16 @@ This event-sourcing approach requires earlier pricing rules to remain
 available while live outputs depend on them. During implementation, measure
 the additional bytes per live entry for its creation slot and the storage
 used by the shared pricing history.
-[Off-chain calculation](#34-building-transactions-outside-the-node) · [Accounting state](#51-what-the-accounting-state-stores) · [Acceptance criteria](#1-acceptance-criteria)
+[Off-chain calculation](#building-transactions-outside-the-node) · [Accounting state](#what-the-accounting-state-stores) · [Acceptance criteria](#acceptance-criteria)
 
-#### 1.4 Why keep existing deposits fixed when storage prices change?
+#### Why keep existing deposits fixed when storage prices change?
 
 **Fixed deposits keep the deposit store solvent.** Each creating transaction
 funds its external deposits in full. The store therefore holds exactly the
 sum of the deposits it owes on all live deposit-backed outputs. Spending one
 releases its original deposit and settles that obligation. Even after a price
 change, the store can honor every outstanding deposit without a top-up.
-[Ledger deposit balance](#51-what-the-accounting-state-stores) · [Solvency rule](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/ledger-effects.md#ds-state-solvency)
+[Ledger deposit balance](#what-the-accounting-state-stores) · [Solvency rule](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/ledger-effects.md#ds-state-solvency)
 
 ![The store holds 2 ADA for Bob’s output and owes 2 ADA when it is spent. Repricing the refund at 2.4 ADA would pay an unfunded windfall. At 1.6 ADA it would withhold 0.4 ADA. If Bob creates a replacement, his transaction either needs another 0.4 ADA or has 0.4 ADA of the original deposit left.](images/uc7-successor-top-up.svg)
 
@@ -2219,14 +1694,11 @@ change, the store can honor every outstanding deposit without a top-up.
 any extra ADA it requires. Today’s minimum-ADA rule also applies the current
 price to new outputs while leaving the ADA in live outputs untouched. The
 example excludes fees and other reserve changes.
-[Current minimum-ADA behavior](../CPS-0037/README.md#no-separate-accounting-for-backing-across-parameter-changes) · [Formula and parameter changes](#6-formula-activation-and-parameter-changes)
+[Current minimum-ADA behavior](../CPS-0037/README.md#no-separate-accounting-for-backing-across-parameter-changes) · [Formula and parameter changes](#formula-activation-and-parameter-changes)
 
-<a id="44-alternatives-considered"></a>
-<a id="4-alternatives-considered"></a>
+### Alternatives and related work
 
-### 2. Alternatives and related work
-
-#### 2.1 Who recovers the backing when an output is spent?
+#### Who recovers the backing when an output is spent?
 
 **The goal is to protect space in the live UTxO set.** Under the minimum-ADA
 rule, an output keeps ADA committed for as long as it occupies that space.
@@ -2246,9 +1718,9 @@ by Bob’s output from her own account.
 incentive to free unused space.** Alice would benefit from removing the
 output, but only Bob can spend it. The deposit gives Bob no reason to do so.
 Tying release to the output’s spending conditions preserves that incentive.
-[Early account and output-credit designs](https://github.com/input-output-hk/arc-cardano-minutxo-alternatives/blob/bcbd82985efd2275272cf2db25cf5f54a5fc8872/CIP-%3F%3F%3F%3F/README.md#L450-L487) · [Review of the spending incentive](../biweekly-reports/2026-09-08-to-2026-09-21.md#4-assess-validation-and-design-constraints)
+[Early account and output-credit designs](https://github.com/input-output-hk/arc-cardano-minutxo-alternatives/blob/bcbd82985efd2275272cf2db25cf5f54a5fc8872/CIP-%3F%3F%3F%3F/README.md?plain=1#L450-L487) · [Review of the spending incentive](https://github.com/input-output-hk/arc-cardano-minutxo-alternatives/blob/9bfe879eb2575ee3b5027d1f331e6394b6662792/biweekly-reports/2026-09-08-to-2026-09-21.md#4-assess-validation-and-design-constraints)
 
-#### 2.2 What would changing the cost formula alone solve?
+#### What would changing the cost formula alone solve?
 
 With the **UTxO Storage Cost Formula** alone, a wallet can calculate the
 storage requirement of any new output before choosing its ADA amount.
@@ -2256,13 +1728,13 @@ Changing only that amount during balancing leaves the requirement unchanged.
 With the existing output form, Bob still receives ADA alongside his
 token. The separate deposit lets Alice send him an independently spendable
 output containing the token and zero ADA.
-[UC5 worked example](#transaction-builder-friction) · [Companion formula](../CIP-%3F%3F%3F%3F-utxo-cost-formula/README.md)
+[UC5 worked example](#transaction-builder-friction) · [Companion formula](https://github.com/nhenin/CIPs/blob/ac37717c9820556db1b1bde2a25cfc6b85601e97/CIP-%3F%3F%3F%3F/README.md)
 
 We developed the two CIPs together. Either can be adopted independently.
 We strongly recommend shipping both in the same protocol upgrade. The
 Dijkstra prototype implements deposit accounting with an earlier version of
 the companion formula.
-[Decision to split the proposals](https://github.com/input-output-hk/arc-cardano-minutxo-alternatives/pull/63) · [Prototype scope](#9-the-dijkstra-ledger-prototype)
+[Decision to split the proposals](https://github.com/input-output-hk/arc-cardano-minutxo-alternatives/pull/63) · [Prototype scope](#the-dijkstra-ledger-prototype)
 
 Lowering the existing `coinsPerUTxOByte` parameter would reduce the ADA
 each output needs. At any positive price the minimum still depends on the
@@ -2270,7 +1742,7 @@ serialized size, including the ADA amount. How far the price could safely
 fall was a separate research question in the CPS review.
 [Discussion of the byte price](https://github.com/cardano-foundation/CIPs/pull/1268#issuecomment-5990405952)
 
-#### 2.3 Related work on account payments
+#### Related work on account payments
 
 CIP-0159 offers an account-to-account route for a small merchant payment.
 Some applications need an independently spendable output. For example,
@@ -2279,26 +1751,16 @@ the contract keep the loan’s assets in `Value` while funding the storage
 separately.
 [CIP-0159 account addresses](https://cips.cardano.org/cip/CIP-0159) · [Pogun example in the CPS review](https://github.com/cardano-foundation/CIPs/pull/1268#issuecomment-5836064190)
 
-<a id="4-how-does-this-address-cps-0037"></a>
-
-<a id="5-evaluation-against-cps-0037"></a>
-
-### 3. Evaluation against CPS-0037
+### Evaluation against CPS-0037
 
 **What still protects the live UTxO set?** Each new output must meet the
 active storage requirement. Its backing remains committed until it is spent.
 The ledger checks the signed net and the ADA balance at inclusion. Prototype
 tests cover transfers between the two forms and recovery of the original
 deposit after a price change.
-[CPS goals](../CPS-0037/README.md#properties-that-must-be-preserved) · [Ledger checks](#41-what-the-ledger-checks-at-inclusion) · [Prototype tests](#92-what-the-tests-verify)
+[CPS goals](../CPS-0037/README.md#properties-that-must-be-preserved) · [Ledger checks](#what-the-ledger-checks-at-inclusion) · [Prototype tests](#what-the-tests-verify)
 
-<a id="42-evaluation-against-the-cps-use-cases"></a>
-<a id="2-evaluation-against-the-cps-use-cases"></a>
-<a id="41-effects-on-the-seven-use-cases"></a>
-
-<a id="51-effects-on-the-seven-use-cases"></a>
-
-#### 3.1 Effects on the seven use cases
+#### Effects on the seven use cases
 
 **The proposal leaves the problem unchanged in four cases.**
 
@@ -2330,7 +1792,7 @@ If Alice wants to send only a token, the new output can hold that token and
 zero ADA in `Value`. Both forms still require 2 ADA of backing in this example.
 Alice can sign a SubTx using just her token input and delegate the deposit
 shortfall to TopTx. Its operator supplies the missing ADA and pays the batch fee.
-[CPS use case 2](../CPS-0037/README.md#use-case-below-minutxo) · [Token-only payment with a sponsor](#251-building-a-token-only-subtx)
+[CPS use case 2](../CPS-0037/README.md#use-case-below-minutxo) · [Token-only payment with a sponsor](#building-a-token-only-subtx)
 
 <a id="transaction-builder-friction"></a>
 
@@ -2341,7 +1803,7 @@ accounts for the net backing that the transaction must supply or can release.
 We developed the two CIPs together. Either can be adopted independently,
 and we **strongly recommend shipping both in the same protocol upgrade**.
 The Dijkstra prototype implements deposit accounting with an earlier version
-of the companion formula. [Dijkstra implementation and scope](#9-the-dijkstra-ledger-prototype)
+of the companion formula. [Dijkstra implementation and scope](#the-dijkstra-ledger-prototype)
 
 **What does the formula change for a builder?** Once the address, native
 assets, datum and reference script are known, the builder can calculate the
@@ -2350,7 +1812,7 @@ the difference. In the CPS example, today’s rule prices a zero-ADA
 placeholder at 961,130 lovelace. Writing that amount takes four more bytes
 and raises the minimum to **978,370 lovelace**. With the companion formula,
 setting the ADA amount leaves the storage requirement unchanged.
-[CPS sizing example](../CPS-0037/README.md#a-circular-dependency-between-funding-and-cost) · [Companion formula](../CIP-%3F%3F%3F%3F-utxo-cost-formula/README.md)
+[CPS sizing example](../CPS-0037/README.md#a-circular-dependency-between-funding-and-cost) · [Companion formula](https://github.com/nhenin/CIPs/blob/ac37717c9820556db1b1bde2a25cfc6b85601e97/CIP-%3F%3F%3F%3F/README.md)
 
 ![Writing the first estimate grows the ADA field from one byte to five, raising the minimum by 17,240 lovelace. The companion formula makes the requirement independent of the ADA amount.](images/uc5-change-sizing.svg)
 
@@ -2363,7 +1825,7 @@ shortfall or designates an output for a net refund. A subtransaction can
 delegate settlement to the enclosing transaction. If a funding input adds
 another distinct native asset to change, the builder must price that output
 again. The transaction fee still needs to be balanced.
-[CPS use case 5](../CPS-0037/README.md#use-case-transaction-construction) · [Calculating the net](#24-computing-and-reviewing-the-net) · [Funding a subtransaction](#251-building-a-token-only-subtx)
+[CPS use case 5](../CPS-0037/README.md#use-case-transaction-construction) · [Calculating the net](#computing-and-reviewing-the-net) · [Funding a subtransaction](#building-a-token-only-subtx)
 
 ##### UC6. High-fan-out distribution
 
@@ -2377,13 +1839,7 @@ can spread funding over several transactions under either rule. Asking
 recipients to fund claims changes who initiates and pays for the distribution.
 [CPS use case 6](../CPS-0037/README.md#use-case-high-fan-out)
 
-<a id="43-responses-to-the-cps-questions"></a>
-<a id="3-responses-to-the-cps-questions"></a>
-<a id="42-answers-to-the-five-cps-questions"></a>
-
-<a id="52-answers-to-the-five-cps-questions"></a>
-
-#### 3.2 Answers to the five CPS questions
+#### Answers to the five CPS questions
 
 **Q1. Who pays or benefits when storage prices change?**
 Spending an output releases its original deposit. Suppose Bob spends an
@@ -2394,14 +1850,14 @@ output backed by 2 ADA and creates an identical replacement.
 | 2.4 ADA | The transaction needs another 0.4 ADA. Bob, a sponsor or backing released by another input can cover it. |
 | 1.6 ADA | Bob can direct the remaining 0.4 ADA, even if someone else funded the original output. |
 
-[Original CPS questions](../CPS-0037/README.md#open-questions) · [Why existing deposits stay fixed](#14-why-keep-existing-deposits-fixed-when-storage-prices-change)
+[Original CPS questions](../CPS-0037/README.md#open-questions) · [Why existing deposits stay fixed](#why-keep-existing-deposits-fixed-when-storage-prices-change)
 
 **Q2. Can a deployed validator still check an exact ADA amount?**
 Yes. A Plutus V1, V2 or V3 contract can keep using minimum-ADA inputs and
 outputs. Its `txOutValue` still includes the backing ADA, so the same exact-value
 check works. The Dijkstra prototype supports deposit-backed outputs in V4,
 where `txOutValue` contains only the application assets.
-[What a Plutus validator sees](#8-what-a-plutus-validator-sees)
+[What a Plutus validator sees](#what-a-plutus-validator-sees)
 
 **Q3. What if spending an unused output costs more than it releases?**
 This case is unchanged. The output can remain in the live UTxO set
@@ -2413,7 +1869,7 @@ Each deposit-backed output has its own deposit, held by the ledger outside
 the serialized output. Alice can fund three deposits of 2 ADA in one
 transaction. When Bob spends his output, his transaction releases its 2 ADA.
 The other 4 ADA stays committed, and the other recipients can spend independently.
-[How the ledger accounts for each deposit](#52-from-one-inputs-reserve-to-total-utxo-backing)
+[How the ledger accounts for each deposit](#from-one-inputs-reserve-to-total-utxo-backing)
 
 **Q5. What if the budget cannot be split exactly? Who controls any excess ADA?**
 The external deposit must equal the storage cost down to the lovelace. With
@@ -2426,33 +1882,22 @@ If deposit accounting is adopted with a formula that prices the ADA bytes
 in `Value`, the builder must price the final output. If no exact split fits,
 the builder must change the payment or its funding to create the output.
 Rounding up the deposit would violate the exact-deposit rule.
-[CPS encoding-boundary example](../CPS-0037/README.md#a-circular-dependency-between-funding-and-cost) · [Pricing with the companion formula](#22-what-would-changing-the-cost-formula-alone-solve)
-
-<a id="46-author-todos"></a>
-<a id="6-author-todos"></a>
+[CPS encoding-boundary example](../CPS-0037/README.md#a-circular-dependency-between-funding-and-cost) · [Pricing with the companion formula](#what-would-changing-the-cost-formula-alone-solve)
 
 ## Open Questions
 
 - **Will the recommended stake rule be adopted at activation?** This CIP
   recommends crediting eligible external deposits to the output’s staking
   credential for both pool stake and DRep voting weight. That rule awaits
-  protocol agreement. [Recommended stake and voting rule](#7-stake-and-voting-weight)
+  protocol agreement. [Recommended stake and voting rule](#stake-and-voting-weight)
 - **How should wallets query historical pricing?** A builder needs each
   input’s creation slot or migration marker and the shared pricing history
   at the same chain point. The open question is which common query format
-  nodes and indexers should expose. [Data needed by a builder](#34-building-transactions-outside-the-node)
-
-<a id="5-path-to-active"></a>
+  nodes and indexers should expose. [Data needed by a builder](#building-transactions-outside-the-node)
 
 ## Path to Active
 
-<a id="51-acceptance-criteria"></a>
-
-<a id="466-integration-and-validation"></a>
-<a id="66-integration-and-validation"></a>
-<a id="65-integration-and-validation"></a>
-
-### 1. Acceptance Criteria
+### Acceptance Criteria
 
 - [x] Publish the problem statement. [CPS-0037](../CPS-0037/README.md)
 - [ ] Complete author and domain review of the ledger rules, alternatives and
@@ -2468,19 +1913,17 @@ Rounding up the deposit would violate the exact-deposit rule.
       Each eligible amount must count once per distribution.
 - [ ] Demonstrate wallet, builder, node and indexer interoperability on a
       private network, including migration, snapshot restoration and rollback
-      followed by replay. [Private-network scenarios](../backlog/issues/prototype/PROTO-03-tests.md#deposit-integration-cases)
+      followed by replay. [Private-network scenarios](https://github.com/input-output-hk/arc-cardano-minutxo-alternatives/blob/9bfe879eb2575ee3b5027d1f331e6394b6662792/backlog/issues/prototype/PROTO-03-tests.md#deposit-integration-cases)
 - [ ] Document downstream changes, release compatible software and activate
       deposit accounting on mainnet at the agreed hard fork.
 
-<a id="52-implementation-plan"></a>
-
-### 2. Implementation Plan
+### Implementation Plan
 
 1. **Finalize the rules for the hard fork.** The Dijkstra prototype already
    exercises mixed output forms, historical refunds and phase-2 failure.
    Test the final pricing rule on both output forms. Check how ordinary
    spends and collateral affect pool stake and DRep voting weight under the
-   adopted policy. [Prototype coverage](#92-what-the-tests-verify)
+   adopted policy. [Prototype coverage](#what-the-tests-verify)
 2. **Integrate and test on a private network.** Update the node, cardano-api,
    builders and indexers, then use a wallet to send tokens, pay an amount
    below the minimum, advance a script’s state and submit a sponsored SubTx.
@@ -2496,8 +1939,6 @@ Rounding up the deposit would violate the exact-deposit rule.
    Either CIP can ship independently. If deposit accounting ships alone,
    initialize its history with the formula and parameters in force at that fork.
    [Worked change-output example](#transaction-builder-friction)
-
-<a id="6-references"></a>
 
 ## References
 
@@ -2518,8 +1959,6 @@ Rounding up the deposit would violate the exact-deposit rule.
 - [How the prototype measures an output](https://github.com/nhenin/cardano-ledger-specs/blob/8e97d10337fd49ab98dbcf4dbc482ba64049eb9c/eras/dijkstra/impl/src/Cardano/Ledger/Dijkstra/UTxOs/Deposit/Formula.hs#L42-L50) · [How it calculates the deposit](https://github.com/nhenin/cardano-ledger-specs/blob/8e97d10337fd49ab98dbcf4dbc482ba64049eb9c/libs/cardano-ledger-core/src/Cardano/Ledger/State/Accounting/UTxOs/Deposit.hs#L73-L96)
 - [Validation of the signed net deposit change and refund settlement](https://github.com/nhenin/cardano-ledger-specs/blob/8e97d10337fd49ab98dbcf4dbc482ba64049eb9c/eras/dijkstra/impl/src/Cardano/Ledger/Dijkstra/Rules/DepositStore/Accounting.hs#L242-L257)
 - [Verification record, test coverage and remaining gaps](https://github.com/nhenin/cardano-ledger-specs/blob/8e97d10337fd49ab98dbcf4dbc482ba64049eb9c/docs/dijkstra-utxo-deposit-rules/verification.md#current-implementation-status)
-
-<a id="7-copyright"></a>
 
 ## Copyright
 
