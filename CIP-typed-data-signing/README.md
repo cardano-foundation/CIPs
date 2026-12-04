@@ -513,7 +513,7 @@ A wallet MUST show the domain `name`, the network (by name, such as "Mainnet", "
 - highlight `verifyingScriptHash`, `verifyingAddress` and `policyId`, and warn when they are unknown to the wallet;
 - offer a raw JSON view of the request.
 
-Hardware wallets and other devices that cannot display the full message MUST NOT sign unless the user has explicitly enabled a blind-signing mode on the device. In that mode the device MUST display `domainSeparator` and `hashStruct(message)` so the user can compare them against an independent source.
+Hardware wallets and other devices that cannot display the full message MUST NOT sign unless the user has explicitly enabled a blind-signing mode on the device. In that mode the device MUST display `domainSeparator` and `hashStruct(message)`. A wallet that sends a request to such a device MUST display both values alongside the decoded `domain` and `message`, so the user can match them against the device. Because `domainSeparator` is constant for a given domain, applications SHOULD publish it so users and wallets can recognise it independently.
 
 ### CDDL
 
