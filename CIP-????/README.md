@@ -9,6 +9,7 @@ Authors:
     - Polina Vinogradova <polina.vinogradova@iohk.io>
 Implementors: []
 Discussions:
+    - Original PR: https://github.com/cardano-foundation/CIPs/pull/1344
     - CIP discussion: https://github.com/input-output-hk/arc-cardano-minutxo-alternatives/pull/61
     - Motivation refinements: https://github.com/input-output-hk/arc-cardano-minutxo-alternatives/pull/62
     - Formula separation: https://github.com/input-output-hk/arc-cardano-minutxo-alternatives/pull/63
