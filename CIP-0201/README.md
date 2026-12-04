@@ -65,7 +65,7 @@ The beacon, deployment parameters and several interoperability rules remain open
 
 ## Motivation: Why is this CIP necessary?
 
-The accompanying [CPS](https://github.com/input-output-hk/pubsub/blob/main/docs/cps/README.md) describes the communication gap, its stakeholders and the outcomes a solution should provide. On-chain events, such as retirement certificates or governance actions, are already observable and are not the target; the gap is off-chain messages tied to a Cardano identity, such as incident alerts, advance notices and deadline reminders. This proposal addresses it through authenticated publication, deposit-backed membership and verifiable limits on peer selection.
+The accompanying [CPS-0038](https://github.com/cardano-foundation/CIPs/tree/master/CPS-0038) describes the communication gap, its stakeholders and the outcomes a solution should provide. On-chain events, such as retirement certificates or governance actions, are already observable and are not the target; the gap is off-chain messages tied to a Cardano identity, such as incident alerts, advance notices and deadline reminders. This proposal addresses it through authenticated publication, deposit-backed membership and verifiable limits on peer selection.
 
 The principal evaluation scenario is emergency alerts to thousands of stake pool operators. The main comparisons use topics of 4,000 and 20,000 registered nodes. Wallet-mediated use cases may involve only tens of direct participants; the proposed small-topic rules still require validation at that scale.
 
@@ -745,7 +745,7 @@ Future changes to the gate construction, beacon source or per-topic policy must 
 
 ## Rationale: How does this CIP achieve its goals?
 
-The proposal responds to the six [CPS goals](https://github.com/input-output-hk/pubsub/blob/main/docs/cps/README.md#goals), with the following scope and remaining work:
+The proposal responds to the six [CPS goals](https://github.com/cardano-foundation/CIPs/blob/master/CPS-0038/README.md#goals), with the following scope and remaining work:
 
 1. **Authenticity and integrity — mechanism specified.** [Messages](#messages) are signed by the publisher and checked against [topic authority](#the-topic-registry). This establishes control of an authorised key, not the identity of a named organisation. Applications still need a trusted association between that organisation, its topic and its keys; this draft does not specify a common mechanism for establishing that association.
 2. **Censorship resistance — conditional evidence.** The [coverage estimates](#how-the-evidence-was-obtained) concern reachability between participating honest nodes. They do not establish delivery to a wallet user beyond a receiving backend, or delivery within an emergency deadline. [Recovery and rotation](#what-the-protocol-guarantees-instead) provide further opportunities, subject to cache availability and independent draws.
@@ -1049,7 +1049,7 @@ The laws are trusted across that span because the dominant failure there is a si
 
 **Rotation is argued, not measured.** The instrument never advances the epoch: a run holds the topology derived at its genesis randomness from the first message to the last. Every figure describing a *sequence* of epochs is therefore arithmetic rather than observation: [Table 11](#table-11)'s second row is its first row squared, and the independence that licenses the squaring is a property the [beacon requirements](#the-randomness-beacon) are chosen to secure and that no measurement here exercises.
 
-**The main operating-point comparisons use thousands of participants; some use cases involve tens.** The main comparisons run at *N* = 4,000 and *N* = 20,000, and auxiliary finite-size work also uses 1,000 and 2,000. Three of the four scenarios in the [CPS](https://github.com/input-output-hk/pubsub/blob/main/docs/cps/README.md) reach their audience through wallet backends and may put tens of nodes directly on a topic. There is reason to expect the design differs there in kind rather than degree: the coverage laws are asymptotic in *N*, the gate cannot divide a population finer than the population itself, and the connection advantage separating the two candidates weakens as topics shrink ([What the symmetric relay link gives](#what-the-symmetric-relay-link-gives)). A topic of fifty is outside this analysis rather than a small instance of it.
+**The main operating-point comparisons use thousands of participants; some use cases involve tens.** The main comparisons run at *N* = 4,000 and *N* = 20,000, and auxiliary finite-size work also uses 1,000 and 2,000. Three of the four scenarios in the [CPS](https://github.com/cardano-foundation/CIPs/tree/master/CPS-0038) reach their audience through wallet backends and may put tens of nodes directly on a topic. There is reason to expect the design differs there in kind rather than degree: the coverage laws are asymptotic in *N*, the gate cannot divide a population finer than the population itself, and the connection advantage separating the two candidates weakens as topics shrink ([What the symmetric relay link gives](#what-the-symmetric-relay-link-gives)). A topic of fifty is outside this analysis rather than a small instance of it.
 
 **Correlated failure is out of scope.** Downtime is modelled as independent across nodes and epochs; region outages and upgrade waves violate both, in the direction that weakens the guarantee, and are not quantified here.
 
@@ -1065,7 +1065,7 @@ This proposal adds an optional off-chain layer and new script outputs without ch
 
 #### Responses to CPS questions
 
-These answers follow the order of the [CPS Open Questions](https://github.com/input-output-hk/pubsub/blob/main/docs/cps/README.md#open-questions). Each states what this draft establishes and what still needs evidence or a deployment decision.
+These answers follow the order of the [CPS Open Questions](https://github.com/cardano-foundation/CIPs/blob/master/CPS-0038/README.md#open-questions). Each states what this draft establishes and what still needs evidence or a deployment decision.
 
 1. **Adversarial participation.** The comparisons assume an adversarial fraction and explore sensitivity to it; they do not derive it from registration cost. A deployment needs to justify both its fraction and coordinated identity budget, including concentration and identity reuse. See [Limits of this evidence](#limits-of-this-evidence).
 2. **Delivery targets.** The reference target is 10⁻⁴ bad topologies per epoch, not a measured application deadline. [Subscriber guarantees](#what-a-subscriber-is-guaranteed) distinguish individual and network-wide risk. Required deadlines, retention and detection policy remain to be agreed for each scenario.
@@ -1175,11 +1175,11 @@ evidence and tooling live.
   stake pool operators authenticated by their operational certificates, so its Sybil resistance
   comes from active stake; its overlay is built by the existing connection-churn machinery. It
   states no delivery guarantee and no resistance to targeted censorship, which is the gap the
-  [CPS](https://github.com/input-output-hk/pubsub/blob/main/docs/cps/README.md) is about. The two proposals overlap in purpose and differ in where
+  [CPS](https://github.com/cardano-foundation/CIPs/tree/master/CPS-0038) is about. The two proposals overlap in purpose and differ in where
   identity and topology come from; a full relationship statement is
   [outstanding work](#acceptance-criteria).
 - CIP-0019 — Cardano addresses, whose credential form the registry datums reuse.
-- The problem statement this proposal answers: [CPS](https://github.com/input-output-hk/pubsub/blob/main/docs/cps/README.md).
+- The problem statement this proposal answers: [CPS-0038](https://github.com/cardano-foundation/CIPs/tree/master/CPS-0038).
 
 ### This proposal's own prior work
 
