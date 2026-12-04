@@ -548,7 +548,7 @@ signed_message = #6.121([ message   : plutus_data,       ; carried form of the m
 
 This standard is versioned by the final byte of `MAGIC`, currently `0x01`. Any change that alters `signableMessage` for an existing typed message MUST increment it. This includes changes to `encodeType`, `enc`, the serialisation rules, the domain fields, `MAGIC`, or the meaning of an existing type token. Signatures under different versions then never collide.
 
-Purely additive changes, such as new atomic type tokens or new `CardanoDomain` fields appended after `salt`, do not change existing signatures and do not require a version change. Wallets and verifiers MUST reject typed data that uses a token or field they do not implement.
+Purely additive changes, such as new atomic type tokens or new optional `CardanoDomain` fields appended after `salt`, do not change existing signatures and do not require a version change. Adding a REQUIRED `CardanoDomain` field, or making an existing field REQUIRED, makes existing typed data invalid and MUST increment the version. Wallets and verifiers MUST reject typed data that uses a token or field they do not implement.
 
 | Version | Description |
 |---|---|
