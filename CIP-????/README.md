@@ -9,13 +9,13 @@ Authors:
     - Polina Vinogradova <polina.vinogradova@iohk.io>
 Implementors: []
 Discussions:
-    - "CIP discussion: https://github.com/input-output-hk/arc-cardano-minutxo-alternatives/pull/61"
-    - "Motivation refinements: https://github.com/input-output-hk/arc-cardano-minutxo-alternatives/pull/62"
-    - "Formula separation: https://github.com/input-output-hk/arc-cardano-minutxo-alternatives/pull/63"
-    - "CPS review: https://github.com/cardano-foundation/CIPs/pull/1268"
-    - "Ledger prototype: https://github.com/nhenin/cardano-ledger-specs/pull/3"
+    - CIP discussion: https://github.com/input-output-hk/arc-cardano-minutxo-alternatives/pull/61
+    - Motivation refinements: https://github.com/input-output-hk/arc-cardano-minutxo-alternatives/pull/62
+    - Formula separation: https://github.com/input-output-hk/arc-cardano-minutxo-alternatives/pull/63
+    - CPS review: https://github.com/cardano-foundation/CIPs/pull/1268
+    - Ledger prototype: https://github.com/nhenin/cardano-ledger-specs/pull/3
 Solution To:
-    - "CPS-0037: https://github.com/cardano-foundation/CIPs/tree/master/CPS-0037"
+    - CPS-0037: https://github.com/cardano-foundation/CIPs/tree/master/CPS-0037
 Created: 2026-08-03
 License: CC-BY-4.0
 ---
@@ -67,7 +67,7 @@ resource footprint. Keeping more or larger outputs live therefore requires more
 transaction, subject to the requirements of the outputs it creates.
 [CPS-0037 — the current rule](../CPS-0037/README.md#the-current-minutxo-rule)
 
-![More unspent outputs increase the number of map entries, while larger payloads increase bytes per entry. Both require more ADA to remain committed.](images/motivation-resource-backing.png?v=9c1d5cce)
+![More unspent outputs increase the number of map entries, while larger payloads increase bytes per entry. Both require more ADA to remain committed.](images/motivation-resource-backing.png)
 
 That commitment is the **economic deterrent** this proposal preserves. It is the
 **necessary resource friction**. Mixing that funding into application payments
@@ -79,7 +79,7 @@ also creates **accidental friction**, as the following examples show.
 The same rule affects these **3 application flows** differently. The examples use
 illustrative minima for outputs with different contents.
 
-![Three application flows show increasing friction. A 100 ADA payment covers its minimum. A token-only transfer requires 1.6 ADA. A 20 ADA payment with tokens requires a 12 ADA top-up, obscuring the intended payment in the recorded 32 ADA Value.](images/motivation-application-payments.png?v=b6148519)
+![Three application flows show increasing friction. A 100 ADA payment covers its minimum. A token-only transfer requires 1.6 ADA. A 20 ADA payment with tokens requires a 12 ADA top-up, obscuring the intended payment in the recorded 32 ADA Value.](images/motivation-application-payments.png)
 
 #### An ADA payment already covers the minimum
 
@@ -184,7 +184,7 @@ A deposit-backed output gives application value and resource backing similarly
 distinct roles. The output records the assets the application transfers. Its
 associated ADA deposit backs the resources it occupies in the live UTxO set.
 
-![A banknote distinguishes face value from production cost, and a deposit-backed output distinguishes application value from resource backing](images/01-application-value-and-deposit.png?v=b2dfef87)
+![A banknote distinguishes face value from production cost, and a deposit-backed output distinguishes application value from resource backing](images/01-application-value-and-deposit.png)
 
 In the example, the application transfers **1,000 tokens and 20 ADA**. An
 illustrative **32 ADA deposit** gives **52 ADA committed for this output**,
@@ -208,7 +208,7 @@ A deposit-backed output records the **20 ADA payment** alongside the tokens and
 accounts for the **32 ADA deposit** separately, giving **52 ADA committed** for
 this output.
 
-![A 20 ADA and 1,000 token payment commits 32 ADA with a minimum-ADA output or 52 ADA with a deposit-backed output](images/01a-output-forms-below-minimum.png?v=1cfe316c)
+![A 20 ADA and 1,000 token payment commits 32 ADA with a minimum-ADA output or 52 ADA with a deposit-backed output](images/01a-output-forms-below-minimum.png)
 
 For the token-only transfer, the deposit-backed output instead records **1,000
 tokens and zero ADA** in `Value`, with the same **32 ADA external deposit**. The
@@ -219,7 +219,7 @@ ADA serve both purposes. A **5 ADA payment** with a **2 ADA resource requirement
 commits **5 ADA** in that form. A deposit-backed output records the 5 ADA payment
 and a separate 2 ADA deposit, committing **7 ADA**.
 
-![A 5 ADA payment with a 2 ADA storage requirement commits 5 ADA with a minimum-ADA output or 7 ADA with a deposit-backed output](images/01b-output-forms-above-minimum.png?v=0fa76cab)
+![A 5 ADA payment with a 2 ADA storage requirement commits 5 ADA with a minimum-ADA output or 7 ADA with a deposit-backed output](images/01b-output-forms-above-minimum.png)
 
 **Deposit-backed outputs make the distinction explicit when resource funding
 would otherwise obscure the application's intended ADA amount.** This supports
@@ -247,7 +247,7 @@ with the slot of the block that created it. Together they form an
 **`Unspent` entry**. A builder looks up the formula version and parameters
 active at that slot and applies them to the output.
 
-![At slot 100 the output requires a 2 ADA deposit. A rate increase at slot 200 leaves that deposit at 2 ADA. At slot 210 spending it credits 2 ADA and an identical successor requires 2.4 ADA.](images/output-deposit-at-two-prices.svg?v=3c58f42d)
+![At slot 100 the output requires a 2 ADA deposit. A rate increase at slot 200 leaves that deposit at 2 ADA. At slot 210 spending it credits 2 ADA and an identical successor requires 2.4 ADA.](images/output-deposit-at-two-prices.svg)
 
 The new rate makes an identical successor cost **2.4 ADA**. If the other
 inputs and outputs have matching reserves, the transaction needs **0.4 ADA**
@@ -284,7 +284,7 @@ inputs and outputs, the construction API recovers each spent input’s original
 reserve and prices each new output. It uses the difference to prepare the
 declaration for a standalone transaction or a TopTx/SubTx batch.
 
-![Transaction-building overview showing an application flow from 3 tokens to 3 separate outputs, with funding and refund choices used to calculate one net deposit declaration](images/02-builder-experience-overview.png?v=d7bbca05)
+![Transaction-building overview showing an application flow from 3 tokens to 3 separate outputs, with funding and refund choices used to calculate one net deposit declaration](images/02-builder-experience-overview.png)
 
 This workflow runs in transaction-construction software. The ledger validates its
 **signed result** and records individual deposit allocations when applying it.
@@ -298,7 +298,7 @@ ordinary output, the builder chooses between the **minimum-ADA** and **deposit-b
 forms. Here, the builder chooses a deposit-backed output for the application
 transfer so that **output 1** carries all 3 tokens and zero ADA.
 
-![Three inputs holding 1 unit of token C each are consolidated into output 1. The transaction declares a 1.6 ADA net deposit release to refund output 0.](images/03-dsl-net-declaration.png?v=f2ad7948)
+![Three inputs holding 1 unit of token C each are consolidated into output 1. The transaction declares a 1.6 ADA net deposit release to refund output 0.](images/03-dsl-net-declaration.png)
 
 The builder designates **output 0** for the refund and also chooses the
 deposit-backed form for it. Assume each of the 3 spent outputs releases a
@@ -335,7 +335,7 @@ above, the policy offers `reserve#0` for funding and names output 0 for refunds.
 The transaction releases **1.6 ADA**, so output 0 receives it and the reserve
 stays unspent.
 
-![Funding can use inputs already in the body or a named reserve input. Refunds can go to an existing output or to a new output supplied by the builder.](images/03a-reserve-policy.png?v=8fb677f2)
+![Funding can use inputs already in the body or a named reserve input. Refunds can go to an existing output or to a new output supplied by the builder.](images/03a-reserve-policy.png)
 
 For a **top-up**, the builder can use funds already in the transaction or name
 a reserve input to add when the body has an allocation to fund. If selected, the
@@ -400,7 +400,7 @@ byte**. The comparison varies the encoded sizes of the successor’s **inline
 datum** and **reference script**. A difference of 400 bytes changes the required
 deposit by **1.6 ADA**.
 
-![Three outcomes for the same inputs and output count. A smaller inline datum releases 1.6 ADA. Adding 200 bytes each to the inline datum and reference script allocates 1.6 ADA. The same priced size gives zero net deposit change.](images/04-dsl-funding-refund.png?v=108045f5)
+![Three outcomes for the same inputs and output count. A smaller inline datum releases 1.6 ADA. Adding 200 bytes each to the inline datum and reference script allocates 1.6 ADA. The same priced size gives zero net deposit change.](images/04-dsl-funding-refund.png)
 
 The builder can use this preview to compare valid representations of the same
 application state, then review the declaration for the chosen draft before signing.
@@ -422,7 +422,7 @@ They also choose **who funds a shortfall or receives a surplus**.
   surplus alongside the other contributions. The author can build the SubTx
   without a deposit funding input or refund destination of its own.
 
-![For Allocate or Release, the SubTx can arrange its own funding or refund, or declare the amount and delegate it to TopTx.](images/05-dsl-subtx-delegation.png?v=338a5eb4)
+![For Allocate or Release, the SubTx can arrange its own funding or refund, or declare the amount and delegate it to TopTx.](images/05-dsl-subtx-delegation.png)
 
 When the new outputs require exactly the reserve recovered from the inputs, a
 SubTx that declares its net signs **No deposit change**. There is no top-up or
@@ -434,7 +434,7 @@ Alice holds tokens B and C in a single deposit-backed output. She sends **B to
 Bob** and **C to Carol**. Each recipient’s deposit-backed output holds one token
 and **zero ADA** in its `Value`.
 
-![Alice spends B and C together and sends B to Bob and C to Carol. Her SubTx declares Allocate for the deposit shortfall of 1.0775 ADA and delegates funding to TopTx.](images/05a-token-only-subtx.png?v=918e5df3)
+![Alice spends B and C together and sends B to Bob and C to Carol. Her SubTx declares Allocate for the deposit shortfall of 1.0775 ADA and delegates funding to TopTx.](images/05a-token-only-subtx.png)
 
 Spending Alice’s input releases its deposit, which covers part of the deposits
 on the 2 new outputs. Alice’s SubTx declares **Allocate** and asks TopTx to
@@ -481,7 +481,7 @@ SubTx B spends 1 token input, creates 3 outputs and delegates **Allocate
 3.2 ADA**. TopTx’s fee-funding input and change output carry equal embedded
 reserves, so its own reserve change is zero.
 
-![SubTx A delegates Release of 3.2 ADA and SubTx B delegates Allocate of 3.2 ADA. TopTx’s own deposit change is zero, so the batch declares No deposit change.](images/06-dsl-batch-netting.png?v=34c42af7)
+![SubTx A delegates Release of 3.2 ADA and SubTx B delegates Allocate of 3.2 ADA. TopTx’s own deposit change is zero, so the batch declares No deposit change.](images/06-dsl-batch-netting.png)
 
 A’s release covers B’s allocation. **TopTx declares No deposit change**, and no
 deposit top-up or refund output is needed. The token operations still have their
@@ -508,12 +508,12 @@ value. Choose a **deposit-backed output** when the recipient should see exactly
 the assets the application intends to send. Both choices can appear in the same
 transaction.
 
-![Alice’s 1.6 ADA reserve and a 0.4 ADA top-up fund Carol’s deposit.](images/06a-mixed-output-forms.png?v=206adcf6)
+![Alice’s 1.6 ADA reserve and a 0.4 ADA top-up fund Carol’s deposit.](images/06a-mixed-output-forms.png)
 
 Splitting the payment creates another output to back. Its embedded minimum
 counts towards the net even when the external deposit for the token stays the same.
 
-![Bob’s payment includes 1.6 ADA of reserve. Carol’s token needs a separate 2 ADA deposit.](images/06a2-split-payment.png?v=6b19649a)
+![Bob’s payment includes 1.6 ADA of reserve. Carol’s token needs a separate 2 ADA deposit.](images/06a2-split-payment.png)
 
 ##### Spending an input below the minimum
 
@@ -522,7 +522,7 @@ In that case **all the ADA it holds counts as reserve**. The builder
 can pool it with reserves from other inputs and fund any remaining shortfall.
 This works for either form of successor. [Migration rule](#at-the-deposit-hard-fork)
 
-![The 100 tokens go to a deposit-backed output. The old input supplies 2 ADA of its deposit and other funds supply 1 ADA.](images/06b-underfunded-input.png?v=3c5f1f76)
+![The 100 tokens go to a deposit-backed output. The old input supplies 2 ADA of its deposit and other funds supply 1 ADA.](images/06b-underfunded-input.png)
 
 ### The ledger’s transaction interface
 
@@ -543,7 +543,7 @@ The builder chooses a form **for each ordinary output** in the signed `TxBody`. 
 split payment below, the same transaction pays Bob in ADA and sends Carol a
 token. [Choosing the form of each payment](#choosing-the-form-of-each-payment)
 
-![One TxBody creates Bob’s minimum-ADA output 0 with 5 ADA, including its 1.6 ADA minimum, and Carol’s deposit-backed output 1 with 1 token B and zero ADA. A separate 2 ADA deposit backs output 1 while it is unspent.](images/txout-forms-in-one-body.svg?v=1e0cb02b)
+![One TxBody creates Bob’s minimum-ADA output 0 with 5 ADA, including its 1.6 ADA minimum, and Carol’s deposit-backed output 1 with 1 token B and zero ADA. A separate 2 ADA deposit backs output 1 while it is unspent.](images/txout-forms-in-one-body.svg)
 
 - **Minimum-ADA output.** Its value must contain at least the active minimum.
 - **Deposit-backed output.** Its value holds the application assets and can
@@ -559,7 +559,7 @@ value key is present. Key `1` identifies the minimum-ADA form and key `4`
 identifies the deposit-backed form. Both encode the same `value` type.
 The existing Alonzo list form also decodes as a minimum-ADA output.
 
-![The two TxOut maps share the address at key 0, optional datum at 2 and optional reference script at 3. Minimum-ADA outputs carry the full value at key 1. Deposit-backed outputs carry the application assets at key 4 and account for the deposit outside that value.](images/txout-forms-encoding.svg?v=9951101a)
+![The two TxOut maps share the address at key 0, optional datum at 2 and optional reference script at 3. Minimum-ADA outputs carry the full value at key 1. Deposit-backed outputs carry the application assets at key 4 and account for the deposit outside that value.](images/txout-forms-encoding.svg)
 
 The deposit amount and allocation slot are outside the serialized output.
 The ledger derives the reserve for each output occurrence, including identical
@@ -646,7 +646,7 @@ The ledger creates an **`Unspent (TxOut era)`** entry for each output, keyed by 
 
 The deposit amount can be derived from those fields and the shared pricing history.
 
-![Bob and Carol’s outputs are recorded at slot 100. Spending Bob’s minimum-ADA output credits 1.6 ADA already included in its 5 ADA value. Spending Carol’s token-only output credits its separate 2 ADA deposit.](images/historical-reserve-by-output-form.svg?v=0c6d206e)
+![Bob and Carol’s outputs are recorded at slot 100. Spending Bob’s minimum-ADA output credits 1.6 ADA already included in its 5 ADA value. Spending Carol’s token-only output credits its separate 2 ADA deposit.](images/historical-reserve-by-output-form.svg)
 
 **How the ledger recovers an output’s reserve when it is spent.**\
 When a transaction spends an output, the ledger uses the input reference
@@ -734,7 +734,7 @@ The proposal adds **key `28`** alongside them for the **net deposit declaration*
 - The [TopTx declaration](#toptx-deposit-declaration) covers the **whole batch**.
 - The [SubTx declaration](#subtx-deposit-declaration) covers **that SubTx’s contribution** and records who handles it.
 
-![Selected CBOR fields in the signed body. TopTx key 23 contains the SubTxs. The new key 28 carries the batch net in TopTx and the individual net and any delegation in a SubTx.](images/txbody-declaration-field.svg?v=fc428033)
+![Selected CBOR fields in the signed body. TopTx key 23 contains the SubTxs. The new key 28 carries the batch net in TopTx and the individual net and any delegation in a SubTx.](images/txbody-declaration-field.svg)
 
 **Preparing a TopTx.**\
 The prototype exposes two Haskell functions for the
@@ -784,7 +784,7 @@ updateTxBodyWithNetBalance ::
 
 </details>
 
-![The builder calls updateTxBodyWithNetBalance with history, utxos, strategy and body. On success the prepared body includes the selected funding input or refund output and the resulting declaration.](images/txbody-release-settlement.svg?v=08950de5)
+![The builder calls updateTxBodyWithNetBalance with history, utxos, strategy and body. On success the prepared body includes the selected funding input or refund output and the resulting declaration.](images/txbody-release-settlement.svg)
 
 The builder supplies the ADA in any refund output and completes fee and change
 balancing. If the final inputs, outputs or refund index change, **recompute the
@@ -815,7 +815,7 @@ On **Release**, the amount is the batch total. The settlement identifies
 which TopTx output receives **TopTx’s share**, if any. That share is the
 signed batch net less the signed changes handled locally by SubTxs.
 
-![Example TopTx declarations in pseudocode. Allocate 1.6 ADA, release 1.6 ADA with a refund in TopTx output 1 or with no TopTx refund, or declare no deposit change.](images/toptx-deposit-declaration.svg?v=9cd0bca7)
+![Example TopTx declarations in pseudocode. Allocate 1.6 ADA, release 1.6 ADA with a refund in TopTx output 1 or with no TopTx refund, or declare no deposit change.](images/toptx-deposit-declaration.svg)
 
 In each example, the rest of the batch has zero net reserve change.
 
@@ -883,7 +883,7 @@ locally or ask TopTx to fund it. For a release, it can name a refund output
 of its own or ask TopTx to handle the refund. Even when it **delegates**,
 its declaration must specify the full amount.
 
-![Example SubTx declarations in pseudocode. For a 1.6 ADA allocation, fund it locally or request funding from TopTx. For a 1.6 ADA release, select SubTx output 1 or delegate to TopTx. Equal reserves give No deposit change.](images/subtx-deposit-declaration.svg?v=5e11387a)
+![Example SubTx declarations in pseudocode. For a 1.6 ADA allocation, fund it locally or request funding from TopTx. For a 1.6 ADA release, select SubTx output 1 or delegate to TopTx. Equal reserves give No deposit change.](images/subtx-deposit-declaration.svg)
 
 - **`Allocate(1.6 ADA)`** — Alice’s new outputs require 1.6 ADA more reserve
   than her inputs release. She covers the difference from the spending inputs
@@ -955,7 +955,7 @@ signature**. A service assembling SubTxs needs the batch net to finish its
 TopTx. The same requirement applies to any off-chain code that builds a
 transaction, including a one-off script.
 
-![Transaction-building software calculates the net before signing. On submission, the node independently checks the declaration against the resolved inputs and the pricing rules at inclusion.](images/off-node-transaction-construction.svg?v=d8561ab8)
+![Transaction-building software calculates the net before signing. On submission, the node independently checks the declaration against the resolved inputs and the pricing rules at inclusion.](images/off-node-transaction-construction.svg)
 
 `Unspent` is the ledger’s internal representation. A wallet or SDK can use
 its own types if it can obtain **two things from the same chain point**,
@@ -1058,7 +1058,7 @@ is locked by a Plutus validator and the wallet pledges a separate input,
 `col#0`, as collateral. Starting with those two live inputs in the centre,
 follow the left branch for success or the right branch for an accepted failure.
 
-![The same two live inputs have two possible outcomes. On success old#0 is spent to create tx#0 and col#0 stays live. On accepted script failure old#0 stays live and col#0 is spent to create the return at tx#1.](images/applied-mixed-output-transaction.svg?v=fa20685c)
+![The same two live inputs have two possible outcomes. On success old#0 is spent to create tx#0 and col#0 stays live. On accepted script failure old#0 stays live and col#0 is spent to create the return at tx#1.](images/applied-mixed-output-transaction.svg)
 
 ##### Ordinary success
 
@@ -1120,7 +1120,7 @@ would go to fees, bringing the fee credit to **3 ADA**. Under the prototype’s
 rule, those 2 ADA remain recoverable when `tx#1` is spent.
 [Ledger specification — collateral funding](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/transaction-rules.md#ds-collateral-funding) · [Fee credit on failure](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/ledger-effects.md#ds-state-fees-p02)
 
-![Comparison of two fixed protocol rules for a 4 ADA return. The prototype design always creates a deposit-backed return: 2 ADA backs the return and fees total 1 ADA. Requiring minimum-ADA returns instead would direct the released 2 ADA to fees, for a total of 3 ADA in this example.](images/applied-collateral-outcome.svg?v=00176c2e)
+![Comparison of two fixed protocol rules for a 4 ADA return. The prototype design always creates a deposit-backed return: 2 ADA backs the return and fees total 1 ADA. Requiring minimum-ADA returns instead would direct the released 2 ADA to fees, for a total of 3 ADA in this example.](images/applied-collateral-outcome.svg)
 
 ### Tracking UTxO reserves across blocks
 
@@ -1138,7 +1138,7 @@ Its `UTxOStore` holds the live outputs and their backing. Fees, certificate
 and governance deposits, instant stake and donations sit alongside the Store
 in the accounting state. [Ledger specification — state layout](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/ledger-effects.md#state-layout)
 
-![AccountingState contains a UTxOStore with a live allocation map, shared pricing history and total external deposits. Fees, certificate and governance deposits, instant stake and donations are separate fields.](images/utxo-accounting-state.svg?v=b2e6b6b5)
+![AccountingState contains a UTxOStore with a live allocation map, shared pricing history and total external deposits. Fees, certificate and governance deposits, instant stake and donations are separate fields.](images/utxo-accounting-state.svg)
 
 A Dijkstra snapshot persists three things in the Store.
 
@@ -1234,7 +1234,7 @@ its historical formula and rate. Subsequent changes price new outputs and
 preserve the backing of those already live.
 [Ledger specification — historical pricing](https://github.com/nhenin/cardano-ledger-specs/blob/v2-minutxo/docs/dijkstra-utxo-deposit-rules/chapters/domain-model.md#ds-pricing-history)
 
-![The initial hard fork establishes V1 at 4,310 lovelace per byte. A parameter update within that era raises the rate to 5,000. In this example, a later hard fork introduces V2 at the same rate. Spending an output recovers its original deposit.](images/pricing-timeline.svg?v=c109f613)
+![The initial hard fork establishes V1 at 4,310 lovelace per byte. A parameter update within that era raises the rate to 5,000. In this example, a later hard fork introduces V2 at the same rate. Spending an output recovers its original deposit.](images/pricing-timeline.svg)
 
 #### Changing the byte price within an era
 
@@ -1884,7 +1884,7 @@ the builder must change the payment or its funding to create the output.
 Rounding up the deposit would violate the exact-deposit rule.
 [CPS encoding-boundary example](../CPS-0037/README.md#a-circular-dependency-between-funding-and-cost) · [Pricing with the companion formula](#what-would-changing-the-cost-formula-alone-solve)
 
-## Open Questions
+### Open Questions
 
 - **Will the recommended stake rule be adopted at activation?** This CIP
   recommends crediting eligible external deposits to the output’s staking
