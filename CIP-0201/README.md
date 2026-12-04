@@ -24,7 +24,7 @@ License: CC-BY-4.0
 
 Cardano applications need to exchange trustworthy messages outside the ledger: emergency alerts to stake pool operators, pool announcements, governance updates and dApp notifications. Existing channels do not provide a common way to authenticate publishers against Cardano identities and resist targeted suppression.
 
-This proposal defines a topic-based publish/subscribe protocol that runs alongside Cardano. PubSub nodes register on chain and lock a refundable deposit. For each **dissemination epoch**, a protocol period distinct from a Cardano ledger epoch, public randomness determines which pairs of registered nodes may connect; each node privately selects peers from that eligible set. The resulting links carry signed messages in both directions. Every subscriber relays messages, while sequence numbers and temporary caches support gap detection and recovery. Message content stays off chain.
+This proposal defines a topic-based publish/subscribe protocol that runs alongside Cardano. A PubSub node is a separate process that reads registry state from the chain; it changes neither the Cardano node nor its protocols. PubSub nodes register on chain and lock a refundable deposit. For each **dissemination epoch**, a protocol period distinct from a Cardano ledger epoch, public randomness determines which pairs of registered nodes may connect; each node privately selects peers from that eligible set. The resulting links carry signed messages in both directions. Every subscriber relays messages, while sequence numbers and temporary caches support gap detection and recovery. Message content stays off chain.
 
 The selected design combines a verifiable eligibility rule with a per-node admission limit. Analysis and simulation support its cost and coverage estimates under stated assumptions about adversarial participation and independent downtime. Rotation gives isolated subscribers another opportunity to reconnect; it does not guarantee delivery within one epoch.
 
@@ -65,7 +65,7 @@ The beacon, deployment parameters and several interoperability rules remain open
 
 ## Motivation: Why is this CIP necessary?
 
-The accompanying [CPS](https://github.com/input-output-hk/pubsub/blob/main/docs/cps/README.md) describes the communication gap, its stakeholders and the outcomes a solution should provide. This proposal addresses it through authenticated publication, deposit-backed membership and verifiable limits on peer selection.
+The accompanying [CPS](https://github.com/input-output-hk/pubsub/blob/main/docs/cps/README.md) describes the communication gap, its stakeholders and the outcomes a solution should provide. On-chain events, such as retirement certificates or governance actions, are already observable and are not the target; the gap is off-chain messages tied to a Cardano identity, such as incident alerts, advance notices and deadline reminders. This proposal addresses it through authenticated publication, deposit-backed membership and verifiable limits on peer selection.
 
 The principal evaluation scenario is emergency alerts to thousands of stake pool operators. The main comparisons use topics of 4,000 and 20,000 registered nodes. Wallet-mediated use cases may involve only tens of direct participants; the proposed small-topic rules still require validation at that scale.
 
@@ -420,7 +420,7 @@ The protocol reads the five services of [Table 1](#table-1). This section specif
 - **A node entry is written by the PubSub node operator:** the person or organisation responsible for registering and managing that node. The entry holds the node's identity key, its deposit, its endpoints, and the topics it takes part in.
 - **A topic entry is written by the topic's owner.** It holds what is the topic's own to declare: that it exists, which keys may publish on it, and how long messages are retained.
 
-Subscribing is a node's decision, so it sits on the node entry. Authorising a publisher is the owner's, so it sits on the topic entry. [Figure 4](#figure-4) puts the two in the order a PubSub node operator meets them.
+Subscribing is a node's decision, so it sits on the node entry. Authorising a publisher is the owner's, so it sits on the topic entry. [Figure 4](#figure-4) puts the two in the order a PubSub node operator meets them. A joining node needs no seed list: its eligible peers follow from the snapshot and the epoch's randomness, and their endpoints from [address resolution](#address-resolution).
 
 <div align="center">
 <a name="figure-4" id="figure-4"></a>
@@ -869,6 +869,18 @@ Downtime relates to the drop-out rate and the epoch length by [*p*](#param-p) = 
 
 In the downtime evaluation, 38 of 40 predictions fall within their measurement's 95 % interval. This supports treating independent downtime as a shift in the adversarial fraction at the tested settings.[^churn] Proposed operating points fail too rarely for these sample sizes to resolve their probabilities directly. The quoted tail probabilities and downtime budgets are predictions; [Limits of this evidence](#limits-of-this-evidence) states the extrapolation and model error. Detailed methods and comparisons are in the [companion](design-comparison.md#agreement-between-analysis-and-simulation).
 
+### Independence from the Cardano node
+
+A PubSub node is a separate process: it uses no node-to-node mini-protocol and needs no node change, so a fault in node software or consensus traffic does not stop dissemination, which matters for alerts needed while the chain is disrupted. It reads only registry state from the chain, and deliberately so: the deposit makes identities costly, and the ledger is where that cost is enforced and checked by every node. Established links forward without reading the chain; fresh chain data is needed only to derive the next epoch's topology. Behaviour at an epoch boundary without it is not yet specified (Open Questions, item 7).
+
+An ada deposit makes the cost of an identity follow the ada price, which a deployment profile must account for. Rewards in ada would encourage registering identities and, since non-delivery is not attributable, could not depend on relaying; this draft keeps them optional.
+
+**Why a standard rather than tooling.** Implementations are ordinary tooling, but independent ones must agree on registry schemas, gate, handshake and message encoding to derive the same topology and verify each other's links. That agreement is what this proposal specifies.
+
+### Publishing rights, relaying and spam
+
+A topic's [publication policy](#the-topic-registry) sets who may publish: any registered node on an open topic, only the listed keys on a restricted one. Every node checks authorisation before recording or forwarding ([Messages](#messages)), so unauthorised messages stop at the first honest hop. Every subscriber relays on its topics, without payment in this draft. The deposit, [gate](#the-verifiable-gate) and [serving cap](#the-serving-cap) bound connection flooding. Publication-rate and payload-size limits are not yet defined, so an authorised publisher can flood its own topic; they are an [acceptance item](#acceptance-criteria). Proof of work is one candidate rate limiter; none is selected.
+
 ### Alternatives considered
 
 The five evaluated designs differ in which endpoint selects a link and which messages it carries.
@@ -908,7 +920,18 @@ At the expected eligible reach of the M4 reference configuration, the evaluated 
 
 This supports selecting M4 within the evaluated family and assumptions. It does not establish superiority over all gossip protocols or deployments. The [companion](design-comparison.md#the-two-candidates-under-the-admission-rules) preserves the alternative mechanisms, parameter searches and full cost comparison.
 
-**Related work.** The project previously evaluated hardened peer sampling and found targeted withholding attacks in its SecureCyclon analysis.[^peersampler] That motivates replacing peer-discovered membership here. GossipSub can use other discovery and admission arrangements; the concern is freely inflated membership, not a requirement inherent to GossipSub. CIP-0137 also proposes topic-based diffusion in the Cardano ecosystem. Its relationship to this proposal remains an explicit acceptance item.
+**Related work.** The project previously evaluated hardened peer sampling and found targeted withholding attacks in its SecureCyclon analysis.[^peersampler] That motivates replacing peer-discovered membership here. GossipSub can use other discovery and admission arrangements; the concern is freely inflated membership, not a requirement inherent to GossipSub. CIP-0137 diffuses messages over new Cardano network-layer mini-protocols, signed with stake pool KES keys, so its publishers are stake pools and its peers come from the node's peer selection. This proposal is a separate overlay with deposit-backed membership and publishers beyond stake pools. They serve different users and can coexist; whether they should interoperate remains an acceptance item.
+
+**Nostr.** Measured against the six CPS goals, Nostr[^nostr] meets goals 1, 5 and 6, meets goal 4 only by leaving identities unbounded, and does not meet goals 2 and 3:
+
+1. **Authenticity and integrity — met.** Every event is signed end to end (Schnorr over secp256k1), so relays are not trusted for content. Binding keys to Cardano identities would need a separate attestation.
+2. **Censorship resistance — not met.** Delivery holds only if publisher and reader share a relay that stays up and does not filter. Any relay may drop or refuse to serve an event, and without sequence numbers the reader cannot notice the gap. No suppression probability can be stated.
+3. **Resistance to targeted peer selection — not met.** Relays are chosen, not sampled, and do not forward to each other in the base protocol. Isolating a reader means controlling or disabling the author's few advertised relays, at a cost the protocol does not bound.
+4. **Practical per-node cost — met for publishers and readers,** who lock no deposit and relay nothing. The price is that keys are free: nothing bounds identities, so spam and flooding are each relay operator's problem, handled by per-relay policy such as proof of work, payment or allow-lists.
+5. **Openness to application payloads — met.** Event kinds and tags carry arbitrary content.
+6. **Application-level addressing — met.** Tags can name recipient keys.
+
+Nostr is therefore a suitable candidate where omission only costs liveness, as in CIP-0198, and as an onward channel from a PubSub node to end users. It is not one for incident alerts and deadline-driven notices, because goals 2 and 3 cannot be stated for it. This proposal adds what those need: every subscriber relays, membership is deposit-bounded, and links come from public randomness.
 
 ### Sizing the parameters
 
@@ -1126,6 +1149,9 @@ evidence and tooling live.
   this proposal replaces.
 - Lewis-Pye, Neu, Roughgarden and Zanolini. *Accountable Liveness.* IACR ePrint 2025/693.
   <https://eprint.iacr.org/2025/693>
+- Nostr NIP-01 (basic protocol) and NIP-65 (relay list metadata).
+  <https://github.com/nostr-protocol/nips/blob/master/01.md>,
+  <https://github.com/nostr-protocol/nips/blob/master/65.md>
 
 ### External specifications this proposal builds on
 
@@ -1221,6 +1247,8 @@ These evaluate the rules this document states, at points other than the ones it 
 [^peersampler]: Antonov and Voulgaris, *SecureCyclon: Dependable Peer Sampling*, ICDCS 2023, the hardened peer sampler this project started from, analysed under a silent adversary in <https://github.com/input-output-hk/pubsub/blob/5d6391813904159a04908dbdd20b03d1a56f85d1/formal_spec/peer_sampling/secure_cyclon/REPORT.md>; the survey it was chosen from is <https://github.com/input-output-hk/pubsub/blob/5d6391813904159a04908dbdd20b03d1a56f85d1/formal_spec/related_work/related_peersampling.md>.
 
 [^symgate]: The admission parameters under symmetric links, experiments E18 and E19 at N = 4,000. E18 prices what the gate costs in coverage once links are symmetric; E19 prices what it buys against a Sybil flooder that dials every honest node the gate admits, over a grid of bucket count, admissions budget and attacker fraction, with 400 runs per cell and the tail arms at 8,000. Every cell's predictions were committed before it ran and the refuted ones are kept as corrections rather than rewritten. The cap semantics are fixed in [ADR 0042](https://github.com/input-output-hk/pubsub/blob/5d6391813904159a04908dbdd20b03d1a56f85d1/pubsub-node/docs/decisions/0042-symmetric-acceptance-cap-semantics.md) and the comparison against the direction-dependent gate in [ADR 0043](https://github.com/input-output-hk/pubsub/blob/5d6391813904159a04908dbdd20b03d1a56f85d1/pubsub-node/docs/decisions/0043-ordered-symmetric-comparison-predicate.md). Method and full grids: [`docs/experiments/gated-symmetric.md`](https://github.com/input-output-hk/pubsub/blob/5d6391813904159a04908dbdd20b03d1a56f85d1/pubsub-node/docs/experiments/gated-symmetric.md) and [`docs/experiments/symmetric-flooding.md`](https://github.com/input-output-hk/pubsub/blob/5d6391813904159a04908dbdd20b03d1a56f85d1/pubsub-node/docs/experiments/symmetric-flooding.md).
+
+[^nostr]: NIP-01 specifies events, signatures and client-relay messages; NIP-65 specifies relay lists, recommending two to four relays. <https://github.com/nostr-protocol/nips/blob/master/01.md>, <https://github.com/nostr-protocol/nips/blob/master/65.md>
 
 [^hashes]: SHA-256 is specified in FIPS 180-4. <https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf>. The topic identifier's blake2b-256 is BLAKE2b configured for a 32-byte digest (not a truncated 64-byte digest), specified in RFC 7693 <https://www.rfc-editor.org/rfc/rfc7693>, and is the hash Cardano already derives on-chain identifiers with.
 
