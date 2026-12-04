@@ -4,7 +4,7 @@ Title: UTxO Deposit versus UTxO Minimum ADA
 Category: Ledger
 Status: Proposed
 Authors:
-    - Nicolas Henin <nicolas.henin@iohk.io>
+    - Nicolas Henin <Mr.henin@gmail.com>
     - Will Gould <will.gould@iohk.io>
     - Polina Vinogradova <polina.vinogradova@iohk.io>
 Implementors: []
