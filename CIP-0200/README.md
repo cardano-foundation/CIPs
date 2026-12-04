@@ -1052,21 +1052,17 @@ See [EB threshold and age escape](#eb-threshold-and-age-escape) for the supporti
 
 ### Incentives
 
-From an incentives perspective, we focus on three properties introduced in the [analysis](https://timroughgarden.org/papers/eip1559.pdf) of EIP-1559:
+From an incentives perspective, we focus on two properties introduced in the [analysis](https://timroughgarden.org/papers/eip1559.pdf) of EIP-1559:
 
 **Incentive-compatibility for myopic miners (MMIC):** Block producers should be incentivized to follow the prescribed transaction inclusion rule.
-
-**User-incentive compatibility (UIC):** There should be an obvious optimal bidding strategy when creating a new transaction. This property is related to having good user experience, and thus making it easy for users to use the system efficiently.
 
 **Off-chain agreement proof (OCA-proof):** It should not be profitable for a user and a block producer to collude in order to include some transaction in the blockchain.
 
 Every fee goes to the fee pot, as today, and is shared through the reward mechanism. A pool's share depends on its stake and the blocks it produces, not on which transactions it includes.
 
-Next, we briefly argue that our design satisfies all three properties outlined above: MMIC, UIC, and OCA-proof. As in the EIP-1559 analysis, the arguments are phrased in a limited model — myopic block producers, no off-chain payments or MEV; the limitations that appear as the model is expanded are described at the end of this section.
+Next, we briefly argue that our design satisfies both properties outlined above: MMIC and OCA-proof. As in the EIP-1559 analysis, the arguments are phrased in a limited model — myopic block producers, no off-chain payments or MEV; the limitations that appear as the model is expanded are described at the end of this section.
 
 **MMIC:** The utility maximizing strategy for the block producer is to include all transactions that pay their fees (if possible), and avoid including any "fake" traffic it generates as it will have to pay most of the cost — the entire fee is shared with all producers through the reward mechanism, so the producer recovers only a fraction of what its fake traffic pays. This is exactly the transaction inclusion rule defined by our mechanism.
-
-**UIC:** When prices are not set excessively low, which should be the typical case as prices dynamically adapt to traffic, the optimal bidding strategy for an *urgent* user is to post the current urgent quote plus a small buffer against price movement, up to the most it is willing to pay, and submit to the urgent lane. If that exceeds what timely inclusion is worth to it, it instead posts the standard quote plus a small buffer and submits to the standard lane. Posting more only loses money: the whole posted fee is charged, and under the reference FIFO policy a larger fee does not buy earlier inclusion. An urgent transaction included via an Endorser Block still pays its full posted fee, but there is an urgent premium to lose only when Ranking Block demand has been above target.
 
 **OCA-proof:** A user directly paying/bribing a block producer for quick inclusion does not increase their joint utility; someone at the end of the day has to pay the inclusion fee. Ledger validation additionally rejects Ranking Block inclusion below the urgent quote, and the producer's share of the pot doesn't depend on including this transaction, so it has nothing to discount against.
 
