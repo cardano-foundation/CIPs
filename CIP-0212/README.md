@@ -15,7 +15,8 @@ License: CC-BY-4.0
 
 ## Abstract
 
-Top-level and sub-transaction bodies may each declare `required_enactments`.
+This CIP proposes an optional `required_enactments` field for top-level and
+sub-transaction bodies at a hard fork after Dijkstra.
 During phase 1 the ledger checks every declared governance action ID against a
 permanent set of enacted actions. Compatible Plutus scripts can read the IDs
 declared in their own body. The set starts empty at activation and records
@@ -31,13 +32,16 @@ enact.
 For proposals submitted in the transaction, contracts can require that a parent
 action has enacted rather than remaining pending.
 
-Like required signers, the field declares requirements that the ledger checks and
-makes available to scripts.
+In Dijkstra, a transaction body can require a signature by listing a key
+credential in its [`guards` field][guards]. Similarly, `required_enactments`
+declares which governance actions must have enacted. The ledger checks the
+declared IDs and makes them available to compatible Plutus scripts.
 
-A signer can require action `A` when signing a sub-transaction that pays from a
-key-owned input. Any batch builder can include the signed payment without
-repeating `A` in the top-level body or adding a guard. Changing the requirement
-would invalidate the signature.
+For a payment from a key-owned input, the signer can require action `A` to have
+enacted by listing it in the body they sign. This works for both top-level
+transactions and sub-transactions. Changing the requirement invalidates the
+signature. A batch builder can include the signed sub-transaction without
+repeating `A` in the top-level body or adding a guard.
 
 ### Existing cost-model workaround
 
@@ -88,13 +92,16 @@ snapshot or retrieval of pre-activation enactments is required.
 An action proposed or ratified before activation is included if its enactment is
 processed under the new rules.
 
+Whether to seed the set with the current proposal root IDs at activation remains
+an [open question](#open-questions).
+
 ### Transaction-body field
 
 Insert `enactment_fields` into both the top-level `transaction_body` map and the
 `sub_transaction_body` map defined by [CIP-0118](../CIP-0118/README.md#cddl).
-Key `30` is a placeholder. The field uses the ledger's
-[nonempty ordered set][ordered-set-encoding] of `gov_action_id`, with the same
-tagged and untagged array forms as [required signers][required-signers].
+Key `30` is a placeholder. The field uses Dijkstra's
+[nonempty ordered set][ordered-set-encoding] of `gov_action_id`, encoded as a
+CBOR array with or without tag 258.
 See [enactment.cddl](./enactment.cddl).
 
 ```cddl
@@ -128,37 +135,40 @@ enacted set, report the missing IDs and reject the entire batch in phase 1,
 before any collateral is collected. The same rule applies to key-only bodies
 and bodies that run otherwise eligible older Plutus scripts.
 
+For example, suppose only a sub-transaction requires action `A` and the batch
+has `is_valid = false`. If `A` is missing, phase 1 rejects the whole batch
+before collateral collection. If `A` has enacted, the usual collateral rules apply.
+
 ### Plutus script context
 
-In the new Plutus ledger language version, each body's `TxInfo` carries its own
-declaration as a list.
+For scripts using the new Plutus ledger language, `txInfoRequiredEnactments`
+in `TxInfo` lists the governance action IDs declared in the body where the
+script executes.
 
 ```haskell
 txInfoRequiredEnactments :: [GovernanceActionId]
 ```
 
-For each compatible script, copy the IDs from the body in which it executes
-into the Plutus Data list in CBOR array order, using the existing
+Copy the IDs into the Plutus Data list in CBOR array order, using the existing
 `GovernanceActionId` encoding. Omission produces an empty list even if another
 body declares requirements.
 
-A compatible top-level guard sees the top-level body's list and one list per
-child, in sub-transaction order. A child that omits the field contributes an
-empty list. See [CIP-0118 for guard visibility](../CIP-0118/README.md#required-top-level-guards)
-and [CIP-0195 for the proposed context layout][v4-context].
+For a top-level guard, `txInfoRequiredEnactments` in the top-level `TxInfo`
+contains only the IDs declared by the top-level body. To read the children's
+declarations, the guard traverses `topTxInfoSubTransactions` in sub-transaction
+order and reads `txInfoRequiredEnactments` from each child's `TxInfo`. If a child
+omits `required_enactments`, its list is empty. This follows the
+[guard visibility rules in CIP-0118](../CIP-0118/README.md#required-top-level-guards)
+and the [V4 guard layout proposed in CIP-0195][v4-context].
 
 The ID list can activate independently of the [optional proposal map](#supplying-proposal-contents).
 
-### Repeated reads and availability
-
-Recorded IDs remain available after newer actions enact and can be required
-repeatedly. Contracts can enforce single use through their own state. A rollback
-removes enactments that are no longer part of the selected chain.
-
 ### Versioning and activation
 
-This ledger-script interface change requires a hard fork and a new Plutus ledger
-language version under [CIP-0035](../CIP-0035/README.md).
+This CIP targets a hard fork after Dijkstra. Adding a field to
+`TxInfo` changes the ledger-script interface, so exposing the field to scripts
+at that fork requires a new Plutus ledger language under
+[CIP-0035](../CIP-0035/README.md).
 
 After activation, changes to the specified encoding or validation rules require a
 new CIP that supersedes this one. The replacement CIP must define its protocol
@@ -239,9 +249,11 @@ it. Phase 1 enforces the declaration independently of whether any script reads i
 
 ### Open Questions
 
-- Assign the transaction-body key and activation protocol version.
-- Select the Plutus ledger language version and the position of
-  `txInfoRequiredEnactments` in `TxInfo`.
+- Should the ledger seed the enacted set with the IDs of its populated proposal
+  roots at activation? With the proposed [empty initialization](#initialization),
+  inherited root IDs are absent from the set. Each later enactment that installs
+  a root also inserts its ID into the set. Seeding would ensure that every
+  current root ID is in the enacted set from activation onward.
 - Would limiting `required_enactments` to top-level bodies materially simplify
   implementation or validation? If so, would that benefit justify giving up a
   sub-transaction signer’s ability to require enactment directly?
@@ -257,67 +269,22 @@ These choices, community review, and an implementation commitment are pending.
 - [ ] Implement the enacted set and its state codecs. Demonstrate body encoding,
       decoding, phase-1 checks, and context translation for both top-level and
       sub-transaction bodies.
-- [ ] Verify empty-set initialization at activation and accumulation of enactments
-      processed under the new rules.
+- [ ] Verify that the enacted set at activation contains exactly the IDs specified
+      by the [initialization rule](#initialization). Verify that each subsequent
+      epoch transition retains all existing IDs and adds exactly the IDs of
+      actions whose enactment takes effect at that boundary.
 - [ ] Update the `plutus` repository's interface specification and implementation.
 - [ ] Provide node queries for membership of supplied IDs and support in external
       transaction builders and script libraries.
-- [ ] Publish encoding vectors and pass ledger integration tests covering the
-      cases below.
+- [ ] Publish encoding vectors for both the tagged and untagged forms of
+      `required_enactments` and pass ledger integration tests for the specified rules.
 - [ ] Benchmark lookup, memory, snapshot size, and snapshot read/write costs at
       large history sizes and maximum transaction and block sizes. Include
       successful and unsuccessful lookups in transactions filled with IDs.
+      If the proposal map is adopted, benchmark context construction for large
+      proposals and compare off-chain budget estimates with ledger evaluation.
 - [ ] Implementation present within block producing nodes used by 80%+ of stake.
 - [ ] Activate the protocol change on Cardano mainnet.
-
-Required test cases:
-
-- At each level, test omission and both accepted set encodings. On both
-  validity branches, reject empty collections, `nil`, malformed IDs, and
-  duplicate IDs within a body.
-- Sign a sub-transaction that pays from a key-owned input and requires `A`.
-  Have an independent builder include it in a key-only batch whose top-level
-  body omits the field. The batch passes with `A` enacted and fails in phase 1
-  with `A` missing. Removing the declaration invalidates the child's signature.
-  Verify the same two membership outcomes for a key-only top-level payment.
-- With `A`, `B`, and `C` enacted, require `[B, A]` at the top level and
-  `[C, A]` in the first child. Omit the field in the second child. Compatible
-  scripts see their own body's list. The top-level guard sees `[B, A]` for
-  itself and `[C, A]` and `[]` for the children, in that order.
-- In an otherwise eligible mixed-version batch, declare IDs in both the
-  top-level body running an older script and a child running a compatible
-  script. Check that the older context omits the field and the child's context
-  contains its declared IDs. An unmet requirement in the older script's body
-  still fails phase 1.
-- For each value of `is_valid`, add a missing ID to otherwise satisfied
-  requirements, first in the top-level body and then only in a child. In all
-  four cases, phase 1 rejects the whole batch and reports the missing ID. With
-  all IDs enacted, an otherwise admissible phase-2-invalid batch follows the
-  usual collateral rule.
-- Require the same enacted IDs in two orders, `[A#1, B#0, A#0]` and
-  `[B#0, A#0, A#1]`, where `A` and `B` are distinct transaction hashes and the
-  number after `#` is the action index. With `is_valid = true`, test each order
-  with and without tag 258 at both body levels. In each case, the membership
-  check passes and `txInfoRequiredEnactments` lists the IDs in the supplied order.
-- Every enactable action type, including treasury withdrawals; repeated reads and
-  reads after subsequent enactments; all actions enacted at the same boundary
-  under the new rules remain available.
-- Merely proposed or ratified actions, expired actions, removed competitors,
-  information actions and unknown IDs fail membership checks; pending ratification
-  and pulser progress do not add IDs.
-- Empty-set initialization at activation; pre-activation enactments fail membership
-  checks; enactments processed under the new rules accumulate, including actions
-  proposed or ratified before activation.
-- Equivalent results after replay, snapshot restoration, restart, and rollback,
-  including removal of enactments from an abandoned branch.
-
-If the proposal map is adopted, verify that each value is the original proposal
-and that the encoded keys match the baseline list for both encodings and orders.
-Check that omission yields an empty map. Cover every enactable action type and
-repeat the replay, snapshot, restart, and rollback tests for retained proposal data.
-Test missing, mismatched, and forged data for enacted IDs on both validity
-branches. Measure context-construction costs for large proposals and compare
-off-chain budget estimates with ledger evaluation.
 
 ### Implementation Plan
 
@@ -344,8 +311,8 @@ off-chain budget estimates with ledger evaluation.
 [ledger-baseline]: https://github.com/IntersectMBO/cardano-ledger/tree/d2e02427567ae650677ebf2e9c17f2a5e69c0dd4
 [apply-enactment]: https://github.com/IntersectMBO/cardano-ledger/blob/d2e02427567ae650677ebf2e9c17f2a5e69c0dd4/eras/conway/impl/src/Cardano/Ledger/Conway/Governance/Proposals.hs#L492-L560
 [epoch-enactment]: https://github.com/IntersectMBO/cardano-ledger/blob/d2e02427567ae650677ebf2e9c17f2a5e69c0dd4/eras/conway/impl/src/Cardano/Ledger/Conway/Rules/Epoch.hs#L318-L329
-[required-signers]: https://github.com/IntersectMBO/cardano-ledger/blob/d2e02427567ae650677ebf2e9c17f2a5e69c0dd4/eras/conway/impl/cddl/data/conway.cddl#L621-L623
-[ordered-set-encoding]: https://github.com/IntersectMBO/cardano-ledger/blob/d2e02427567ae650677ebf2e9c17f2a5e69c0dd4/eras/conway/impl/cddl/data/conway.cddl#L429-L431
+[guards]: https://github.com/IntersectMBO/cardano-ledger/blob/d2e02427567ae650677ebf2e9c17f2a5e69c0dd4/eras/dijkstra/impl/cddl/data/dijkstra.cddl#L643
+[ordered-set-encoding]: https://github.com/IntersectMBO/cardano-ledger/blob/d2e02427567ae650677ebf2e9c17f2a5e69c0dd4/eras/dijkstra/impl/cddl/data/dijkstra.cddl#L455
 [treasury-check]: https://github.com/IntersectMBO/cardano-ledger/blob/d2e02427567ae650677ebf2e9c17f2a5e69c0dd4/eras/conway/impl/src/Cardano/Ledger/Conway/Rules/Ledger.hs#L375-L379
 [proposal-translation]: https://github.com/IntersectMBO/cardano-ledger/blob/d2e02427567ae650677ebf2e9c17f2a5e69c0dd4/eras/conway/impl/src/Cardano/Ledger/Conway/TxInfo.hs#L732-L742
 [set-complexity]: https://hackage-content.haskell.org/package/containers-0.8/docs/Data-Set.html
