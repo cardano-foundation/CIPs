@@ -11,7 +11,7 @@ Authors:
   - Erkan Tairi <erkan.tairi@berkeley.edu>
 Proposed Solutions: []
 Discussions:
-  - Original pull request: https://github.com/cardano-foundation/CIPs/pull/?
+  - Original pull request: https://github.com/cardano-foundation/CIPs/pull/1349
 Created: YYYY-MM-DD
 License: CC-BY-4.0
 ---
