@@ -10,7 +10,7 @@ Authors:
     - Adam Dean <adam@crypto2099.io>
 Implementors: []
 Discussions:
-    - Original PR: https://github.com/cardano-foundation/CIPs/pull/?
+    - Original PR: https://github.com/cardano-foundation/CIPs/pull/1348
 Created: 2026-12-06
 License: CC-BY-4.0
 ---
