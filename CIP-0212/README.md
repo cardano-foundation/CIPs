@@ -130,6 +130,10 @@ enacted set, report the missing IDs and reject the entire batch in phase 1,
 before any collateral is collected. The same rule applies to key-only bodies
 and bodies that run otherwise eligible older Plutus scripts.
 
+Checking `required_enactments` for both values of `is_valid` follows the
+[Dijkstra change](https://github.com/IntersectMBO/cardano-ledger/commit/a25d056f592b7f8ef16ea9f2536e36272fd48368)
+that moved [Conway’s `current_treasury_value` check][treasury-check] before the validity branch.
+
 ### Plutus script context
 
 In the new Plutus ledger language version, `TxInfo` carries the body's
@@ -390,6 +394,7 @@ If the enriched context is adopted, additional validation must cover:
 [epoch-enactment]: https://github.com/IntersectMBO/cardano-ledger/blob/d2e02427567ae650677ebf2e9c17f2a5e69c0dd4/eras/conway/impl/src/Cardano/Ledger/Conway/Rules/Epoch.hs#L318-L329
 [required-signers]: https://github.com/IntersectMBO/cardano-ledger/blob/d2e02427567ae650677ebf2e9c17f2a5e69c0dd4/eras/conway/impl/cddl/data/conway.cddl#L621-L623
 [ordered-set-encoding]: https://github.com/IntersectMBO/cardano-ledger/blob/d2e02427567ae650677ebf2e9c17f2a5e69c0dd4/eras/conway/impl/cddl/data/conway.cddl#L429-L431
+[treasury-check]: https://github.com/IntersectMBO/cardano-ledger/blob/d2e02427567ae650677ebf2e9c17f2a5e69c0dd4/eras/conway/impl/src/Cardano/Ledger/Conway/Rules/Ledger.hs#L375-L379
 [proposal-translation]: https://github.com/IntersectMBO/cardano-ledger/blob/d2e02427567ae650677ebf2e9c17f2a5e69c0dd4/eras/conway/impl/src/Cardano/Ledger/Conway/TxInfo.hs#L732-L742
 [set-complexity]: https://hackage-content.haskell.org/package/containers-0.8/docs/Data-Set.html
 [reward-funding]: https://docs.cardano.org/about-cardano/learn/pledging-rewards
