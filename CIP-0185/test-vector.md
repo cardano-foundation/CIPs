@@ -70,3 +70,5 @@ Each case changes one thing in the vector above.
 | `O` contains a second key that did not sign | Verified author update, not author-complete |
 | `@context` is `[cip-0185, cip-0100]` | CIP-0185 body fields are not covered by signatures: warn |
 | The same anchor is submitted again in a later transaction | One update, no sequence conflict |
+| The anchor's URI serves different bytes, and a later anchor with the same `dataHash` points to a copy of the file | Verified update; a hash failure is shown for the first URI only |
+| A later anchor with the same `dataHash` has a URI that does not resolve | The update stays verified; a fetch failure is shown for that URI only |
