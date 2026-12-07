@@ -10,7 +10,7 @@ Authors:
     - Adam Dean <adam@crypto2099.io>
 Implementors: []
 Discussions:
-    - Original PR: https://github.com/cardano-foundation/CIPs/pull/?
+    - Original PR: https://github.com/cardano-foundation/CIPs/pull/1346
 Solution To:
     - CPS-0027 | Approaches to post-quantum signatures: https://github.com/cardano-foundation/CIPs/tree/master/CPS-0027
 Created: 2026-12-03
