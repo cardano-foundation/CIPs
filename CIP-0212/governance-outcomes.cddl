@@ -1,16 +1,14 @@
 ; Insert this group into both the transaction_body and sub_transaction_body maps.
 ; Key 30 is a placeholder pending assignment.
-enactment_fields = (
-  ? 30 : required_enactments
+governance_outcome_fields = (
+  ? 30 : required_governance_outcomes
 )
 
-required_enactments = nonempty_oset<gov_action_id>
+; true = enacted, false = concluded without enactment.
+; Decoders must reject duplicate IDs within a body. Different bodies may share IDs.
+required_governance_outcomes = {+ gov_action_id => bool}
 
 ; Existing ledger types, repeated here to make the fragment self-contained.
-; Decoders must reject duplicate IDs within a body. Different bodies may share IDs.
-; Decoders must preserve the array order with or without tag 258.
-nonempty_oset<a0> = #6.258([+ a0]) / [+ a0]
-
 gov_action_id = [
   transaction_id : transaction_id,
   gov_action_index : uint .size 2
