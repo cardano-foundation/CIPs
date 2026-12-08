@@ -67,7 +67,9 @@ payload = {
 }
 script_bytes = [+ bytes .size (1..64)]  ; one CBOR-encoded native script, chunked
 hash28 = bytes .size 28
-tx_hash = bytes .size 32
+hash32 = bytes .size 32
+txtChunk = text .size (1..64)
+tx_hash = hash32
 event_ref = [tx_hash, event_index: uint] / [event_index: uint]  ; second form: same transaction
 credential = [0, hash28] / [1, hash28]  ; key hash or script hash, as in the ledger
 anchor = [url: [+ text .size (0..64)], data_hash: bytes .size 32]
