@@ -226,6 +226,10 @@ Boolean. The flag carries one bit of information. Its physical size and the
 per-entry overhead depend on the implementation. Full nodes retain every entry,
 increasing snapshot costs and, for an in-memory map, RAM use.
 
+The [ten-year node overhead estimate](./node-overhead.md) projects storage growth
+from mainnet governance history and measures in-memory lookup time for a 16 KiB
+transaction filled with outcome requirements.
+
 Every concluded non-information action grows the history. A proposal can receive
 zero votes, expire, leave a permanent entry, and have its deposit refunded.
 The existing transaction fee and deposit rules apply. Submitters lock the
