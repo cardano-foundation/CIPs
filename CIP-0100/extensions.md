@@ -104,9 +104,8 @@ and sets `@context` to its URL:
 - Authors are meant to be left empty,
   and tools need not warn that the document is unsigned.
   The context has no `authors` term, so authors are dropped if added.
-- `doNotList` is a boolean in the README
-  but the string `"true"`/`"false"` in the schema, so accept both.
-  It is advisory only.
+- `doNotList` is a boolean in the README but the string `"true"`/`"false"` in the schema, so accept both.
+  - It is advisory only.
 - These are dropped when canonicalized
   because the context does not define them:
   `doNotList`, `image.contentUrl`, `image.sha256`,
