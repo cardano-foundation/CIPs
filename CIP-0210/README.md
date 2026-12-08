@@ -72,7 +72,7 @@ txtChunk = text .size (1..64)
 tx_hash = hash32
 event_ref = [tx_hash, event_index: uint] / [event_index: uint]  ; second form: same transaction
 credential = [0, hash28] / [1, hash28]  ; key hash or script hash, as in the ledger
-anchor = [url: [+ text .size (0..64)], data_hash: bytes .size 32]
+anchor = [url: [+ txtChunk], data_hash: hash32]
 
 event =
     [0, 0, control: hash28, ? profile: anchor]           ; create, open group
