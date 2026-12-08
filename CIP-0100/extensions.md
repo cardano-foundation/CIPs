@@ -126,13 +126,11 @@ and sets `@context` to its URL:
 
 **CIP-0169**
 
-- Remove the self-referential `anchor`
-  from the encoded procedure or certificate.
-  Keep `Constitution.anchor`.
+- Remove the self-referential `anchor` from the encoded procedure or certificate.
+- Keep `Constitution.anchor`.
 - Fields inside `onChain` are snake_case, per CIP-0116.
 - Verify the signatures first, then compare `onChain` with the chain.
-  On unsigned CIP-0119 documents, `onChain` only catches verbatim copies,
-  because an attacker can rewrite it and re-hash.
+- On unsigned CIP-0119 documents, `onChain` only catches verbatim copies, because an attacker can rewrite it and re-hash.
 
 **CIP-0179**
 
