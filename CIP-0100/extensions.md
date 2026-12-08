@@ -72,10 +72,8 @@ and sets `@context` to its URL:
 **Across all extensions**
 
 - **The anchor hash and the signatures cover different things.**
-  The anchor hash is blake2b-256 of the raw bytes,
-  so reformatting the JSON breaks it.
-  The signatures cover the RDF-canonicalized `body`,
-  so a field without a context term is not signed.
+  - The anchor hash is blake2b-256 of the raw bytes of the entire JSON-LD document, so reformatting the JSON breaks it.
+  - The `author` signatures covers the RDF-canonicalized `body`, so a field without a context term is not signed.
 - **Context terms are missing in several places.**
   No context uses `@vocab` (except inside CIP-0169 `onChain`),
   so any undefined field is silently left unsigned.
