@@ -309,7 +309,7 @@ The transaction size limits policies as well, since every key new to a role sign
 
 ### Versioning
 
-The payload carries a version in key 0. This document defines version 1. A change to the event grammar or to the processing rules needs a new version. Indexers of version 1 ignore payloads of any other version. A later version MUST keep processing version 1 payloads by the rules of this document, so groups created under version 1 stay valid, and it defines how its own events interact with them. A later version is defined by its own CIP, which names the version number it uses. Profile fields can be added without a new version, since tools ignore fields they do not know.
+The payload carries a version in key 0. This document defines version 1. A change to the event grammar or to the processing rules MUST define a new version. Indexers of version 1 MUST ignore payloads of any other version. A later version MUST keep processing version 1 payloads by the rules of this document, so groups created under version 1 stay valid, and it defines how its own events interact with them. A later version is defined by its own CIP, which names the version number it uses. Profile fields MAY be added without a new version, since tools ignore fields they do not know.
 
 ### Test vectors
 
