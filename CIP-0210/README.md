@@ -292,7 +292,7 @@ This section is not normative. It addresses the concentration concern of CPS-003
 - Show where the stake of a group's payment address delegates its votes, especially when that is a member.
 - A group's payment address does not change the disclosure duty of Article II, Section 4.3 of the Constitution in force at the time of writing. A member DRep that receives funds through a group for its work as a DRep discloses them like any other compensation, and tools can say so next to a payment address.
 - Lists of groups may hide groups below a minimum number of active members or a minimum voting power of their active members. Above that floor, the default order should not rank groups by voting power, so the list does not steer delegators toward the largest groups. A random order or the founding date are alternatives. A group and a profile cost only a transaction fee, and a single DRep can join any number of its own groups. Distinct members and member voting power are the signals that are expensive to fake. A list can count each DRep toward one group only, for example its oldest active membership, so listed groups never outnumber distinct member DReps. Membership itself stays non-exclusive.
-- Payment addresses of groups without a verified website and without members besides the founders should not be promoted as donation targets.
+- Payment addresses of groups without a verified website and without members besides the founders SHOULD NOT be promoted as donation targets.
 
 ### Indexer limits
 
