@@ -192,7 +192,7 @@ Further rules:
 - `dissolve` does not change `seq`. A dissolved group is terminal, so its `seq` is never checked again.
 - `leave` needs nothing from the group. It stays valid after the group loses its keys, after any policy change, and while the instance is pending. Only dissolution or retirement can close the instance first.
 - `seq` makes control transactions stale once any other control event of the group is included. Admission events carry no `seq`, so concurrent approval batches do not conflict. Their staleness is bounded by the validity interval of the transaction.
-- A closed instance stays closed. Rejoining creates a new `join_id`, and in a permissioned group it needs a new approval.
+- A closed membership instance stays closed. Rejoining creates a new `join_id`, and in a permissioned group it needs a new approval.
 - A join that was signed before a retirement and included after a new registration is valid. The key holder consented, and the registration check uses the state at inclusion.
 - A transaction MAY carry several events, for example one admission round that approves many requests. Events are applied one after another in event order, each against the state left by the events before it, and an invalid event does not invalidate the others. So `[resign, dissolve]` by the only control key leaves a frozen group, while `[dissolve, resign]` dissolves it and the `resign` is invalid.
 - Open groups have no `remove`, and the mode cannot change. A group that wants to exclude members must be permissioned from its `create`.
