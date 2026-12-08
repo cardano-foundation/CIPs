@@ -65,7 +65,7 @@ payload = {
   1 : [1*64 event],         ; processed in order, at most 64 events
   ? 2 : [1*8 script_bytes]  ; native scripts, at most 8
 }
-script_bytes = [+ bytes .size (0..64)]  ; one CBOR-encoded native script, chunked
+script_bytes = [+ bytes .size (1..64)]  ; one CBOR-encoded native script, chunked
 hash28 = bytes .size 28
 tx_hash = bytes .size 32
 event_ref = [tx_hash, event_index: uint] / [event_index: uint]  ; second form: same transaction
