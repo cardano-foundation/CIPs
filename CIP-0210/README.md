@@ -15,7 +15,7 @@ License: CC-BY-4.0
 
 ## Abstract
 
-DReps already organize themselves into councils, parties and working groups, yet the chain has no record of who belongs to which group. Affiliations live in the databases of individual websites, or in one-sided statements that the DReps concerned never signed.
+DReps already organize themselves into councils, parties and working groups, yet there is no on-chain record of who belongs to which group. Affiliations live in the databases of individual websites, or in one-sided statements that the DReps concerned never signed.
 
 This CIP defines an on-chain register of DRep groups in transaction metadata under label 8416. A group is created by one metadata event and controlled by a native script, so a group can be run by several admins from the start. Groups are open (any registered DRep joins) or permissioned (an admission policy approves requests). Every DRep joins with its own signature and can always leave without anyone's consent. Every key a group lists as an admin has signed for its role, and can resign from it at any time.
 
