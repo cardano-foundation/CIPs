@@ -134,9 +134,8 @@ and sets `@context` to its URL:
 
 **CIP-0179**
 
-- `body.cip179` is valid only in CIP-0108 documents,
-  and its terms must be added to the context.
+- `body.cip179` is valid only in CIP-0108 documents, and its terms must be added to the context.
   Without them, the link is not signed.
 - The survey `end_epoch` must equal the action's expiry epoch.
-  A missing `surveyIndex` breaks the link, so never default it to `0`.
+- A missing `surveyIndex` breaks the link, so never default it to `0`.
 - Surveys themselves are CBOR under label `17`, not CIP-0100 documents.
