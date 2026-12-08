@@ -36,7 +36,7 @@ Today there is no standard for this:
 A shared register needs three properties that none of these offer:
 
 1. **Mutual consent.** A DRep is shown as a member of a group only when it signed its own join action and, in a permissioned group, only when the group's admission policy also approved it. A group is shown with an admin only when that admin signed.
-2. **Exit at any time.** A DRep can always leave with its own signature, whatever the group's policies are and even when the group has lost its keys. An admin can resign from the group's policies the same way.
+2. **Exit at any time.** A DRep can leave with its own signature at any time, whatever the group's policies are and even when the group has lost its keys. An admin can resign from the group's policies the same way.
 3. **Verifiable from the chain.** Membership follows from transactions alone. No website, database or cache decides a verdict, so every tool shows the same state.
 
 Stakeholders are DReps who want to make an affiliation public, delegators who want to see it, governance tools and explorers that display DReps, and researchers who study the concentration of voting power.
