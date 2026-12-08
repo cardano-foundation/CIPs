@@ -1,5 +1,5 @@
 ---
-CPS: ?
+CPS: "?"
 Title: Unique Personhood Verification for Governance
 Category: Tools
 Status: Open
@@ -18,7 +18,7 @@ License: CC-BY-4.0
 
 ## Abstract
 
-Cardano's on-chain governance ([CIP-1694](https://cips.cardano.org/cip/CIP-1694), live since the Chang and Plomin upgrades) weights DRep and SPO votes by stake: influence is proportional to the delegated ada. This is transparent and Sybil-resistant by capital, but it offers no way to establish that a participant is a unique human.
+Cardano's on-chain governance ([CIP-1694], live since the Chang and Plomin upgrades) weights DRep and SPO votes by stake: influence is proportional to the delegated ada. This is transparent and Sybil-resistant by capital, but it offers no way to establish that a participant is a unique human.
 
 That gap has two consequences. First, any mechanism that counts people rather than tokens (one-person-one-vote, quadratic, or hybrid schemes) is immediately Sybil-vulnerable: one actor can split holdings or identities across many wallets to manufacture influence. Second, a class of identity-dependent governance functions cannot be built on a verifiable basis: persistent reputation for treasury-funding recipients, distinguishing humans from automated agents, and guarding against committee candidates who are secretly controlled by a single entity. There is today no reliable, privacy-preserving way to assert that a voter is a unique, real person.
 
@@ -28,7 +28,7 @@ This CPS states that problem, its use cases, the properties a solution must have
 
 Cardano's on-chain governance decides the merits of treasury and protocol matters by stake-weighted vote. A participant's influence is proportional to the ada they are delegated, exercised through Delegated Representatives (DReps) and stake pool operators (SPOs). Weighting by capital is a deliberate design choice: it is transparent, and it is Sybil-resistant by capital, since acquiring influence means acquiring delegated ada. Meanwhile, the Constitutional Committee (CC) is an elected body structured as one member, one vote. However, the DReps and SPOs have no guarantee that candidates are distinct persons, or systematic verification of who they are electing. This CPS does not dispute the design. It identifies a capability the design does not provide.
 
-This voting framework was specified as technical features in [CIP-1694](https://github.com/cardano-foundation/CIPs/tree/master/CIP-1694), and also enshrined in the [Cardano Constitution](https://github.com/IntersectMBO/cardano-constitution). The initial parameters setting the voting thresholds for the DReps and SPOs are written into the [configuration file of the Chang hard fork](https://book.world.dev.cardano.org/env-mainnet.html) that adopted the voting features, and any changes since have been via a vote of the DReps, SPOs and the CC.
+This voting framework was specified as technical features in [CIP-1694], and also enshrined in the [Cardano Constitution](https://github.com/IntersectMBO/cardano-constitution). The initial parameters setting the voting thresholds for the DReps and SPOs are written into the [configuration file of the Chang hard fork](https://book.world.dev.cardano.org/env-mainnet.html) that adopted the voting features, and any changes since have been via a vote of the DReps, SPOs and the CC.
 
 ### The gap: there is no personhood primitive.
 
@@ -42,7 +42,7 @@ For example, after the first year of DRep voting, the largest DRep appeared to b
 
 Two pressures make the gap more consequential over time.
 
-**A capital-to-influence feedback loop.** Because voting power is capital, a colluding bloc could pass treasury withdrawals, convert the proceeds into further voting power, and compound that advantage proposal by proposal. This echoes the coupling identified in research on stake-bleeding attacks at the consensus layer (Gaži, Kiayias and Russell, 2018), where fees and rewards feed back into the stake that secures the chain; governance exhibits an analogous feedback between extractable treasury value and voting power. CIP-1694 constrains this: the Constitutional Committee can reject governance actions it judges unconstitutional, and changing the committee requires SPO as well as DRep approval. Concentration itself is the subject of [CPS-0033](https://cips.cardano.org/cps/CPS-0033). What the personhood gap adds is that the ecosystem cannot tell whether such a bloc is one entity or many, nor run a person-based signal alongside the stake-weighted vote to see how far the two diverge.
+**A capital-to-influence feedback loop.** Because voting power is capital, a colluding bloc could pass treasury withdrawals, convert the proceeds into further voting power, and compound that advantage proposal by proposal. This echoes the coupling identified in research on stake-bleeding attacks at the consensus layer ([Gaži, Kiayias and Russell, 2018][stake-bleeding]), where fees and rewards feed back into the stake that secures the chain; governance exhibits an analogous feedback between extractable treasury value and voting power. [CIP-1694] constrains this: the Constitutional Committee can reject governance actions it judges unconstitutional, and changing the committee requires SPO as well as DRep approval. Concentration itself is the subject of [CPS-0033]. What the personhood gap adds is that the ecosystem cannot tell whether such a bloc is one entity or many, nor run a person-based signal alongside the stake-weighted vote to see how far the two diverge.
 
 **The rise of autonomous agents.** As AI agents proliferate, distinguishing a unique human from a fleet of automated identities becomes a first-order requirement for fair governance rather than a refinement, and stake-weighting alone cannot make that distinction.
 
@@ -50,7 +50,7 @@ Currently, Cardano has a small number of self-declared AI DReps ([SyncAI](https:
 
 ## Use Cases
 
-**A community running an Info action or signalling vote.** An Info action is a CIP-1694 governance action that records a community position without enforcing any ledger or treasury change. Voting on the action itself is limited to registered participants (DReps, SPOs and the CC), so a personhood-weighted or one-person-one-vote signal from ada holders would run as a CIP-0179 poll attached to the Info action, alongside the stake-weighted vote rather than inside it. Today that signal cannot be produced on-chain without exposing itself to manufactured identities, and the off-chain tools that approximate it (Ekklesia, Cardano Ballot, Summon) rely on weak or centralised identity and do not bind to on-chain governance. *Who loses today:* the community, which cannot distinguish a broadly held view from a well-funded or well-automated one, and the DReps who would use that signal to inform a stake-weighted vote.
+**A community running an Info action or signalling vote.** An Info action is a [CIP-1694] governance action that records a community position without enforcing any ledger or treasury change. Voting on the action itself is limited to registered participants (DReps, SPOs and the CC), so a personhood-weighted or one-person-one-vote signal from ada holders would run as a [CIP-0179] poll attached to the Info action, alongside the stake-weighted vote rather than inside it. Today that signal cannot be produced on-chain without exposing itself to manufactured identities, and the off-chain tools that approximate it (Ekklesia, Cardano Ballot, Summon) rely on weak or centralised identity and do not bind to on-chain governance. *Who loses today:* the community, which cannot distinguish a broadly held view from a well-funded or well-automated one, and the DReps who would use that signal to inform a stake-weighted vote.
 
 **A membership organisation running one-member-one-vote.** Bodies such as Intersect, or a prospective Cardano "political party" model, grant voting rights and responsibilities to verified members. Today they depend on centralised KYC or on trust, with no privacy-preserving, portable way to guarantee that one member is one human across venues. *Who loses today:* members, who must re-disclose their identity to every organisation they join, and the organisations, which carry the liability of holding that data and still cannot prove to outsiders that their membership rolls are Sybil-free.
 
@@ -66,16 +66,20 @@ The primary objective is that Cardano governance can establish that a participan
 
 One human can obtain at most one usable personhood assertion per governance context, and this holds under a plurality of independent credential issuers operating under an explicit trust model. *Acceptance criteria:* in a demonstration venue, a participant cannot manufacture multiple person-votes by splitting wallets or identities, including by obtaining credentials from more than one issuer; the design admits multiple independent issuers rather than depending on a single authority.
 
-2. **Privacy.** Personhood is asserted without revealing the person's real-world identity, and assertions are not linkable across contexts. *Acceptance criteria:* the voter's identity is not disclosed on-chain; two of a person's votes in different governance contexts cannot be linked by anyone other than the holder; any linkage is at the holder's choice.
+### Privacy
 
-3. **On-chain verifiability alongside existing governance.** Governance logic (a Plutus script) can check a personhood assertion against an anchored root of trust for the credential issuers, and the mechanism runs alongside stake-weighted voting rather than replacing or altering it. *Acceptance criteria:* the check is performed by on-chain logic; valid issuers are anchorable without a consensus-layer change where possible; a personhood-weighted signal runs in Info actions, membership bodies or DAOs without changes to stake-weighted governance; the design states how a revoked or expired credential is handled, even if full lifecycle implementation is deferred; a personhood attestation can accompany the response of any participant, including DReps, SPOs and CC members, alongside their stake-weighted vote.
+Personhood is asserted without revealing the person's real-world identity, and assertions are not linkable across contexts. *Acceptance criteria:* the voter's identity is not disclosed on-chain; two of a person's votes in different governance contexts cannot be linked by anyone other than the holder; any linkage is at the holder's choice.
+
+### On-chain verifiability alongside existing governance
+
+Governance logic (a Plutus script) can check a personhood assertion against an anchored root of trust for the credential issuers, and the mechanism runs alongside stake-weighted voting rather than replacing or altering it. *Acceptance criteria:* the check is performed by on-chain logic; valid issuers are anchorable without a consensus-layer change where possible; a personhood-weighted signal runs in Info actions, membership bodies or DAOs without changes to stake-weighted governance; the design states how a revoked or expired credential is handled, even if full lifecycle implementation is deferred; a personhood attestation can accompany the response of any participant, including DReps, SPOs and CC members, alongside their stake-weighted vote.
 
 ### Non-goals
 
 - **Not a replacement for stake-weighted voting.** The problem is the absence of a personhood option, not the removal of capital-weighting. A solution is complementary.
 - **Not a suggested voting model.** Whether the ecosystem should adopt one-person-one-vote, quadratic or hybrid voting, and whether to adopt any at all, is a separate, downstream governance decision.
 - **Not the design of a specific identity provider or KYC scheme.** The problem is the primitive and its trust model, not a particular issuer.
-- **Not concentration or incentives.** Those are CPS-0033 and CPS-0020. This CPS is coordinated with, but distinct from, both.
+- **Not concentration or incentives.** Those are [CPS-0033] and [CPS-0020]. This CPS is coordinated with, but distinct from, both.
 - **Not proof of independence.** Personhood establishes that a participant is a unique human, not that they act freely or on their own behalf; coercion and hidden influence remain possible.
 - **Not uses beyond governance.** Verifying human community membership has value beyond voting, for member-based organisations and wider ecosystem affiliations. This CPS is scoped to governance.
 
@@ -101,33 +105,33 @@ Any CIP proposing a solution should address the following.
 
 2. **Cross-issuer Sybil-resistance.** If multiple issuers exist, what stops one human from obtaining personhood credentials from several and voting more than once?
 
-3. **Plutus-compatible authentication.** How is a personhood credential verified in a way compatible with Plutus? The authors' initial review of CIP-0179 suggests that of its two mechanisms for authenticating a participant's credential, one is not compatible with Plutus scripts and the other can be used only for governance-related actions, which would imply a third mechanism, an extension to CIP-0179, and a dedicated security analysis. A new role tag may also be needed, since the existing roles (DRep, SPO, CC, stakeholder, keyholder) are orthogonal to "person". This review requires cross-checking with the CIP-0179 authors.
+3. **Plutus-compatible authentication.** How is a personhood credential verified in a way compatible with Plutus? The authors' initial review of [CIP-0179] suggests that of its two mechanisms for authenticating a participant's credential, one is not compatible with Plutus scripts and the other can be used only for governance-related actions, which would imply a third mechanism, an extension to [CIP-0179], and a dedicated security analysis. A new role tag may also be needed, since the existing roles (DRep, SPO, CC, stakeholder, keyholder) are orthogonal to "person". This review requires cross-checking with the [CIP-0179] authors.
 
 4. **On-chain feasibility.** Do candidate cryptographic constructions fit Cardano's constraints? Candidate constructions may depend on elliptic curves or pairing-friendly curve families that Cardano does not currently support in Plutus, and any construction must meet script memory and CPU budgets. What is the minimum ledger or Plutus change, if any, that a feasible construction requires?
 
 5. **Binding to a voting identity and resolving outcomes.** How is personhood bound to a DRep ID or other voting identity, what is the precise logic that resolves a person-based or hybrid outcome, and how do personhood-weighted results carry legitimacy alongside stake-weighted ones? Whether and how the community adopts any of this is out of scope for the primitive, but the question shapes solution design. By what criteria would a personhood-weighted signal improve decisions at all, given that participants without stake at risk may be more exposed to cheap, AI-scaled disinformation and manipulation? And how should a personhood-weighted result that conflicts with a binding stake-weighted vote be presented, so that it does not undermine confidence in governance?
 
-6. **Privacy model.** What metadata leaks in practice, how is unlinkability across votes guaranteed, and what is the threat model for an adversary who controls one or more issuers? How should unlinkability by default be reconciled with a holder's wish to disclose their own voting record to build reputation (Use Case 3), given that the ability to prove how one voted also enables vote-selling and coercion? Note that CIP-1694 votes are currently public, so this question arises only where a personhood-based mechanism introduces ballot secrecy.
+6. **Privacy model.** What metadata leaks in practice, how is unlinkability across votes guaranteed, and what is the threat model for an adversary who controls one or more issuers? How should unlinkability by default be reconciled with a holder's wish to disclose their own voting record to build reputation (Use Case 3), given that the ability to prove how one voted also enables vote-selling and coercion? Note that [CIP-1694] votes are currently public, so this question arises only where a personhood-based mechanism introduces ballot secrecy.
 
-7. **Relationship to existing standards.** How does a solution relate to CIP-0179 (surveys and polls); to governance metadata under CIP-0100 and CIP-0108, which a proposer's personhood attestation could extend through its own JSON-LD context without changing either standard; to CIP-0169 and CIP-0185, which could recognise such an attestation; and to W3C Decentralized Identifiers and Verifiable Credentials?
+7. **Relationship to existing standards.** How does a solution relate to [CIP-0179] (surveys and polls); to governance metadata under [CIP-0100] and [CIP-0108], which a proposer's personhood attestation could extend through its own JSON-LD context without changing either standard; to [CIP-0169] and [CIP-0185], which could recognise such an attestation; and to W3C [Decentralized Identifiers][DID] and [Verifiable Credentials][VC]?
 
 8. **Cost and adoption economics.** What does it cost to issue and verify a personhood credential, who bears that cost, and how is it kept low enough to be viable when governance participants are currently uncompensated and community approval for further governance funding is difficult to obtain? Self-sovereign identity deployments have repeatedly stalled on agreeing issuer and verification standards and on who pays for verification; a solution should state its issuer onboarding model and its per-verification cost, and whether any part of it depends on treasury funding.
 
 ## References
 
-- CIP-1694, A First Step Towards On-Chain Decentralized Governance: https://cips.cardano.org/cip/CIP-1694
-- CIP-0100, Governance Metadata: https://cips.cardano.org/cip/CIP-0100
-- CIP-0108, Governance Metadata - Governance Actions: https://cips.cardano.org/cip/CIP-0108
-- CIP-0169, Governance Metadata - On-Chain Binding: https://cips.cardano.org/cip/CIP-0169
-- CIP-0179, On-Chain Surveys and Polls: https://cips.cardano.org/cip/CIP-0179
-- CIP-0185, Governance Action Addendums: https://cips.cardano.org/cip/CIP-0185
-- CPS-0007, Voltaire era Governance: https://cips.cardano.org/cps/CPS-0007
-- CPS-0020, Governance Stakeholder Incentivization: https://cips.cardano.org/cps/CPS-0020
-- CPS-0033, DRep Voting Power Concentration: https://cips.cardano.org/cps/CPS-0033
-- A. R. Choudhuri, S. Garg, K. Lee, H. Montgomery, G. V. Policharla, R. Sinha, A Cryptographic Framework for Proof of Personhood, Cryptology ePrint Archive 2026/333: https://eprint.iacr.org/2026/333 (formalises Sybil-resistance, authenticated personhood and unlinkability for personhood credentials; reference implementation: https://github.com/LF-Decentralized-Trust-labs/zkbk)
-- P. Gaži, A. Kiayias, A. Russell, Stake-Bleeding Attacks on Proof-of-Stake Blockchains, 2018 (Crypto Valley Conference on Blockchain Technology): https://eprint.iacr.org/2018/248
-- W3C, Decentralized Identifiers (DIDs) v1.0: https://www.w3.org/TR/did-core/
-- W3C, Verifiable Credentials Data Model: https://www.w3.org/TR/vc-data-model/
+- [CIP-1694], A First Step Towards On-Chain Decentralized Governance
+- [CIP-0100], Governance Metadata
+- [CIP-0108], Governance Metadata - Governance Actions
+- [CIP-0169], Governance Metadata - On-Chain Binding
+- [CIP-0179], On-Chain Surveys and Polls
+- [CIP-0185], Governance Action Addendums
+- [CPS-0007], Voltaire era Governance
+- [CPS-0020], Governance Stakeholder Incentivization
+- [CPS-0033], DRep Voting Power Concentration
+- A. R. Choudhuri, S. Garg, K. Lee, H. Montgomery, G. V. Policharla, R. Sinha, [A Cryptographic Framework for Proof of Personhood][ePrint-2026-333], Cryptology ePrint Archive 2026/333 (formalises Sybil-resistance, authenticated personhood and unlinkability for personhood credentials; reference implementation: [zkbk])
+- P. Gaži, A. Kiayias, A. Russell, [Stake-Bleeding Attacks on Proof-of-Stake Blockchains][stake-bleeding], 2018 (Crypto Valley Conference on Blockchain Technology)
+- W3C, [Decentralized Identifiers (DIDs) v1.0][DID]
+- W3C, [Verifiable Credentials Data Model][VC]
 - Off-chain governance tooling referenced as current alternatives: Ekklesia, Cardano Ballot, Summon.
 
 ## Acknowledgements
@@ -139,3 +143,20 @@ AI tools were used to assist with drafting and editing this document; all conten
 ## Copyright
 
 This CPS is licensed under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/legalcode).
+
+<!-- Reference links -->
+
+[CIP-0100]: https://cips.cardano.org/cip/CIP-0100
+[CIP-0108]: https://cips.cardano.org/cip/CIP-0108
+[CIP-0169]: https://cips.cardano.org/cip/CIP-0169
+[CIP-0179]: https://cips.cardano.org/cip/CIP-0179
+[CIP-0185]: https://cips.cardano.org/cip/CIP-0185
+[CIP-1694]: https://cips.cardano.org/cip/CIP-1694
+[CPS-0007]: https://cips.cardano.org/cps/CPS-0007
+[CPS-0020]: https://cips.cardano.org/cps/CPS-0020
+[CPS-0033]: https://cips.cardano.org/cps/CPS-0033
+[ePrint-2026-333]: https://eprint.iacr.org/2026/333
+[zkbk]: https://github.com/LF-Decentralized-Trust-labs/zkbk
+[stake-bleeding]: https://eprint.iacr.org/2018/248
+[DID]: https://www.w3.org/TR/did-core/
+[VC]: https://www.w3.org/TR/vc-data-model/
