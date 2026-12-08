@@ -21,7 +21,7 @@ This CIP defines an on-chain register of DRep groups in transaction metadata und
 
 There are no tokens, no deposits and no Plutus scripts. The ledger only checks signatures and fees, and indexers apply the rules in this document. Any two indexers that follow it compute the same groups and memberships from the chain alone. A group's profile is a CIP-100 document referenced by hash.
 
-The protocol records affiliation only. A group holds no voting power, casts no votes on chain and never changes a delegation. Many groups will agree to vote together, as a party or council would. That agreement is social, and each member still casts its own vote with its own DRep.
+The protocol records affiliation only. A group holds no voting power, casts no votes on chain and never changes a delegation. Many groups will agree to vote together, as a party or council would. That agreement is social, and each member still casts its own vote with its own DRep credentials.
 
 ## Motivation: Why is this CIP necessary?
 
@@ -49,13 +49,13 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, RECOMMENDED and MAY are to be 
 
 - **Group**: created by one `create` event, identified by its `group_id`.
 - **Control policy**: native script that MAY change the group's policies and profile, or dissolve the group.
-- **Admission policy**: native script that may approve or remove members. Required for permissioned groups, absent for open groups.
+- **Admission policy**: native script whose approval a permissioned group needs for every member, and that MAY remove members. Required for permissioned groups, absent for open groups.
 - **Membership instance**: created by one `join` event, identified by its `join_id`. It moves through the states defined under [Derived state](#derived-state) and never reopens once closed.
 - **Event ref**: `[tx_hash, event_index]`, the hash of a transaction and the zero-based position of an event in that transaction's event list. `group_id` and `join_id` are event refs. A transaction cannot contain its own hash, because the body commits to the metadata hash. An event therefore refers to an earlier event of the same transaction with the local form `[event_index]`, for example a `join` at index 1 that references the `create` at index 0 as `[0]`. Indexers expand a local ref to `[own tx_hash, event_index]`, so identities always have the full form. A local ref to the same or a later index is invalid.
 
 ### Metadata envelope
 
-Events are carried under transaction metadata label **8416**. A transaction carries at most one label 8416 payload.
+Events are carried under transaction metadata label **8416**. A transaction carries at most one label 8416 payload. If its metadata map holds label 8416 more than once, indexers ignore all of them.
 
 The CDDL below is the format that tools produce. Indexers accept a wider set of bytes, defined by the [decoding layers](#decoding-layers) that follow it, and a mismatch with the CDDL alone MUST NOT make an indexer ignore a payload or an event. In particular the payload map is open to unknown keys, the pairing of `mode` and `admission` is fixed, and `update_map` is closed.
 
@@ -91,7 +91,8 @@ update_map = {
   ? 2 : anchor    ; new profile
 }
 
-; Conway ledger native script, as used for policies and script DReps
+; Conway ledger native script, as used for policies and script DReps,
+; copied from the Conway ledger CDDL
 native_script =
     [0, hash28]                       ; sig
   / [1, [* native_script]]            ; all
@@ -110,13 +111,13 @@ native_script =
 
 Two indexers MUST reach the same verdict on any bytes, so decoding is defined in three layers, each with a fixed failure effect.
 
-General rules for all layers: arrays and maps MAY be definite or indefinite length. Two map keys are equal when both are unsigned integers with the same value, whatever their encoding length, and any other two keys are equal when their encoded bytes are equal. The payload as a whole MUST be well-formed CBOR that uses all bytes of the label 8416 value. Indexers decode the raw CBOR bytes of that value. A JSON view of the metadata, such as the one db-sync stores next to the raw bytes, MUST NOT be used, since it turns byte strings into text and loses the difference between the two.
+General rules for all layers: arrays and maps MAY be definite or indefinite length. Byte and text strings at interpreted positions MUST be definite-length, and text MUST be valid UTF-8. Two map keys are equal when both are unsigned integers with the same value, whatever their encoding length, and any other two keys are equal when their encoded bytes are equal. The payload as a whole MUST be well-formed CBOR that uses all bytes of the label 8416 value. Indexers decode the raw CBOR bytes of that value. A JSON view of the metadata, such as the one db-sync stores next to the raw bytes, MUST NOT be used, since it turns byte strings into text and loses the difference between the two.
 
-1. **Payload.** The label 8416 value is decoded from its own bytes. It MUST be a map without duplicate keys, with key 0 equal to 1 and key 1 an array of 1 to 64 entries. Otherwise the whole payload is ignored, including its scripts. A payload with another version is ignored by indexers of this version. Unknown keys of the payload map are ignored, and their values are skipped without being inspected, however deeply they nest. Transaction metadata cannot carry CBOR tags or floats, so they need no rule.
-2. **Script list.** If key 2 is present, it MUST be an array of at most 8 entries. Otherwise only key 2 is ignored. Each entry is judged on its own. An entry MUST be a non-empty array of definite-length byte strings of at most 64 bytes each, its concatenated bytes MUST parse as a native script, and that script MUST have at most 64 nodes and a nesting depth of at most 8. An entry that breaks one of these rules is skipped: it resolves no script, and the other entries stay usable. Every `sig`, `all`, `any`, `n_of_k`, `after` and `before` counts as a node, and the outermost script has depth 1.
-3. **Event.** Each entry of key 1 MUST be an array that starts with a known uint tag and matches that tag's shape exactly: arity, types, byte lengths, and the pairing of mode and admission in `create`. An `update_map` with an unknown or duplicate key makes the event invalid, since a change of authority must not be half understood. Byte and text strings at interpreted positions MUST be definite-length, and text MUST be valid UTF-8. Otherwise that event is invalid. Invalid events keep their index, so refs to later events stay stable.
+1. **Payload.** The label 8416 value is decoded from its own bytes. It MUST be a map without duplicate keys, with key 0 equal to 1 and key 1 an array of 1 to 64 entries. Otherwise the whole payload is ignored, including its scripts, and this includes a payload without key 0. A payload with another version is ignored by indexers of this version. Unknown keys of the payload map MUST be ignored, and their values are skipped without being inspected, however deeply they nest. Transaction metadata cannot carry CBOR tags or floats, so they need no rule.
+2. **Script list.** If key 2 is present, it MUST be a non-empty array of at most 8 entries. Otherwise only key 2 is ignored. Each entry is judged on its own. An entry MUST be a non-empty array of definite-length byte strings of at most 64 bytes each, its concatenated bytes MUST parse as a native script, and that script MUST have at most 64 nodes and a nesting depth of at most 8. An entry that breaks one of these rules is skipped: it resolves no script, and the other entries stay usable. Every `sig`, `all`, `any`, `n_of_k`, `after` and `before` counts as a node, and the outermost script has depth 1.
+3. **Event.** Each entry of key 1 MUST be an array that starts with a known uint tag and matches that tag's shape exactly: arity, types, byte lengths, and the pairing of mode and admission in `create`. An `update_map` with an unknown or duplicate key makes the event invalid, since a change of authority must not be half understood. A value of another CBOR major type than the grammar names, such as a number given as text, does not match. Otherwise that event is invalid. Invalid events keep their index, so refs to later events stay stable.
 
-**Native script parsing** follows the `native_script` rule above, which is the one of the Conway ledger, with exact CBOR major types: tags and integers are CBOR integers, a key hash is a definite-length byte string of 28 bytes, arrays may be definite or indefinite, `n_of_k` takes an int64 threshold, time lock slots are uint64, and the script MUST use all bytes of its entry. The complexity limit of layer 2 applies to scripts published in key 2 only. A script DRep's own script comes from its registration and follows the ledger's rules. These rules match a strict decoder of the Conway ledger CDDL, so a tool can decode with such a decoder and then check the node and depth limit for scripts from key 2.
+**Native script parsing** follows the `native_script` rule above, which is copied from the [Conway ledger CDDL](https://github.com/IntersectMBO/cardano-ledger/blob/master/eras/conway/impl/cddl/data/conway.cddl). If the two ever differ, the ledger's rule applies, and this CIP only adds the node and depth limits. Parsing uses exact CBOR major types: tags and integers are CBOR integers, a key hash is a definite-length byte string of 28 bytes, arrays MAY be definite or indefinite, `n_of_k` takes an int64 threshold, time lock slots are uint64, and the script MUST use all bytes of its entry. The complexity limit of layer 2 applies to scripts published in key 2 only. A script DRep's own script comes from its registration and follows the ledger's rules. These rules match a strict decoder of the Conway ledger CDDL, so a tool can decode with such a decoder and then check the node and depth limit for scripts from key 2.
 
 #### Scripts
 
@@ -129,7 +130,7 @@ External stores and caches MAY speed up lookups but MUST NOT decide a verdict. A
 
 ### Authorization
 
-Only transactions with `is_valid = true` are considered. A transaction that failed phase 2 validation contributes no events.
+Only transactions that passed phase 2 validation are considered, in eras with an `is_valid` flag those with `is_valid = true`. A transaction that failed phase 2 validation contributes no events.
 
 The **signer set** of a transaction is the union of the key hashes in `required_signers` (body field 14) and the key hashes of all vkey witnesses in the witness set. The ledger verifies every vkey witness against the body hash, whatever role the key plays in the transaction. Listing a key in `required_signers` additionally makes the ledger demand its witness.
 
@@ -144,7 +145,7 @@ The **signer set** of a transaction is the union of the key hashes in `required_
 
 The ledger does not evaluate these scripts for a transaction that only carries metadata, so indexers apply these rules themselves.
 
-**Explicit signature**: a key hash is in `required_signers`. A key that gives consent must be listed explicitly, so its wallet signed knowingly. A vkey witness alone does not count as consent, since a wallet may sign a transaction built by someone else that carries a payload it does not show.
+**Explicit signature**: a key hash is in `required_signers`. A key that gives consent MUST be listed there. A vkey witness alone does not count as consent: a key that also controls funds witnesses every transaction that spends them, including one built by someone else that adds a label 8416 payload. Listing the key puts the request into the body, where wallets that implement CIP-0095 or show required signers present it to the user. It cannot ensure that a wallet shows the payload itself.
 
 **Member authorization** for credential `[0, h]`: `h` signed explicitly. For credential `[1, s]`: the native script `s` is resolved at the event's position and satisfied by the signer set. Plutus script credentials are not supported in this version, and events that need their authorization are invalid.
 
@@ -187,20 +188,52 @@ DRep inactivity, the expiry after `drep_activity` epochs without a vote, is ledg
 
 Further rules:
 
-- **Consent of listed keys.** Consent is given per role and always by explicit signature. A `create` MUST satisfy the control policy it names, and every key listed in its control and admission policies MUST sign explicitly. An `update` that sets a new control policy MUST, in addition to the current control policy, carry the explicit signature of every key in the new control policy that is not listed in the current control policy, and the same holds for a new admission policy against the current admission policy. A key that agreed to the admission role therefore signs again before it gains control. A key that resigned from a role counts as not listed in that role. Removing a key needs no consent from that key.
-- **Resignation.** `resign` needs only the explicit signature of the key, like `leave`, and checks no `seq`, so no pending transaction can make it stale. Resignation is recorded per role: the key resigns from control if the current control policy lists it, and from admission if the current admission policy lists it. From then on its `sig` is false whenever that role's policy is evaluated, and tools show it as resigned from that role. The key stays inside the script bytes until that role's policy is replaced. `resign` increments `seq`, so a control transaction signed before the resignation, including one that would list the key again, becomes stale. A later `update` that sets a new policy for a role and lists the key in it needs the key's explicit signature, which ends the resignation for that role only. A resignation can leave a policy that no remaining key can satisfy, for example a 1 of 1 control policy. A group whose control policy can no longer be satisfied is frozen: nobody can change or dissolve it, and the resigned key cannot revive it, since its signature no longer counts. Members can still leave, and joins and admissions follow their own rows of the table above.
+- **Consent of listed keys.** Consent is given per role and always by explicit signature. A `create` MUST satisfy the control policy it names, and every key listed in its control and admission policies MUST sign explicitly. An `update` is always authorized by the current control policy, whatever it changes. If it sets a new control policy, every key of the new control policy that the current control policy does not list MUST also sign explicitly. If it sets a new admission policy, every key of the new admission policy that the current admission policy does not list MUST sign explicitly. A key that agreed to the admission role therefore signs again before it gains control. A key that resigned from a role counts as not listed in that role. Removing a key needs no consent from that key.
+- **Resignation** follows the rules under [Resignation and frozen groups](#resignation-and-frozen-groups).
 - `dissolve` does not change `seq`. A dissolved group is terminal, so its `seq` is never checked again.
 - `leave` needs nothing from the group. It stays valid after the group loses its keys, after any policy change, and while the instance is pending. Only dissolution or retirement can close the instance first.
 - `seq` makes control transactions stale once any other control event of the group is included. Admission events carry no `seq`, so concurrent approval batches do not conflict. Their staleness is bounded by the validity interval of the transaction.
 - A closed membership instance stays closed. Rejoining creates a new `join_id`, and in a permissioned group it needs a new approval.
-- A join that was signed before a retirement and included after a new registration is valid. The key holder consented, and the registration check uses the state at inclusion.
+- A join signed while the DRep was registered, held back while it retired and registered again, and included after the new registration is valid. The key holder consented, and the registration check uses the state at inclusion.
 - A transaction MAY carry several events, for example one admission round that approves many requests. Events are applied one after another in event order, each against the state left by the events before it, and an invalid event does not invalidate the others. So `[resign, dissolve]` by the only control key leaves a frozen group, while `[dissolve, resign]` dissolves it and the `resign` is invalid.
-- Open groups have no `remove`, and the mode cannot change. A group that wants to exclude members must be permissioned from its `create`.
+- Open groups have no `remove`, and the mode cannot change. A group that wants to exclude members has to be permissioned from its `create`.
 - A DRep MAY be a member of any number of groups.
+
+#### Resignation and frozen groups
+
+`resign` needs only the explicit signature of the key, like `leave`, and checks no `seq`, so no pending transaction can make it stale. A key resigns from a role once, until an `update` that it signs lists it in that role again.
+
+Resignation is recorded per role: the key resigns from control if the current control policy lists it, and from admission if the current admission policy lists it. From then on its `sig` is false whenever that role's policy is evaluated, and tools show it as resigned from that role. The key stays inside the script bytes until that role's policy is replaced.
+
+`resign` increments `seq`, so a control transaction signed before the resignation, including one that would list the key again, becomes stale. A later `update` that sets a new policy for a role and lists the key in it needs the key's explicit signature, which ends the resignation for that role only.
+
+A resignation can leave a policy that no remaining key can satisfy. A group whose control policy can no longer be satisfied is **frozen**: nobody can change or dissolve it, and the resigned key cannot revive it, since its signature no longer counts. Members can still leave, and joins and admissions follow their own rows of the table above. For example, with a 2 of 3 control policy, one resignation leaves two keys that still meet the threshold. A second resignation freezes the group.
+
+A frozen policy and a signature-free policy fail in opposite directions. A signature-free policy lets anyone change or dissolve the group, so `create` and `update` reject it. A frozen policy lets nobody change the group. This CIP allows it, so that no admin is kept in a role against its will.
+
+Resigning does not let an admin block its own replacement. If the remaining keys meet the threshold, they sign the replacement again with the new `seq`. If they do not, the replacement needed the admin's signature anyway.
 
 ### Derived state
 
-Instance states are `pending`, `active` and `closed`, with the close reasons `left`, `removed`, `retired` and `dissolved`. A DRep is a **member** of a group when it has an `active` instance and the group is not dissolved. Indexers SHOULD expose per instance: `join_id`, credential, state, close reason, and the chain positions of the join, the approval and the close. The approval position is absent in open groups and for instances that were never approved. An instance closed with reason `removed` that has no approval position is a rejected request, and tools SHOULD show it as rejected. Indexers SHOULD also expose per group the chain positions of its last profile change and its last policy change. The profile changes with the `create` and with every valid `update` that carries key 2. A policy changes with the `create`, with every valid `update` that carries key 0 or 1, and with every valid `resign`. Tools compare these positions with the join position of an instance.
+Instance states are `pending`, `active` and `closed`.
+
+```mermaid
+stateDiagram-v2
+    [*] --> active: join (open group)
+    [*] --> pending: join (permissioned group)
+    pending --> active: approve
+    pending --> closed: leave, remove, retirement, dissolve
+    active --> closed: leave, remove, retirement, dissolve
+    closed --> [*]
+```
+
+A closed instance has one close reason: `left`, `removed`, `retired` or `dissolved`. A `leave` closes a pending or active instance with `left`, so a DRep can withdraw a request before it is decided. An `unreg_drep` closes it with `retired` (see the ledger inputs above).
+
+A DRep is a **member** of a group when it has an `active` instance and the group is not dissolved.
+
+Indexers SHOULD expose per instance: `join_id`, credential, state, close reason, and the chain positions of the join, the approval and the close. Open groups have no `approve` event, so their instances have no approval position. An instance closed with reason `removed` that has no approval position is a rejected request, and tools SHOULD show it as rejected.
+
+Indexers SHOULD also expose per group the chain positions of its last profile change and its last policy change. The profile changes with the `create` and with every valid `update` that carries key 2. A policy changes with the `create`, with every valid `update` that carries key 0 or 1, and with every valid `resign`. Tools compare these positions with the join position of an instance.
 
 The register shows only the affiliations that DReps declared. Tools MUST NOT present the absence of a membership as evidence that DReps are independent of each other. A label such as "independent" for a DRep without a membership is such a presentation.
 
@@ -223,17 +256,24 @@ The `profile` anchor points to a [CIP-0100](../CIP-0100/README.md) document with
 | `charter` | URL | optional, the group's rules |
 | `paymentAddresses` | list of `{ address, purpose?, paymentScript? }` | optional |
 
-The CIP-0100 schema lists `authors` as required. Like CIP-0119 DRep metadata, a group profile leaves `authors` out, and tools ignore it if present. The profile's authority comes from the control policy that signed the `create` or `update` that anchors it, not from witnesses inside the document. The JSON-LD context is [`cip-0210.jsonld`](./cip-0210.jsonld).
+The CIP-0100 schema lists `authors` as required. A group profile MAY leave `authors` out, as CIP-0119 DRep metadata does. If it is present, tools MAY verify its witnesses and show them as additional provenance. They never decide which profile is the group's. The profile's authority comes from the control policy that signed the `create` or `update` that anchors it, not from witnesses inside the document. The JSON-LD context is [`cip-0210.jsonld`](./cip-0210.jsonld).
 
 A document that cannot be fetched or does not match its hash MUST be marked as such, and its fields MUST NOT be shown as the group's profile.
 
-**Payment addresses.** A listed address is authenticated by the group's control policy, since only that policy can set the profile. Tools MUST accept only bech32 Shelley payment addresses: base addresses (types 0 to 3, 57 bytes) and enterprise addresses (types 6 and 7, 29 bytes), with prefix `addr` and network id 1 on mainnet, and prefix `addr_test` and network id 0 on preprod and preview, which share these values. Tools MUST reject pointer addresses (types 4 and 5), reward addresses, Byron addresses and addresses of another network. `purpose` is free text such as `donations` or `operations`. `paymentScript` is the hex hash of the native script behind the address's payment credential, compared case-insensitively. The name refers to the address only and has no relation to the Cardano treasury. When it is given and resolved, and the address's payment credential is a script credential equal to that hash, tools SHOULD show the address as script-controlled together with the script in readable form ("3 of 5: Alice, Bob, ..."). This proves who can spend from the address. It does not prove that these keys belong to the group's admins, so tools mark which of its keys are also admins and show the others as listed only. Tools that set a `paymentScript` SHOULD put its bytes into key 2 of the same payload. Otherwise tools show the address as declared. A declared address keeps its own spending rules: changing the group's policies or dissolving the group moves no funds. An enterprise address has no stake part, so tools show no vote delegation for it.
+**Payment addresses.** A listed address is authenticated by the group's control policy, since only that policy can set the profile. Tools MUST accept only bech32 Shelley payment addresses: base addresses (types 0 to 3, 57 bytes) and enterprise addresses (types 6 and 7, 29 bytes), with prefix `addr` and network id 1 on mainnet, and prefix `addr_test` and network id 0 on preprod and preview, which share these values. Tools MUST reject pointer addresses (types 4 and 5), reward addresses, Byron addresses and addresses of another network. `purpose` is free text of at most 64 characters, such as `donations` or `operations`. `paymentScript` is the hex hash of the native script behind the address's payment credential, compared case-insensitively. The name refers to the address only and has no relation to the Cardano treasury. When it is given and resolved, and the address's payment credential is a script credential equal to that hash, tools SHOULD show the address as script-controlled together with the script in readable form ("3 of 5: Alice, Bob, ..."). This proves who can spend from the address. It does not prove that these keys belong to the group's admins, so tools mark which of its keys are also admins and show the others as listed only. Tools that set a `paymentScript` SHOULD put its bytes into key 2 of the same payload. Otherwise tools show the address as declared. A declared address keeps its own spending rules: changing the group's policies or dissolving the group moves no funds. An enterprise address has no stake part, so tools show no vote delegation for it.
 
 #### Website proof
 
 Names confer nothing. Tools MUST show the `group_id` next to the name wherever two groups could be confused.
 
-A group MAY prove a website whose URL uses the `https` scheme. The proof is the JSON file at `<origin>/.well-known/cardano-drep-groups.json`, where `<origin>` is the origin of the profile's `website` in the sense of RFC 6454 (scheme, host and port, without path or query), for example `https://example.org/.well-known/cardano-drep-groups.json`. Its content is an object `{ "<network>": ["<group_id>", ...] }` with the network names `mainnet`, `preprod` and `preview` and group ids in the bech32 form. Other members of the object are ignored. A proof holds when the response status is 200 and the array of the tool's network contains the `group_id` exactly. Redirects are not followed. Tools MAY show such a group as "website verified" and SHOULD check again at least daily.
+A group MAY prove a website whose URL uses the `https` scheme. The proof is the JSON file at `<origin>/.well-known/cardano-drep-groups.json`, where `<origin>` is the origin of the profile's `website` in the sense of RFC 6454 (scheme, host and port, without path or query), for example `https://example.org/.well-known/cardano-drep-groups.json`. Its content is an object `{ "<network>": ["<group_id>", ...] }` with the network names `mainnet`, `preprod` and `preview` and group ids in the bech32 form. Other members of the object are ignored. Example:
+
+```json
+{
+  "preprod": ["drep_group1flr79cw0kdq0unq2h9znx8qqqq77ufdzhtn0s4x3ajppxnheqamsqcf6dd5"]
+}
+```
+ A proof holds when the response status is 200 and the array of the tool's network contains the `group_id` exactly. Redirects are not followed. Tools MAY show such a group as "website verified" and SHOULD check again at least daily.
 
 ### Presentation guidance
 
@@ -247,11 +287,12 @@ This section is not normative. It addresses the concentration concern of CPS-003
 - Show an admin key as the DRep whose key credential has the same hash, when there is one, and otherwise as the key hash. Show resigned admin keys as resigned.
 - Membership changes never change delegations.
 - Tools that build admissions should offer to update the control policy to the current member set, since an unchanged policy leaves control with the founders. This works up to 63 keys, the most a flat policy can list within the node limit. A larger group can let its members elect a smaller council and use that council as its policy.
-- Show when the profile or a policy last changed, since a captured control policy could change any of them. Show at a membership when the profile or a policy changed after the member's join. Highlight a changed payment address on its own, since funds follow it.
+- Show when the profile or a policy last changed, since a captured control policy could change any of them.
+- On each membership, show whether the profile or a policy changed after the member joined. Highlight a changed payment address on its own, since funds follow it.
 - Show where the stake of a group's payment address delegates its votes, especially when that is a member.
 - A group's payment address does not change the disclosure duty of Article II, Section 4.3 of the Constitution in force at the time of writing. A member DRep that receives funds through a group for its work as a DRep discloses them like any other compensation, and tools can say so next to a payment address.
 - Lists of groups may hide groups below a minimum number of active members or a minimum voting power of their active members. Above that floor, the default order should not rank groups by voting power, so the list does not steer delegators toward the largest groups. A random order or the founding date are alternatives. A group and a profile cost only a transaction fee, and a single DRep can join any number of its own groups. Distinct members and member voting power are the signals that are expensive to fake. A list can count each DRep toward one group only, for example its oldest active membership, so listed groups never outnumber distinct member DReps. Membership itself stays non-exclusive.
-- Payment addresses of groups without a verified website and without members besides the founders are best not promoted as donation targets.
+- Payment addresses of groups without a verified website and without members besides the founders should not be promoted as donation targets.
 
 ### Indexer limits
 
@@ -268,7 +309,7 @@ The transaction size limits policies as well, since every key new to a role sign
 
 ### Versioning
 
-The payload carries a version in key 0. This document defines version 1. A change to the event grammar or to the processing rules needs a new version. Indexers of version 1 ignore payloads of any other version. A later version MUST keep processing version 1 payloads by the rules of this document, so groups created under version 1 stay valid, and it defines how its own events interact with them. Profile fields can be added without a new version, since tools ignore fields they do not know.
+The payload carries a version in key 0. This document defines version 1. A change to the event grammar or to the processing rules needs a new version. Indexers of version 1 ignore payloads of any other version. A later version MUST keep processing version 1 payloads by the rules of this document, so groups created under version 1 stay valid, and it defines how its own events interact with them. A later version is defined by its own CIP, which names the version number it uses. Profile fields can be added without a new version, since tools ignore fields they do not know.
 
 ### Test vectors
 

@@ -5,20 +5,20 @@
     "CIP210": "https://github.com/cardano-foundation/CIPs/blob/master/CIP-0210/cip-0210.jsonld#",
     "hashAlgorithm": "CIP100:hashAlgorithm",
     "body": {
-      "@id": "DRG:body",
+      "@id": "CIP210:body",
       "@context": {
-        "name": "DRG:name",
-        "description": "DRG:description",
-        "website": "DRG:website",
-        "image": "DRG:image",
-        "charter": "DRG:charter",
+        "name": "CIP210:name",
+        "description": "CIP210:description",
+        "website": "CIP210:website",
+        "image": "CIP210:image",
+        "charter": "CIP210:charter",
         "paymentAddresses": {
-          "@id": "DRG:paymentAddresses",
+          "@id": "CIP210:paymentAddresses",
           "@container": "@set",
           "@context": {
-            "address": "DRG:address",
-            "purpose": "DRG:purpose",
-            "paymentScript": "DRG:paymentScript"
+            "address": "CIP210:address",
+            "purpose": "CIP210:purpose",
+            "paymentScript": "CIP210:paymentScript"
           }
         }
       }
