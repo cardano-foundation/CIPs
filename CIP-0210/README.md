@@ -104,7 +104,7 @@ native_script =
 
 - `mode` is 0 for an open group and 1 for a permissioned group. Mode 1 needs a `hash28` admission policy at index 3. Mode 0 has no admission field, so the profile of an open group follows the control policy at index 3. The mode is fixed at `create` and cannot change.
 - An `update` with an empty `update_map` is valid. It only increments `seq`, which makes pending control transactions stale on purpose (see [Processing rules](#processing-rules)).
-- The anchor URL is split into text chunks of 1 to 64 bytes, as transaction metadata requires, and has at most 128 bytes after joining, the limit of a ledger anchor URL. Indexers decode each chunk as UTF-8 and concatenate the results unchanged, without removing a byte order mark or normalizing the text.
+- The anchor URL is split into text chunks of 1 to 64 bytes, as transaction metadata requires, and has at most 128 bytes after joining, the limit of a ledger anchor URL. Indexers decode each chunk as UTF-8 and concatenate the results unchanged, without removing a byte order mark or normalizing the text. Tools MUST NOT fetch a URL that is not a valid [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) URI and treat its profile as one that cannot be fetched. The check is not part of decoding, so it never makes an event invalid.
 - A script entry is split into byte string chunks of at most 64 bytes. Indexers concatenate the chunks in order, then parse and hash the result.
 
 #### Decoding layers
@@ -199,6 +199,15 @@ Further rules:
 - Open groups have no `remove`, and the mode cannot change. A group that wants to exclude members has to be permissioned from its `create`.
 - A DRep MAY be a member of any number of groups.
 
+An example of consent across updates, for a group whose control policy starts as 2 of 3 over the keys A, B and C, and whose admission policy is 1 of 2 over A and B:
+
+| Event | Who signs |
+|---|---|
+| C resigns | C |
+| `update` sets control to 2 of 3 over A, B and D | A and B for the current control policy, where C no longer counts, and D, which is new in control |
+| `update` sets control to 2 of 3 over A, B and C | two of A, B and D for the current control policy, and C, since a resigned key counts as not listed. D is dropped and does not sign |
+| `update` sets admission to 1 of 2 over A and E | two of A, B and C for the current control policy, and E, which is new in admission. A is already listed in admission |
+
 #### Resignation and frozen groups
 
 `resign` needs only the explicit signature of the key, like `leave`, and checks no `seq`, so no pending transaction can make it stale. A key resigns from a role once, until an `update` that it signs lists it in that role again.
@@ -229,7 +238,7 @@ stateDiagram-v2
 
 A closed membership instance has one close reason: `left`, `removed`, `rejected`, `retired` or `dissolved`. A `remove` closes a pending instance with `rejected` and an active one with `removed`. A `leave` closes a pending or active instance with `left`, so a DRep can withdraw a request before it is decided. An `unreg_drep` closes it with `retired` (see the ledger inputs above).
 
-A DRep is a **member** of a group when it has an `active` instance and the group is not dissolved.
+A DRep is a **member** of a group when it has an `active` instance and the group is not dissolved. A frozen group is not dissolved, so its members stay members until they leave or retire.
 
 Indexers SHOULD expose per instance: `join_id`, credential, state, close reason, and the chain positions of the join, the approval and the close. Open groups have no `approve` event, so their instances have no approval position.
 
@@ -277,7 +286,7 @@ A group MAY prove a website whose URL uses the `https` scheme. The proof is the 
 
 ### Presentation guidance
 
-This section is not normative. It addresses the concentration concern of CPS-0033.
+This section is not normative, except for the rule on donation targets at its end. It addresses the concentration concern of CPS-0033.
 
 - Show the individual votes and rationales of members first, group pages second.
 - Label aggregates as "voting power of affiliated DReps", never as the voting power of the group.
