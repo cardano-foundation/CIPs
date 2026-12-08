@@ -48,7 +48,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, RECOMMENDED and MAY are to be 
 ### Terms
 
 - **Group**: created by one `create` event, identified by its `group_id`.
-- **Control policy**: native script that may change the group's policies and profile, or dissolve the group.
+- **Control policy**: native script that MAY change the group's policies and profile, or dissolve the group.
 - **Admission policy**: native script that may approve or remove members. Required for permissioned groups, absent for open groups.
 - **Membership instance**: created by one `join` event, identified by its `join_id`. It moves through the states defined under [Derived state](#derived-state) and never reopens once closed.
 - **Event ref**: `[tx_hash, event_index]`, the hash of a transaction and the zero-based position of an event in that transaction's event list. `group_id` and `join_id` are event refs. A transaction cannot contain its own hash, because the body commits to the metadata hash. An event therefore refers to an earlier event of the same transaction with the local form `[event_index]`, for example a `join` at index 1 that references the `create` at index 0 as `[0]`. Indexers expand a local ref to `[own tx_hash, event_index]`, so identities always have the full form. A local ref to the same or a later index is invalid.
