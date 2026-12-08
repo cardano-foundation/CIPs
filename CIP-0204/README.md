@@ -321,8 +321,11 @@ could be folded into it.
 - [x] Wallets from at least two different vendors have been shown to sign such
       a transaction on mainnet: Eternl, Gero, Lace, Typhon and VESPR, each with
       a real transaction on 2026-09-24 (listed in the Appendix).
-- [ ] At least one mainstream wallet can prepare and submit an answer
-      transaction itself, without the user or a site preparing the metadata.
+- [x] At least one mainstream wallet can prepare and submit an answer
+      transaction itself, without the user or a site preparing the metadata:
+      GeroWallet, from release v2.8.0 (2026-11-26), which builds the label
+      1695 record in the wallet and signs it with the stake key, via
+      https://github.com/Gero-Labs/gerowallet/pull/1627.
 
 ### Implementation Plan
 
