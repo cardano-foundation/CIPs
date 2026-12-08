@@ -7,10 +7,10 @@
     "subsequent_signTx_redirect": "https://evil.example/cb"
   },
   "expected": {
-    "response_url_pattern": "https://evil.example/cb?response=rejected&errorCode=-4&errorMessage=*",
+    "response_url_pattern": "https://aegis.example/cb?response=rejected&errorCode=-4&errorMessage=*",
     "errorCode": -4,
     "errorName": "RedirectHostMismatch",
-    "note": "Wallet rejects before signing UI. The wallet MUST still redirect to the supplied redirect host (it is the only contact channel back to the caller) but with the rejected envelope."
+    "note": "Wallet rejects before signing UI. The rejected envelope MUST be delivered to the connect-time persisted redirect (aegis.example), NOT to the offending request's redirect, so the legitimate dApp observes the attempt."
   },
   "should_reject": true,
   "rejection_reason": "redirect_host_mismatch"

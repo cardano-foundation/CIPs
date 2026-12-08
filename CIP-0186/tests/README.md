@@ -39,11 +39,11 @@ npm install
 
 ## What ships
 
-- `vectors/*.json` — 57 canonical vectors across 13 spec paths. Every vector cites the spec section it exercises.
+- `vectors/*.json` — 61 canonical vectors across 14 spec paths. Every vector cites the spec section it exercises.
 - `verify.ts` — the verifier. `verifyImplementation(impl)` returns per-vector results.
 - `reference-impl-stub.ts` — minimal correct adapter. Documentation-by-running-code; not a production implementation.
 - `package.json` — pins `@noble/hashes`, `ajv`, `tweetnacl`, `tsx`.
 
 ## Coverage
 
-Negative vectors are 34/57. Categories covered: deep-link decode, base64url strict-decode, attestation manifest, wallet registry, CBOR commit + tx-body extraction, witness-set splice, response-signing canonical subject, replay/nonce/TTL, every error code in Appendix A, every method JSON shape from §Methods.
+Negative vectors are 35/61. Categories covered: deep-link decode, base64url strict-decode, attestation manifest, wallet registry, CBOR commit + tx-body extraction, witness-set splice, response-signing canonical subject, replay/nonce/TTL, source-app identity classes, every error code in Appendix A, every method JSON shape from §Methods.

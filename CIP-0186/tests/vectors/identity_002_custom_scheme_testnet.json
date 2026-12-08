@@ -1,0 +1,16 @@
+{
+  "name": "identity_002_custom_scheme_testnet",
+  "spec_section": "Callback contract; Source-app identity binding (Unverified testnet app)",
+  "category": "source_identity",
+  "input": {
+    "redirect": "com.fluxpointstudios.aegis://cb",
+    "chain": "cardano:preprod"
+  },
+  "expected": {
+    "identity_class": "unverified_testnet_app",
+    "unverified_warning_shown": true,
+    "signing_ui_shown": true
+  },
+  "should_reject": false,
+  "rejection_reason": null
+}

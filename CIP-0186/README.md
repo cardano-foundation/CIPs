@@ -589,13 +589,20 @@ request whose `addr` is a `DRepID` with the same code.
 A wallet MUST redirect back to the `redirect` URL provided in the request exactly once. The `redirect`
 URL MUST be:
 
-1. Either a Universal Link / App Link claimed by the dApp's bundle ID (verified by the OS), OR
-2. A custom-scheme URL where the scheme is the dApp's reverse-DNS bundle ID prefix (e.g.
-   `com.fluxpointstudios.aegis://...`).
+1. An `https://` URL whose host matches the host declared in the `connect`-time
+   `dapp-info-json.url`. This covers both native apps (the URL is a Universal Link / App Link
+   claimed by the dApp's bundle ID) and web dApps (the URL is an ordinary page on the dApp's own
+   host, with no app claim). Which of the two applies is decided by *Source-app identity binding*
+   below, OR
+2. On `cardano:preprod` and `cardano:preview` only: a custom-scheme URL whose scheme is the dApp's
+   reverse-DNS bundle ID (e.g. `com.fluxpointstudios.aegis://cb`). Wallets MUST reject a
+   custom-scheme `redirect` on `cardano:mainnet` with `errorCode=-13 SourceAppUnverified`.
 
-A wallet MUST NOT redirect to any URL whose host does not match the host declared in the `connect`-time
-`dapp-info-json.url`. Cross-host redirect is the single most dangerous lever in this protocol and the
-validator MUST be implemented before the wallet ships.
+A wallet MUST NOT redirect to an `https://` URL whose host does not match the host declared in the
+`connect`-time `dapp-info-json.url`. Cross-host redirect is the single most dangerous lever in this
+protocol and the validator MUST be implemented before the wallet ships. A custom-scheme `redirect`
+has no host to compare; for it, the scheme itself takes the place of the host in every binding rule
+of this specification.
 
 If the user dismisses the wallet without acting, the wallet MUST redirect with `response=cancelled`
 after at most 60 seconds OR when the user explicitly hits a cancel button, whichever comes first.
@@ -639,14 +646,14 @@ response whose `echo` differs from the request `nonce` (signature otherwise vali
 
 #### Callback host binding (anti-phish)
 
-`redirect` MUST be one of:
+`redirect` MUST be one of the two forms allowed by the *Callback contract*:
 
-- A Universal Link / App Link whose `apple-app-site-association` / `assetlinks.json` claim is on the
-  same registered domain as `dapp-info-json.url` (proven during `connect`), OR
-- A custom scheme matching `<reverse-DNS of dapp bundle ID>:`.
+- An `https://` URL on the same host as `dapp-info-json.url`, whether or not that host publishes an
+  `apple-app-site-association` / `assetlinks.json` claim, OR
+- On testnets only, a custom scheme matching `<reverse-DNS of dapp bundle ID>:`.
 
-The wallet MUST persist the `redirect` URL host from `connect` and reject any *subsequent* request
-whose `redirect` host differs. The `errorCode=-4 RedirectHostMismatch` envelope MUST be delivered to
+The wallet MUST persist the `redirect` URL host (or, for a custom-scheme `redirect`, the scheme) from
+`connect` and reject any *subsequent* request whose `redirect` host or scheme differs. The `errorCode=-4 RedirectHostMismatch` envelope MUST be delivered to
 the `connect`-time persisted `redirect` URL, NOT to the offending request's `redirect` URL. Delivering
 to the offending host would defeat the security purpose: the legitimate dApp would never observe the
 attack attempt and would be unable to tear down the session. Wallets MAY additionally surface the
@@ -669,35 +676,61 @@ keeping `commit` unchanged; the wallet MUST observe `errorCode=-2 CommitMismatch
 
 #### Source-app identity binding (anti-impersonation)
 
-The dApp's identity for every request MUST be bound to its callback host, and the callback host MUST
-be cryptographically attested by the platform's deep-link claim file. The mechanism is:
+The dApp's identity for every request MUST be bound to its callback. The wallet places every
+request in exactly one of three identity classes, and MUST decide the class before rendering the
+signing screen:
 
-- On Android, the wallet MUST call `getCallingPackage()` / `Intent.getReferrer()` to obtain the
-  source-app's package name. The wallet MUST then fetch
-  `https://<redirect-host>/.well-known/assetlinks.json` (cached for 24h, refresh on host change)
-  and assert that the discovered package name appears in some entry's
-  `target.package_name` whose `target.sha256_cert_fingerprints` matches the source package's
-  signing certificate. If either lookup fails, the wallet MUST emit
-  `errorCode=-13 SourceAppUnverified` and abort before rendering the signing screen.
-- On iOS, `UIApplication.open(_:)` does NOT expose the source bundle ID after iOS 11. Instead, the
-  wallet MUST treat the `redirect` host as the dApp identity, and MUST require that the dApp's
-  `apple-app-site-association` (fetched from `https://<redirect-host>/.well-known/apple-app-site-association`,
-  cached for 24h) lists at least one `applinks.details[*].appIDs` entry. The bundle ID inside
-  that entry is then displayed on the signing screen as "Signing for: &lt;bundle-id&gt; (verified
-  via &lt;redirect-host&gt;)". If the AASA fetch fails or contains no `applinks` block, the wallet
-  MUST emit `errorCode=-13 SourceAppUnverified`.
+1. **Verified app.** The `redirect` is `https://` and its host publishes a platform claim file that
+   names the dApp's app:
+   - On Android, the wallet MUST call `getCallingPackage()` / `Intent.getReferrer()` to obtain the
+     source-app's package name, fetch `https://<redirect-host>/.well-known/assetlinks.json` (cached
+     for 24h, refresh on host change), and assert that the discovered package name appears in some
+     entry's `target.package_name` whose `target.sha256_cert_fingerprints` matches the source
+     package's signing certificate.
+   - On iOS, `UIApplication.open(_:)` does NOT expose the source bundle ID after iOS 11. Instead, the
+     wallet MUST treat the `redirect` host as the dApp identity and fetch
+     `https://<redirect-host>/.well-known/apple-app-site-association` (cached for 24h). If it lists
+     at least one `applinks.details[*].appIDs` entry, the bundle ID inside that entry is displayed
+     on the signing screen as "Signing for: &lt;bundle-id&gt; (verified via &lt;redirect-host&gt;)".
+2. **Web dApp.** The `redirect` is `https://` and its host publishes no claim file (the fetch
+   returns 404, or the file has no `applinks` block / no `delegate_permission/common.handle_all_urls`
+   statement). This is the normal case for a dApp running in a mobile or desktop browser. The wallet
+   MUST NOT emit `-13` for it. The wallet MUST render the `redirect` host itself as the dApp
+   identity (e.g. "Signing for: aegis.example (website)") and MUST NOT display any bundle ID, or
+   the `dapp-info-json.name`, as verified. A fetch that fails for any other reason (timeout, TLS
+   error, 5xx) MUST be treated the same way: the request is never upgraded to *Verified app*
+   without a claim file the wallet actually read.
+3. **Unverified testnet app.** The `redirect` is a custom scheme and the session's `chain` is
+   `cardano:preprod` or `cardano:preview`. Nothing about the source app can be verified, so the
+   wallet MUST show a prominent "unverified app" warning naming the scheme, and MUST NOT display it
+   as a verified identity.
 
-Both platforms therefore reach the same invariant: **the bundle ID rendered on the wallet's
-signing screen is the bundle ID the OS itself attests at the network layer**, not a self-claim
-from `dapp-info-json`. A malicious app cannot copy a victim dApp's bundle ID without also
-controlling DNS for the victim's `redirect` host.
+The wallet MUST emit `errorCode=-13 SourceAppUnverified` and abort before rendering the signing
+screen when:
+
+- on Android, the host's `assetlinks.json` exists and has a `handle_all_urls` statement, but the
+  calling package or its signing certificate is not listed in it (an app claims to act for a host
+  that names other apps), OR
+- the `redirect` is a custom scheme and the session's `chain` is `cardano:mainnet`.
+
+The *Verified app* class keeps the invariant: **the bundle ID rendered on the wallet's signing
+screen is the bundle ID the OS itself attests at the network layer**, not a self-claim from
+`dapp-info-json`. A malicious app cannot copy a victim dApp's bundle ID without also controlling
+DNS for the victim's `redirect` host. A malicious app that reuses a *Web dApp*'s host gains nothing
+beyond what any web page could do: the user sees the host name rather than an app identity, and
+the response is delivered to that host, not to the malicious app.
 
 **Defence-in-depth (testable):**
-- Android conformance: a second app with a different signing cert calls `signTx` with
+- Android conformance: `https://aegis.example/.well-known/assetlinks.json` lists only the dApp's
+  own package; a second app with a different signing cert calls `signTx` with
   `redirect=https://aegis.example/cb`; the wallet MUST emit `errorCode=-13`.
-- iOS conformance: a `redirect` host with no AASA file is supplied; the wallet MUST emit
-  `errorCode=-13`. Conversely, a valid AASA with bundle ID `studios.fluxpoint.aegis` causes that
-  exact string to appear on the rendered signing screen.
+- iOS conformance: a valid AASA with bundle ID `com.fluxpointstudios.aegis` causes that exact string
+  to appear on the rendered signing screen.
+- Web conformance: a `redirect` host with no AASA / `assetlinks.json` file is supplied; the wallet
+  MUST NOT emit `-13`, and MUST render the host name, not a bundle ID, on the signing screen.
+- Custom-scheme conformance: `redirect=com.fluxpointstudios.aegis://cb` with
+  `chain=cardano:mainnet` MUST yield `errorCode=-13`; with `chain=cardano:preprod` the wallet MUST
+  render the signing screen with the "unverified app" warning.
 
 #### Vendor attestation manifest
 
@@ -964,7 +997,7 @@ bytes signed MUST be the canonical form defined above.
      |                                                          |
      |  2. UIApplication.open(                                  |
      |       https://lace.io/cip30dl/v1/signTx?                 |
-     |         v=1&dappKey=...&redirect=aegis://cb              |
+     |    v=1&dappKey=...&redirect=https://aegis.example/cb     |
      |         &nonce=...&commit=...&ttl=...&payload=enc(tx) )  |
      +---- Universal Link --------------------------------------->
      |                                                          |
@@ -976,7 +1009,7 @@ bytes signed MUST be the canonical form defined above.
      |                                          user taps Sign  |
      |                                                          |
      |   4. UIApplication.open(                                 |
-     |        aegis://cb?response=approved                      |
+     |        https://aegis.example/cb?response=approved        |
      |          &nonce=...&payload=enc(witnessSet) )            |
      <-----------------------------------------------------------+
      |                                                          |
@@ -1052,6 +1085,15 @@ redirect. Universal Links bind the path to a domain claim that the OS verifies v
 custom-scheme fallback is retained only for the install-but-no-AASA-yet edge case and is rate-limited
 by the `redirect` host binding (a hijacker can launch the wallet but cannot redirect anywhere except
 the legitimate dApp's bundle ID).
+
+**Why allow `https://` redirects with no claim file, and custom-scheme redirects on testnets?**
+A dApp in a browser has no app to claim its host, and a mobile dApp in development often has no
+domain yet. Rejecting both with `-13` would exclude web dApps entirely and make the protocol hard
+to adopt, while existing wallets already fall back to showing "unverified source" in these cases.
+Treating a claim-less host as a website keeps the user informed (they see the host, never a
+bundle ID) and keeps the response bound to that host. Custom schemes cannot be verified and can be
+claimed by any app, so they are limited to testnets, where nothing of value is at stake, and always
+carry a warning; mainnet keeps requiring an `https://` redirect.
 
 **Why encrypt the payload when the URL is already HTTPS?** Because the URL is *also* visible to the
 OS, the app switcher, Shortcuts automations, and any screen recorder. Encryption ensures the only
@@ -1222,7 +1264,7 @@ two error tables namespaced in their codebase.
 | -10  | ResponseSignatureInvalid | dApp-side: Ed25519 verification of `signature` failed against `session.signingPublicKey` (for `connect`, against the `signingPublicKey` inside the just-decrypted payload), or a `connect` response is missing `method=connect`/`signature`/`echo` |
 | -11  | AuxiliaryDataHashMismatch | `auxiliary_data_hash` in `transaction_body` did not match the supplied `auxiliary_data`, OR a hash is present without data, OR data is present without a hash |
 | -12  | SessionEntropyReuse      | Wallet detected `session_entropy` reuse across `connect` events for the same `dapp_host` |
-| -13  | SourceAppUnverified      | Source app's bundle ID could not be verified against the `redirect` host's AASA / `assetlinks.json` |
+| -13  | SourceAppUnverified      | Calling app is not listed in the `redirect` host's `assetlinks.json`, or a custom-scheme `redirect` was used on `cardano:mainnet` |
 | -14  | UseInjectedAPI           | Request originated from a WebView hosted by the wallet; dApp MUST use the injected CIP-30 surface instead |
 | -32  | PayloadTooLarge          | Request URL exceeded the wallet's accepted size               |
 | -100 | InternalError            | Wallet bug or unrecoverable state                             |
