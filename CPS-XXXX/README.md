@@ -1,6 +1,6 @@
 ---
 CPS: ?
-Title: Unique-Personhood Verification for Cardano Governance
+Title: Unique Personhood Verification for Governance
 Category: Tools
 Status: Open
 Authors:
@@ -11,8 +11,8 @@ Authors:
   - Erkan Tairi <erkan.tairi@berkeley.edu>
 Proposed Solutions: []
 Discussions:
-  - Original pull request: https://github.com/cardano-foundation/CIPs/pull/1349
-Created: YYYY-MM-DD
+  - Original PR: https://github.com/cardano-foundation/CIPs/pull/1349
+Created: 2026-12-07
 License: CC-BY-4.0
 ---
 
@@ -30,7 +30,9 @@ Cardano's on-chain governance decides the merits of treasury and protocol matter
 
 This voting framework was specified as technical features in [CIP-1694](https://github.com/cardano-foundation/CIPs/tree/master/CIP-1694), and also enshrined in the [Cardano Constitution](https://github.com/IntersectMBO/cardano-constitution). The initial parameters setting the voting thresholds for the DReps and SPOs are written into the [configuration file of the Chang hard fork](https://book.world.dev.cardano.org/env-mainnet.html) that adopted the voting features, and any changes since have been via a vote of the DReps, SPOs and the CC.
 
-**The gap: there is no personhood primitive.** A wallet is not a person. One human may hold many wallets, and nothing on-chain attests that a given voter is a unique, real human. There is no reliable, privacy-preserving way to make that assertion, to establish "one verified person" without revealing which person. Two consequences follow.
+### The gap: there is no personhood primitive.
+
+A wallet is not a person. One human may hold many wallets, and nothing on-chain attests that a given voter is a unique, real human. There is no reliable, privacy-preserving way to make that assertion, to establish "one verified person" without revealing which person. Two consequences follow.
 
 **Any move to weight people is Sybil-vulnerable.** If done naively, the moment a mechanism tries to count people rather than tokens (one-person-one-vote, quadratic voting, or a hybrid that folds an identity signal into stake weight), a single actor can split holdings or spin up identities across many wallets to manufacture influence. Without a uniqueness guarantee, person-based and hybrid mechanisms are foreclosed, not merely weakened.
 
@@ -60,7 +62,9 @@ Currently, Cardano has a small number of self-declared AI DReps ([SyncAI](https:
 
 The primary objective is that Cardano governance can establish that a participant is a unique human, privacy-preservingly, so that person-based and identity-dependent mechanisms become possible, without disrupting consensus-critical, stake-weighted voting. Goals are ranked by importance.
 
-1. **Uniqueness (Sybil-resistance).** One human can obtain at most one usable personhood assertion per governance context, and this holds under a plurality of independent credential issuers operating under an explicit trust model. *Acceptance criteria:* in a demonstration venue, a participant cannot manufacture multiple person-votes by splitting wallets or identities, including by obtaining credentials from more than one issuer; the design admits multiple independent issuers rather than depending on a single authority.
+### Uniqueness (Sybil resistance)
+
+One human can obtain at most one usable personhood assertion per governance context, and this holds under a plurality of independent credential issuers operating under an explicit trust model. *Acceptance criteria:* in a demonstration venue, a participant cannot manufacture multiple person-votes by splitting wallets or identities, including by obtaining credentials from more than one issuer; the design admits multiple independent issuers rather than depending on a single authority.
 
 2. **Privacy.** Personhood is asserted without revealing the person's real-world identity, and assertions are not linkable across contexts. *Acceptance criteria:* the voter's identity is not disclosed on-chain; two of a person's votes in different governance contexts cannot be linked by anyone other than the holder; any linkage is at the holder's choice.
 
@@ -75,7 +79,7 @@ The primary objective is that Cardano governance can establish that a participan
 - **Not proof of independence.** Personhood establishes that a participant is a unique human, not that they act freely or on their own behalf; coercion and hidden influence remain possible.
 - **Not uses beyond governance.** Verifying human community membership has value beyond voting, for member-based organisations and wider ecosystem affiliations. This CPS is scoped to governance.
 
-## Explored Alternatives
+### Explored Alternatives
 
 Several existing approaches partially address the gap. None provides what the Problem section identifies as missing: a reliable, privacy-preserving way to establish that a participant is a unique person, usable by on-chain governance logic.
 
