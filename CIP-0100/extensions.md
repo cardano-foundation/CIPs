@@ -45,12 +45,52 @@ Instead, use one merged context:
 keep the document type's `body`
 and add the add-on terms inside its scoped `@context`.
 The merged context can be written inline in the document,
-as in [`CIP-0169/examples/`](../CIP-0169/examples/),
 or published once and referenced by URL.
 
-For example,
-a merged CIP-0108 + CIP-0169 context for a governance action type
-and sets `@context` to its URL:
+For example, an inline CIP-0108 + CIP-0169 context
+adds `onChain` next to the CIP-0108 terms in the scoped `body` context
+(shortened here; see [`CIP-0169/examples/`](../CIP-0169/examples/)
+for complete documents):
+
+```json
+{
+  "@context": {
+    "CIP100": "https://github.com/cardano-foundation/CIPs/blob/master/CIP-0100/README.md#",
+    "CIP108": "https://github.com/cardano-foundation/CIPs/blob/master/CIP-0108/README.md#",
+    "CIP169": "https://github.com/cardano-foundation/CIPs/blob/master/CIP-0169/README.md#",
+    "hashAlgorithm": "CIP100:hashAlgorithm",
+    "body": {
+      "@id": "CIP108:body",
+      "@context": {
+        "title": "CIP108:title",
+        "abstract": "CIP108:abstract",
+        "motivation": "CIP108:motivation",
+        "rationale": "CIP108:rationale",
+        "onChain": {
+          "@id": "CIP169:onChain",
+          "@context": {
+            "@vocab": "https://github.com/cardano-foundation/CIPs/blob/master/CIP-0116/README.md#"
+          }
+        }
+      }
+    },
+    "authors": { "...": "..." }
+  },
+  "hashAlgorithm": "blake2b-256",
+  "authors": [],
+  "body": {
+    "title": "...",
+    "abstract": "...",
+    "motivation": "...",
+    "rationale": "...",
+    "onChain": { "...": "..." }
+  }
+}
+```
+
+Alternatively, publish the merged context and set `@context` to its URL,
+as [governance-scripts](https://github.com/IntersectMBO/governance-scripts) does
+for governance actions:
 
 ```json
 {
