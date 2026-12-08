@@ -244,7 +244,7 @@ This section is not normative. It addresses the concentration concern of CPS-003
 - Distinguish open groups (self-declared affiliation) from permissioned ones (confirmed by the group).
 - Show the control and admission policies with their thresholds, and the membership history.
 - Show the `join_id` with each membership, so that the approvals, leaves and removals that reference it can be checked by hand.
-- Show an admin key as the DRep whose key credential has the same hash, when there is one, and otherwise as the key hash. Show resigned keys as resigned.
+- Show an admin key as the DRep whose key credential has the same hash, when there is one, and otherwise as the key hash. Show resigned admin keys as resigned.
 - Membership changes never change delegations.
 - Tools that build admissions should offer to update the control policy to the current member set, since an unchanged policy leaves control with the founders. This works up to 63 keys, the most a flat policy can list within the node limit. A larger group can let its members elect a smaller council and use that council as its policy.
 - Show when the profile or a policy last changed, since a captured control policy could change any of them. Show at a membership when the profile or a policy changed after the member's join. Highlight a changed payment address on its own, since funds follow it.
