@@ -75,14 +75,10 @@ and sets `@context` to its URL:
   - The anchor hash is blake2b-256 of the raw bytes of the entire JSON-LD document, so reformatting the JSON breaks it.
   - The `author` signatures covers the RDF-canonicalized `body`, so a field without a context term is not signed.
 - **Context terms are missing in several places.**
-  No context uses `@vocab` (except inside CIP-0169 `onChain`),
-  so any undefined field is silently left unsigned.
-  CIP-0100's [Best Practices](./README.md#best-practices) forbid signing
-  such documents.
-  The CIP-0108, CIP-0119 and CIP-0136 contexts omit `comment`
-  and `externalUpdates`.
-  The base CIP-0100 context defines lowercase `governanceMetadata`/`other`,
-  while the spec and every extension use `GovernanceMetadata`/`Other`.
+  - No context uses `@vocab` (except inside CIP-0169 `onChain`), so any undefined field is silently left unsigned.
+  - CIP-0100's [Best Practices](./README.md#best-practices) forbid signing such documents.
+  - The CIP-0108, CIP-0119 and CIP-0136 contexts omit `comment` and `externalUpdates`.
+  - The base CIP-0100 context defines lowercase `governanceMetadata`/`other`, while the spec and every extension use `GovernanceMetadata`/`Other`.
 - **Reference types are per extension:**
   `Link` and `Identity` (CIP-0119) and `RelevantArticles` (CIP-0136).
   Only CIP-0108 adds `referenceHash`.
