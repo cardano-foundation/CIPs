@@ -116,14 +116,13 @@ and sets `@context` to its URL:
 
 **CIP-0136**
 
-- `summary` (300 characters, no markdown) and `rationaleStatement`
-  are required.
-  `conclusion` has no markdown.
-- In `internalVote`, `againstVote` counts votes *not to vote*,
-  which is different from `unconstitutional`.
+- `summary` (300 characters, no markdown) and `rationaleStatement` are required.
+- `conclusion` has no markdown.
+- In `internalVote`: 
+  - `againstVote` counts votes *not to vote*, which is different from `unconstitutional`.
 - The context uses `@language: "en-us"`.
-  CIP-0169 uses `"en"`.
-  Pick one language when merging.
+  - CIP-0169 uses `"en"`.
+  - Pick one language when merging.
 
 **CIP-0169**
 
