@@ -227,7 +227,7 @@ stateDiagram-v2
     closed --> [*]
 ```
 
-A closed instance has one close reason: `left`, `removed`, `rejected`, `retired` or `dissolved`. A `remove` closes a pending instance with `rejected` and an active one with `removed`. A `leave` closes a pending or active instance with `left`, so a DRep can withdraw a request before it is decided. An `unreg_drep` closes it with `retired` (see the ledger inputs above).
+A closed membership instance has one close reason: `left`, `removed`, `rejected`, `retired` or `dissolved`. A `remove` closes a pending instance with `rejected` and an active one with `removed`. A `leave` closes a pending or active instance with `left`, so a DRep can withdraw a request before it is decided. An `unreg_drep` closes it with `retired` (see the ledger inputs above).
 
 A DRep is a **member** of a group when it has an `active` instance and the group is not dissolved.
 
