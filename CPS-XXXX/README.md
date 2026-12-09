@@ -1,5 +1,5 @@
 ---
-CPS: "?"
+CPS: 41
 Title: Multi-Node Feature Coordination
 Category: Meta
 Status: Open
