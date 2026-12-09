@@ -9,7 +9,8 @@
     "assetlinks_package_names": [
       "com.fluxpointstudios.aegis"
     ],
-    "calling_package": "com.attacker.app"
+    "calling_package": "com.attacker.app",
+    "calling_package_is_browser": false
   },
   "expected": {
     "errorCode": -13,
