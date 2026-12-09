@@ -1,5 +1,5 @@
 {
-  "standard": "CIP-????: Typed Structured Data Hashing and Signing",
+  "standard": "CIP-0214: Typed Structured Data Hashing and Signing",
   "version": 1,
   "magic": "43617264616e6f54797065644461746101",
   "notes": "Keys are the public RFC 8032 section 7.1 TEST 1/2 secret keys. Never use them for real funds. 'trace' lists every hashStruct and array hash in evaluation order; 'encoded' is the serialiseData output hashed at that step (for structs, the typeHash is prepended before hashing).",

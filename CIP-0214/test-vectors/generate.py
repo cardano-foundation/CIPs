@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Reference encoder and test-vector generator for
-CIP-????: Typed Structured Data Hashing and Signing.
+CIP-0214: Typed Structured Data Hashing and Signing.
 
 Standard library only (Python >= 3.8). Run from anywhere:
 
@@ -782,7 +782,7 @@ def build():
         "pointer address does not match CIP-19 test vector"
 
     out = {
-        "standard": "CIP-????: Typed Structured Data Hashing and Signing",
+        "standard": "CIP-0214: Typed Structured Data Hashing and Signing",
         "version": VERSION,
         "magic": MAGIC.hex(),
         "notes": "Keys are the public RFC 8032 section 7.1 TEST 1/2 secret keys. Never use them for real funds. "

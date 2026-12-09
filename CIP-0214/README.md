@@ -472,9 +472,9 @@ The schema checks shape only. The rules in [Validation](#validation) still apply
 
 ### Wallet API
 
-This CIP defines a [CIP-30] extension. Following CIP-30's extension rules, a dApp requests it with `cardano.{walletName}.enable({ extensions: [{ cip: XXXX }] })`, where `XXXX` is the number assigned to this CIP, and calls it under the `cipXXXX` namespace of the returned API object.
+This CIP defines a [CIP-30] extension. Following CIP-30's extension rules, a dApp requests it with `cardano.{walletName}.enable({ extensions: [{ cip: 214 }] })` and calls it under the `cip214` namespace of the returned API object.
 
-#### `api.cipXXXX.signTypedData(addr: Address, typedData: TypedData): Promise<TypedDataSignature>`
+#### `api.cip214.signTypedData(addr: Address, typedData: TypedData): Promise<TypedDataSignature>`
 
 - `addr`: the address whose key should sign, in the same format [CIP-30] `signData` accepts.
 - `typedData`: a `TypedData` object (see [JSON representation](#json-representation)).
