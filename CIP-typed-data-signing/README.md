@@ -1,5 +1,5 @@
 ---
-CIP: "?"
+CIP: 214
 Title: Typed Structured Data Hashing and Signing
 Category: Wallets
 Status: Proposed
