@@ -1,7 +1,7 @@
 ---
 CIP: 214
 Title: Typed Structured Data Hashing and Signing
-Category: Wallets
+Category: Tools
 Status: Proposed
 Authors:
     - Adam Valach <avalach84@gmail.com>
