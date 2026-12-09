@@ -1,0 +1,23 @@
+{
+  "name": "identity_003_android_browser_with_assetlinks",
+  "spec_section": "Source-app identity binding (Web dApp)",
+  "category": "source_identity",
+  "input": {
+    "platform": "android",
+    "redirect": "https://aegis.example/cb",
+    "assetlinks_fetch_result": "200",
+    "assetlinks_package_names": [
+      "com.fluxpointstudios.aegis"
+    ],
+    "calling_package": "com.android.chrome",
+    "calling_package_is_browser": true
+  },
+  "expected": {
+    "identity_class": "web",
+    "displayed_identity": "aegis.example",
+    "bundle_id_displayed": false,
+    "signing_ui_shown": true
+  },
+  "should_reject": false,
+  "rejection_reason": null
+}

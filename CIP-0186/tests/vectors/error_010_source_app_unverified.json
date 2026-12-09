@@ -3,9 +3,14 @@
   "spec_section": "Source-app identity binding; Appendix A (-13)",
   "category": "error_response",
   "input": {
-    "platform": "ios",
-    "redirect_host": "no-aasa.example",
-    "aasa_fetch_result": "404"
+    "platform": "android",
+    "redirect": "https://aegis.example/cb",
+    "assetlinks_fetch_result": "200",
+    "assetlinks_package_names": [
+      "com.fluxpointstudios.aegis"
+    ],
+    "calling_package": "com.attacker.app",
+    "calling_package_is_browser": false
   },
   "expected": {
     "errorCode": -13,

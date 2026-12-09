@@ -1,0 +1,18 @@
+{
+  "name": "identity_001_web_dapp_no_claim_file",
+  "spec_section": "Source-app identity binding (Web dApp)",
+  "category": "source_identity",
+  "input": {
+    "platform": "ios",
+    "redirect": "https://aegis.example/cb",
+    "aasa_fetch_result": "404"
+  },
+  "expected": {
+    "identity_class": "web",
+    "displayed_identity": "aegis.example",
+    "bundle_id_displayed": false,
+    "signing_ui_shown": true
+  },
+  "should_reject": false,
+  "rejection_reason": null
+}

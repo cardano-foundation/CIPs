@@ -1,0 +1,16 @@
+{
+  "name": "error_013_custom_scheme_mainnet",
+  "spec_section": "Callback contract; Source-app identity binding; Appendix A (-13)",
+  "category": "error_response",
+  "input": {
+    "redirect": "com.fluxpointstudios.aegis://cb",
+    "chain": "cardano:mainnet"
+  },
+  "expected": {
+    "errorCode": -13,
+    "errorName": "SourceAppUnverified",
+    "signing_ui_shown": false
+  },
+  "should_reject": true,
+  "rejection_reason": "custom_scheme_on_mainnet"
+}

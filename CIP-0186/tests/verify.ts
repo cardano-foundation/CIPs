@@ -351,6 +351,7 @@ export function verifyImplementation(impl: WalletAdapter): RunResult {
       case "sign_data":
       case "network":
       case "addresses":
+      case "source_identity":
         r = runShapeOnly(v);
         break;
       default:
