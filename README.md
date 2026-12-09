@@ -173,8 +173,11 @@ CIP editors facilitate discussions and progress submissions on GitHub, reviewing
 | 0190 | [Proof of Existence Transaction Metadata](./CIP-0190) | Proposed |
 | 0195 | [Data Encoding of Plutus V4 Ledger Types](./CIP-0195) | Proposed |
 | 0199 | [Poseidon Permutation Built-in for Plutus](./CIP-0199) | Proposed |
+| 0201 | [Decentralised Pub/Sub Message Dissemination](./CIP-0201) | Proposed |
 | 0203 | [Block Producer Identifier Registry](./CIP-0203) | Proposed |
 | 0204 | [Holder Answers on Governance Actions](./CIP-0204) | Proposed |
+| 0205 | [Removal of the scope check in Plutus Core](./CIP-0205) | Proposed |
+| 0206 | [ML-DSA and SLH-DSA Signature Verification Builtins](./CIP-0206) | Proposed |
 | 0207 | [Dynamic Rewards](./CIP-0207) | Proposed |
 | 0381 | [Plutus Support for Pairings Over BLS12-381](./CIP-0381) | Active |
 | 1694 | [A First Step Towards On-Chain Decentralized Governance](./CIP-1694) | Active |
@@ -184,7 +187,7 @@ CIP editors facilitate discussions and progress submissions on GitHub, reviewing
 | 1855 | [Forging policy keys for HD Wallets](./CIP-1855/) | Proposed |
 | 9999 | [Cardano Problem Statements](./CIP-9999/) | Active |
 
-<p align="right"><i>Last updated on 2026-11-25</i></p>
+<p align="right"><i>Last updated on 2026-12-09</i></p>
 
 > [!NOTE]
 > For more details about CIP statuses, see [CIP-0001 > Statuses](./CIP-0001/README.md#statuses).
@@ -228,8 +231,9 @@ The following link lists "candidate" CIPs still under discussion with the commun
 | 0035 | [Digital Product Passports](./CPS-0035) | Open |
 | 0036 | [Voluntary Block Producer Signalling](./CPS-0036) | Open |
 | 0037 | [Application and transaction friction in minUTxO implementation](./CPS-0037) | Open |
+| 0038 | [Trustworthy Off-chain Message Dissemination](./CPS-0038) | Open |
 
-<p align="right"><i>Last updated on 2026-11-25</i></p>
+<p align="right"><i>Last updated on 2026-12-09</i></p>
 
 > [!NOTE]
 > For more details about CPS statuses, see [CIP-9999 > Statuses](./CIP-9999/README.md#statuses).
