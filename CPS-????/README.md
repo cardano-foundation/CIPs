@@ -9,7 +9,7 @@ Authors:
     - Paolo Penna <paolo.penna@iog.io>
 Proposed Solutions: []
 Discussions:
-    - Original PR: https://github.com/cardano-foundation/CIPs/pull/?
+    - Original PR: https://github.com/cardano-foundation/CIPs/pull/1354
 Created: 2026-12-09
 License: CC-BY-4.0
 ---
