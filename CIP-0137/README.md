@@ -68,14 +68,14 @@ This specification proposes to create `3` new mini-protocols in the Cardano netw
 
 The node to node message submission protocol is used to transfer messages between full nodes. It follows a pull-based strategy where the inbound side asks for new messages and the outbound side returns them back. This protocol is designed to guard both sides against resource consumption attacks from the other side in a trustless setting.
 
-Message Submission uses mini-protocol number `11`. Its state machine and CBOR encoding depend on the negotiated [node-to-node version](#network-node-handshaking).
+Message Submission (`sig-submission`) uses mini-protocol number `11`. Its state machine and CBOR encoding depend on the negotiated [node-to-node version](#network-node-handshaking).
 
 > [!NOTE]
 > There exists a local message submission protocol which is used when the server trusts a local client as described in the [following section](#Local-Message-Submission-mini-protocol).
 
-#### `NodeToNodeV_2`
+#### `NodeToNodeV_2` and `NodeToNodeV_3`
 
-The inbound peer starts in `StIdle` and can request message IDs immediately or terminate with `MsgDone`.
+These node-to-node versions share the state machine and CBOR encoding below. The inbound peer starts in `StIdle` and can request message IDs immediately or terminate with `MsgDone`.
 
 ##### State machine
 
@@ -309,7 +309,7 @@ The outbound side maintains a limited size FIFO queue of outstanding messages fo
 The protocol supports blocking and non-blocking requests:
 
 - the outbound side must reply immediately to a non-blocking request.
-- for a blocking request, the inbound side waits for the outbound side's reply. On `NodeToNodeV_2`, the outbound side may reply with `MsgReplyNoMessageIds`.
+- for a blocking request, the inbound side waits for the outbound side's reply. On `NodeToNodeV_2` and `NodeToNodeV_3`, the outbound side may reply with `MsgReplyNoMessageIds`.
 - the inbound side must use a blocking request if its queue will be empty after the acknowledgements in that request, and a non-blocking request otherwise.
 
 #### Protocol invariants
@@ -321,21 +321,26 @@ The protocol supports blocking and non-blocking requests:
 
 ##### Inbound side
 
-- it is a protocol error to send a message which id wasn't requested.
+- each message in a reply must have a requested ID. On `NodeToNodeV_2` and `NodeToNodeV_3`, returning the same ID twice in a reply to `MsgRequestMessages` is also a protocol error.
 
 #### Message invalidation
 
 ##### Message invalidation mechanism
 
-In order to bound the resource requirements needed to store the messages in a network node, their lifetime should be limited. Thus, they carry an expiration date (formatted as a Unix timestamp) which must be checked before processing the message:
+Each message carries a signed Unix timestamp, `expiresAt`, which bounds how long a node stores the message. The receiver discards an expired message. An expiry at or beyond the topic's maximum time to live, measured from the current time, is a protocol violation. In `dmq-node-0.8.0.0` the allowed window is `now ≤ expiresAt < now + 1800 seconds`.
 
-- the message will be invalidated when the local clock of the processing node exceeds the expiration date
-- an expiration date which expires too far in the future will be considered a protocol violation (the maximum allowed time to live is a protocol parameter for each topic which may be negotiated).
+##### Per-pool signature spacing
+
+A receiver implementing `NodeToNodeV_3` checks signature spacing on every negotiated node-to-node version. After cryptographic verification, it compares the candidate's signed `expiresAt` with each expiry in its history for the issuing pool. The absolute difference must be at least `minSigDelay` (60 seconds by default). Each accepted expiry counts towards this check until `minSigDelay` after it passes, even if the message has already left the mempool.
+
+The spacing check applies in any arrival order. If an expiry conflicts with one already accepted, the receiver rejects the message and keeps the connection open.
 
 ##### Cost of valid message storage
 
 > [!NOTE]
 > Computations are based on the assumption of a **30 minutes** TTL for messages and are assuming that the messages are stored once in the memory of the network node (i.e. the aforementioned FIFO queues store reference to the messages).
+
+With a 30-minute expiry window and a 60-second minimum interval between signed expiries, a receiver can hold at most 30 unexpired messages from one pool.
 
 For a total of **3,100** Cardano SPOs on the `mainnet`, on an average **50%** of them will be eligible to send signatures (i.e. will win at least one lottery in the Mithril protocol). This means that if the full Cardano stake distribution is involved in the Mithril protocol, only **1,550** signers will send signatures at each round:
 
@@ -369,7 +374,7 @@ The `messageId` is the `Blake2b-256` hash of the CBOR encoded payload part of th
 messageId = Blake2b-256(cbor(messagePayload))
 ```
 
-Upon reception of a message, a node must recompute the `messageId` using the formula above and compare it to the announced `messageId` in the message payload. If they do not match, the message is considered as invalid, which is a protocol violation.
+Upon reception of a message, a node must recompute the `messageId` using the formula above and compare it to the `messageId` field of the received message. A mismatch is a protocol violation.
 
 ##### Golden vectors
 
@@ -386,25 +391,18 @@ Implementations should validate their `messageId` computation against the follow
 
 ##### Message authentication mechanism
 
-The payload part of the message (message id, message body, KES period and expiration timestamp fields) is signed with the KES key of the SPO (the message signed is the CBOR encoding of the payload: `bstr .cbor messagePayload`). The message is composed of the aforementioned payload (encoded as an array), the KES signature (raw bytes), the operational certificate (the KES public key, the issue number of the operational certificate, the KES period at the time of creation of the operational certificate and their cold signing key signature, encoded as an array) and the cold verification key (raw bytes) are appended to the message.
+The SPO signs the CBOR encoding of `messagePayload` (message body, KES period and `expiresAt`) with its KES key. The message carries the `messageId`, the payload, the KES signature, the operational certificate and the pool's cold verification key. The certificate contains the KES verification key, its issue number and starting KES period, and a signature made with the pool's cold key.
 
 Before being diffused to other peers, an incoming message must be verified by the receiving node. This is done with the following steps:
 
-- Verify that the operational certificate is valid by checking that the KES verification key is signed by cold secret key.
-- Verify the KES signature of the message body with the KES verification key from the operational certificate.
-- Compute the SPO pool id by hashing the cold verification key from the operational certificate. Make sure that this pool id is part of the stake distribution (the network layer will need to have access to this information).
-- Verify that the announced id of the message is verified upon reception.
+- Verify the operational certificate's signature with the pool's cold verification key.
+- Verify the KES signature over the payload with the KES verification key from the operational certificate.
+- Compute the pool ID by hashing the cold verification key supplied with the message and check it against the stake distribution.
+- Recompute the `messageId` and compare it to the announced ID.
 
-If any of these step fails, the message is considered as invalid, which is a protocol violation.
+The receiver discards messages that fail these checks. An invalid message ID, KES signature or operational certificate signature is a protocol violation and the receiver closes the connection.
 
-> [!WARNING]
-> We also probably need to make sure that the KES key used to sign is from the latest rotation:
->
-> - either the last seen opcert number in the block headers of the chain.
-> - or the last seen opcert number from a previous message diffused.
-> - or the last opcert number recorded in the Mithril signer registration.
->
-> If the opcert number received is strictly lower than the previous one which has been seen, it should be considered as a protocol violation.
+After cryptographic verification, if the operational certificate issue number is lower than one already accepted for that pool, the receiver rejects the message and keeps the connection open.
 
 ##### Cost of authentication
 
@@ -521,14 +519,25 @@ In the specific case of Mithril, the individual signature is unique so there wil
 
 ##### DoS attack
 
-In this attack, a malicious SPO would try to flood the network by sending many messages at once. In that case, the network layer could detect that the throughput of messages originating from a SPO is above a threshold and consider it as a protocol violation, thus disconnecting the malicious peer. If a peer asks for N messages and receives more than N messages, then it would also be considered as a protocol violation. Also, the way mini-protocols are implemented allows to set a maximum message size.
+The mini-protocol limits the size of individual messages. A peer that returns more IDs or messages than requested commits a protocol violation.
 
 #### Network node handshaking
 
-A standalone network node will use its own `handshake`. It can introduce its own protocol parameters, but quite likely it will start with `NodeToNodeVersionData` tied to `NodeToNodeVersion`:
+DMQ peers negotiate the highest node-to-node version they both support.
+
+| Node-to-node version | Handshake key (CBOR integer) | Version notes |
+| -------------------- | ---------------------------- | ------------- |
+| `NodeToNodeV_1`      | `1`                          | Initial DMQ node-to-node protocol. |
+| `NodeToNodeV_2`      | `2`                          | Changed `sig-submission` so the receiving peer can start the exchange by requesting IDs and end it with `MsgDone`. |
+| `NodeToNodeV_3`      | `3`                          | Introduced in `dmq-node-0.8.0.0`. |
+
+All three versions encode `NodeToNodeVersionData` as the four-element CBOR array `[networkMagic, diffusionMode, peerSharing, query]`.
 
 ```hs
-data NodeToNodeVersion = NodeToNodeV_1 | NodeToNodeV_2
+data NodeToNodeVersion
+  = NodeToNodeV_1
+  | NodeToNodeV_2
+  | NodeToNodeV_3
   deriving (Eq, Ord, Show)
 
 data NodeToNodeVersionData = NodeToNodeVersionData
@@ -540,10 +549,10 @@ data NodeToNodeVersionData = NodeToNodeVersionData
   deriving (Show, Typeable, Eq)
 ```
 
-- `networkMagic`: this is used for debugging purpose and to make sure the network node runs on the right network (it should be different than the existing `networkMagic`s).
-- `diffusionMode`: this would be useful if there are initiator-only nodes, e.g. a network node running next to an edge node (a wallet).
-- `peerSharing`: this will be useful to implement peer sharing in the side network if this is needed.
-- `query`: this is useful for tools like `cardano-cli ping`.
+- `networkMagic` is an unsigned 32-bit integer identifying the DMQ network. Both peers must supply the same value.
+- `diffusionMode` is `true` for initiator-only mode and `false` for initiator-and-responder mode.
+- `peerSharing` is `0` for disabled and `1` for enabled.
+- `query` is a boolean used to request the supported versions, for example by `cardano-cli ping`.
 
 ### Local Message Submission mini-protocol
 
