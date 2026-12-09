@@ -46,8 +46,7 @@ The proposed solution is described in detail below.
 This specification proposes to create `3` new mini-protocols in the Cardano network layer:
 
 - `node-2-node`:
-  - [**Message Submission V2 mini-protocol**](#Message-Submission-v2-mini-protocol): Diffusion of messages on the Cardano network (version 2).
-  - [**Message Submission V1 mini-protocol**](#Message-Submission-v1-mini-protocol): Diffusion of messages on the Cardano network (version 1).
+  - The [**Message Submission mini-protocol**](#message-submission-mini-protocol) diffuses messages between network nodes.
 - `node-2-client`:
   - [**Local Message Submission mini-protocol**](#Local-Message-Submission-mini-protocol): Local submission of a message to be diffused by the Cardano network.
   - [**Local Message Notification mini-protocol**](#Local-Message-Notification-mini-protocol): Local notification of a message received from the Cardano network.
@@ -69,22 +68,14 @@ This specification proposes to create `3` new mini-protocols in the Cardano netw
 
 The node to node message submission protocol is used to transfer messages between full nodes. It follows a pull-based strategy where the inbound side asks for new messages and the outbound side returns them back. This protocol is designed to guard both sides against resource consumption attacks from the other side in a trustless setting.
 
+Message Submission uses mini-protocol number `11`. Its state machine and CBOR encoding depend on the negotiated [node-to-node version](#network-node-handshaking).
+
 > [!NOTE]
 > There exists a local message submission protocol which is used when the server trusts a local client as described in the [following section](#Local-Message-Submission-mini-protocol).
 
-#### Version differences
+#### `NodeToNodeV_2`
 
-The Message Submission V2 mini-protocol introduces the following improvements over V1:
-
-- **Simplified State Machine**: V2 eliminates the `StInit` state present in V1, reducing protocol complexity. This is possible because V2 reverses the agency model compared to V1.
-
-- **Reversed Agency Model**: In V1, the outbound side has agency in the `StInit` state and initiates the protocol with `MsgInit`. In V2, the inbound side has agency in the `StIdle` state and can immediately start requesting messages without requiring an initialization message.
-
-- **Reduced Message Types**: V2 eliminates the `MsgInit` message.
-
-- **Termination Agency**: In V1, the outbound side terminates the protocol with `MsgDone`. In V2, the inbound side has the agency to terminate the protocol with `MsgDone`.
-
-#### Message Submission V2 mini-protocol
+The inbound peer starts in `StIdle` and can request message IDs immediately or terminate with `MsgDone`.
 
 ##### State machine
 
@@ -104,6 +95,7 @@ stateDiagram-v2
   start:::White --> StIdle:::Green
   StIdle:::Green --> StMessageIdsBlocking:::Blue : MsgRequestMessageIdsBlocking
   StMessageIdsBlocking:::Blue --> StIdle:::Green : MsgReplyMessageIds
+  StMessageIdsBlocking:::Blue --> StIdle:::Green : MsgReplyNoMessageIds
   StIdle:::Green --> StMessageIdsNonBlocking:::Blue : MsgRequestMessageIdsNonBlocking
   StMessageIdsNonBlocking:::Blue --> StIdle:::Green : MsgReplyMessageIds
   StIdle:::Green --> StMessages:::Blue : MsgRequestMessages
@@ -115,8 +107,9 @@ stateDiagram-v2
 ##### Protocol messages
 
 - **MsgRequestMessageIdsNonBlocking(ack,req)**: The inbound side asks for new message ids and acknowledges old ids. The outbound side immediately replies (possible with an empty list).
-- **MsgRequestMessageIdsBlocking(ack,req)**: The inbound side asks for new messages ids and acknowledges old ids. The outbound side will block until new messages are available.
-- **MsgReplyMessageIds([(id,size)])**: The outbound side replies with a list of available messages. The list contains pairs of message ids and the corresponding size of the message in bytes. In the blocking case the reply is guaranteed to contain at least one message. In the non-blocking case, the reply may contain an empty list.
+- **MsgRequestMessageIdsBlocking(ack,req)** asks for new message IDs and acknowledges old IDs. The outbound side waits for IDs to become available or for the wait to time out.
+- **MsgReplyMessageIds([(id,size)])** lists the available message IDs and their sizes in bytes. The list must be non-empty for a blocking request and may be empty for a non-blocking request.
+- **MsgReplyNoMessageIds** ends the wait for a blocking request when no IDs are available. The inbound side regains agency in `StIdle`.
 - **MsgRequestMessages([id])**: The inbound side requests messages by sending a list of message-ids.
 - **MsgReplyMessages([messages])**: The outbound side replies with a list messages.
 - **MsgDone**: The inbound side terminates the mini-protocol.
@@ -127,6 +120,7 @@ stateDiagram-v2
 | ----------------------- | ------------------------------- | ----------- | ----------------------- |
 | StIdle                  | MsgRequestMessageIdsBlocking    | ack,req     | StMessageIdsBlocking    |
 | StMessageIdsBlocking    | MsgReplyMessageIds              | [(id,size)] | StIdle                  |
+| StMessageIdsBlocking    | MsgReplyNoMessageIds            |             | StIdle                  |
 | StIdle                  | MsgRequestMessageIdsNonBlocking | ack,req     | StMessageIdsNonBlocking |
 | StMessageIdsNonBlocking | MsgReplyMessageIds              | [(id,size)] | StIdle                  |
 | StIdle                  | MsgRequestMessages              | [id]        | StMessages              |
@@ -139,15 +133,17 @@ stateDiagram-v2
 messageSubmissionMessage
   = msgRequestMessageIds
   / msgReplyMessageIds
+  / msgReplyNoMessageIds
   / msgRequestMessages
   / msgReplyMessages
   / msgDone
 
 msgRequestMessageIds = [1, isBlocking, messageCount, messageCount]
 msgReplyMessageIds   = [2, [ *messageIdAndSize ] ]
-msgRequestMessages   = [3, messageIdList ]
-msgReplyMessages     = [4, messageList ]
-msgDone              = [5, ]
+msgReplyNoMessageIds = [3]
+msgRequestMessages   = [4, messageIdList ]
+msgReplyMessages     = [5, messageList ]
+msgDone              = [6]
 
 isBlocking = false / true
 messageCount = word16
@@ -158,7 +154,7 @@ messageIdList = [ * messageId ]
 messageList = [ * message ]
 messageSizeInBytes = word32
 kesSignature = bstr .size 448
-kesPeriod = word32
+kesPeriod = word64
 operationalCertificate = [ bstr .size 32, word64, word64, bstr .size 64 ]
 coldVerificationKey = bstr .size 32
 expiresAt = word32
@@ -184,7 +180,9 @@ word64 = uint .size 8; 8 bytes
 > [!NOTE]
 > Only indefinite-length CBOR lists of `messageIdAndSize`, `messageId` and `message` are supported inside `msgReplyMessageIds`, `msgRequestMessages` and `msgReplyMessages`.
 
-#### Message Submission V1 mini-protocol
+#### `NodeToNodeV_1`
+
+The outbound peer starts in `StInit` and sends `MsgInit` before the inbound peer can request message IDs. The outbound peer can terminate with `MsgDone` in response to a blocking ID request.
 
 ##### State machine
 
@@ -301,8 +299,6 @@ The mini-protocol is based on two pull-based operations:
 - the message consumer asks for message ids,
 - and uses these ids to request a batch of messages (which it has not received yet)
 
-In version 1, the outbound side is responsible for initiating the mini-protocol with a peer node, but the inbound side (i.e. the other node) is the one who asks for information.
-
 The outbound side maintains a limited size FIFO queue of outstanding messages for each of the inbound sides it is connected to, so does the inbound side with a mirror FIFO queue of message ids:
 
 - the inbound side asks for the next message ids and acknowledges for the previous message ids received (and removed from its queue).
@@ -313,15 +309,15 @@ The outbound side maintains a limited size FIFO queue of outstanding messages fo
 The protocol supports blocking and non-blocking requests:
 
 - the outbound side must reply immediately to a non-blocking request.
-- the inbound side must wait until the outbound side has at least one message available.
-- if the current queue of the inbound side is empty, it must use a blocking request and a non-blocking request otherwise.
+- for a blocking request, the inbound side waits for the outbound side's reply. On `NodeToNodeV_2`, the outbound side may reply with `MsgReplyNoMessageIds`.
+- the inbound side must use a blocking request if its queue will be empty after the acknowledgements in that request, and a non-blocking request otherwise.
 
 #### Protocol invariants
 
 ##### Outbound side
 
-- blocking request must be done if and only if the buffer of unacknowledged ids is empty (this also means that one cannot do a non-blocking request if the unacknowledged ids buffer is empty).
-- one cannot request `0` ids either through a blocking or a non-blocking request.
+- a blocking request must ask for at least one ID and acknowledge all remaining outstanding IDs.
+- a non-blocking request must leave at least one ID outstanding after acknowledgements. It may request zero new IDs if it acknowledges at least one.
 
 ##### Inbound side
 
