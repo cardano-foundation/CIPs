@@ -99,7 +99,8 @@ we have an upper limit of $k$ on the `BuiltinInteger`s we want to store;
 this is realistic in practically all cases. To store $n$
 `BuiltinInteger`s under the above scheme requires 
 
-$$n \cdot \left( \left\lceil \frac{\log_2(k)}{64} \right\rceil \cdot 64  + c\right)
+$$
+n \cdot \left( \left\lceil \frac{\log_2(k)}{64} \right\rceil \cdot 64  + c\right)
 $$
 
 bits, where $c$ denotes the constant overhead for each cons cell of
@@ -113,7 +114,8 @@ If we instead represented the same set as a
 [bitmap](https://en.wikipedia.org/wiki/Bit_array) based on
 `BuiltinByteString`, the amount of space required would instead be 
 
-$$\left\lceil \frac{k}{8} \right\rceil \cdot 8 + \left\lceil
+$$
+\left\lceil \frac{k}{8} \right\rceil \cdot 8 + \left\lceil
 \frac{\log_2(k)}{64} \right\rceil \cdot 64
 $$
 
