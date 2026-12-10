@@ -255,9 +255,7 @@ removal use version 1.0.0 or 1.1.0 and this proposal does not change their
 behaviour. New scripts may declare 1.2.0 and use Plutus without scope check.
 
 
-<!--
-
-(this commented text applies only if the scope check were to be guarded by PV
+<!-- (this commented text applies only if the scope check were to be guarded by PV
 instead of language version)
 
 Incoming transactions that were invalid due to a script failing the scope check
