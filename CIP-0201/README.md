@@ -271,9 +271,11 @@ For example, with *C* = 23, accepting the 23rd such link exhausts the budget unt
 
 **Provisional sizing recipe.** The budget must leave room for honest arrivals as well as adversarial ones. For the studied large-topic regime at *k* = 9 or 10, use the empirical candidate
 
-$$\widetilde m = \min\!\left(1,\frac{kB}{N_\text{T}-1}\right),\qquad
+$$
+\widetilde m = \min\!\left(1,\frac{kB}{N_\text{T}-1}\right),\qquad
 L=(1-\widetilde m)\left[k(1-\mu)+\frac{A}{B}\right],\qquad
-C_\text{candidate}=\left\lceil L+3.5\sqrt{L}\right\rceil.$$
+C_\text{candidate}=\left\lceil L+3.5\sqrt{L}\right\rceil.
+$$
 
 Here *L* estimates fresh incoming admissions, and $\widetilde m$ approximates the crossing probability. Size against the entire declared adversarial population, *A* = ⌈*μN*<sub>T</sub>⌉, with every adversarial identity dialling every eligible peer. A smaller coordinated budget requires a separately justified threat model. The ceiling rounds upward to an integer; 3.5 is an empirical coefficient for these pick counts, not a function established for arbitrary *k*.[^synthesis] Small topics use the [gate-off rule](#small-topics) instead.
 
@@ -1366,8 +1368,10 @@ $$\rho_C = \frac{\mathbb E\!\left[F_H\left(1-\min\!\left(1,\frac{C}{F_H+F_A}\rig
 Set the numerator's contribution to zero when there are no requests, and set *ρ*<sub>C</sub> = 0 when the denominator is zero. Expectations include the pool, pick and arrival distributions. Pools with *h* = 0 contribute zero to the correction, which is
 
 $$\sigma_\rho = mv + \bigl(v(1-m)+m(1-v)\bigr)(1-\rho),$$
-$$\Delta E_C = H\,\mathbb E_{h,a}\!\left[(1-\sigma_{\rho_C})^h-(1-\sigma_0)^h\right],\qquad
-\widehat p_\text{capped}=1-\exp\!\left[-(E_0+\Delta E_C)\right].$$
+$$
+\Delta E_C = H\,\mathbb E_{h,a}\!\left[(1-\sigma_{\rho_C})^h-(1-\sigma_0)^h\right],\qquad
+\widehat p_\text{capped}=1-\exp\!\left[-(E_0+\Delta E_C)\right].
+$$
 
 Thus *C* affects *ρ*<sub>C</sub>, which affects the predicted failure probability. The calculation reproduces E20's approximately 1.25 × 10⁻⁵ at *N* = 20,000, *S* = 4,000, *k* = 10, *B* = 500, *C* = 23. Evaluating it at the candidate *B* = 512, *C* = 24 gives approximately 8.26 × 10⁻⁶, against a baseline estimate of 5.37 × 10⁻⁶. These last values are newly evaluated model predictions; that profile has not been simulated.
 
