@@ -11,9 +11,9 @@ Proposed Solutions:
   - CIP-0140 | Ouroboros Peras - Faster Settlement: https://github.com/cardano-foundation/CIPs/tree/master/CIP-0140
   - CIP-0161 | Ouroboros Phalanx - Breaking Grinding Incentives: https://github.com/cardano-foundation/CIPs/tree/master/CIP-0161
 Discussions:
-  - Original PR: https://github.com/cardano-foundation/CIPs/pull/1065
+  - Original PR: https://github.com/cardano-foundation/CIPs/pull/922
 Created: 2024-09-30
-License: Apache-2.0
+License: CC-BY-4.0
 ---
 
 ## Abstract
