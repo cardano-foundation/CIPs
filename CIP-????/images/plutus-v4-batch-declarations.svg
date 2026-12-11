@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="230" viewBox="0 0 800 230" role="img" aria-labelledby="title desc">
+  <title id="title">The declaration seen in each of three Plutus V4 contexts</title>
+  <desc id="desc">SubTx A requests 0.4 ADA of funding from TopTx. SubTx B delegates a release of 1 ADA to TopTx. Their contributions, plus zero other change, give a net release of 0.6 ADA in the TopTx context. The signed refund index is TopTx output 0.</desc>
+  <style>
+    text { font-family: Barlow, "Helvetica Neue", Arial, sans-serif; fill: #20303b; }
+    .scope { font-size: 16px; font-weight: 600; }
+    .code { font: 15px "SFMono-Regular", Consolas, monospace; fill: #485f6e; }
+    .amount { font-size: 21px; font-weight: 600; }
+    .note { font-size: 17px; }
+    .warm { fill: #8d3d32; }
+  </style>
+  <rect width="800" height="230" fill="#fff"/>
+  <text x="12" y="24" class="scope">SubTx A context</text>
+  <rect x="12" y="34" width="321" height="67" rx="5" fill="#edf3f6" stroke="#b6c9d2"/>
+  <text x="26" y="61" class="amount">Request 0.4 ADA from TopTx</text>
+  <text x="26" y="86" class="code">SubTxRequestFromTopTx</text>
+  <text x="12" y="143" class="scope">SubTx B context</text>
+  <rect x="12" y="153" width="321" height="67" rx="5" fill="#edf3f6" stroke="#b6c9d2"/>
+  <text x="26" y="180" class="amount">Delegate a 1 ADA release</text>
+  <text x="26" y="205" class="code">SubTxRelease · DelegateToTopTx</text>
+
+  <path d="M333 68h31v119h-31 M364 127h39m-7-5 7 5-7 5" fill="none" stroke="#788d99" stroke-width="1.6"/>
+  <text x="413" y="58" class="scope">TopTx context · whole batch</text>
+  <rect x="413" y="68" width="375" height="118" rx="5" fill="#fbefec" stroke="#d9b6b0"/>
+  <text x="428" y="99" class="amount warm">Release 0.6 ADA</text>
+  <text x="428" y="125" class="code">TopTxRelease</text>
+  <path d="M428 138h344" stroke="#dfc8c3"/>
+  <text x="428" y="166" class="note">Refund to TopTx output 0</text>
+</svg>

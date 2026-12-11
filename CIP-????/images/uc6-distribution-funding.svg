@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="282" viewBox="0 0 560 282" role="img" aria-labelledby="title desc">
+  <title id="title">Funding three token outputs</title>
+  <desc id="desc">Alice’s input releases 2 ADA. Alice or a sponsor adds 4 ADA, bringing the total deposit funding to 6 ADA. Bob, Carol and Dan each receive one token and zero ADA in the payment value, with a separate 2 ADA deposit for each output.</desc>
+  <style>
+    text { font-family: Barlow, "Helvetica Neue", Arial, sans-serif; fill: #20303b; }
+    .label { font-size: 19px; }
+    .amount { font-size: 25px; font-weight: 700; }
+    .deposit { fill: #99372f; }
+    .payment { font-size: 19px; font-weight: 600; }
+    .route { fill: none; stroke: #a66155; stroke-width: 2; stroke-linejoin: round; }
+  </style>
+  <rect width="560" height="282" rx="8" fill="#fff"/>
+
+  <g text-anchor="middle">
+    <rect x="8" y="8" width="248" height="74" rx="7" fill="#f0f4f6"/>
+    <text x="132" y="34" class="label">Alice’s input releases</text>
+    <text x="132" y="66" class="amount">2 ADA</text>
+    <text x="280" y="55" class="amount">+</text>
+    <rect x="304" y="8" width="248" height="74" rx="7" fill="#f0f4f6"/>
+    <text x="428" y="34" class="label">Alice or a sponsor adds</text>
+    <text x="428" y="66" class="amount">4 ADA</text>
+  </g>
+
+  <path class="route" d="M132 82v14h296V82 M280 96v15"/>
+  <rect x="115" y="111" width="330" height="43" rx="7" fill="#fbf0ee"/>
+  <text x="280" y="140" text-anchor="middle" class="deposit" font-size="22" font-weight="700">6 ADA for three deposits</text>
+  <path class="route" d="M280 154v24 M96 178v-12h368v12"/>
+
+  <g text-anchor="middle">
+    <g transform="translate(8 178)">
+      <rect width="176" height="96" rx="7" fill="#fff" stroke="#bccbd3"/>
+      <text x="88" y="24" class="label">Bob</text>
+      <text x="88" y="52" class="payment">1 token · 0 ADA</text>
+      <text x="88" y="80" class="label deposit">2 ADA deposit</text>
+    </g>
+    <g transform="translate(192 178)">
+      <rect width="176" height="96" rx="7" fill="#fff" stroke="#bccbd3"/>
+      <text x="88" y="24" class="label">Carol</text>
+      <text x="88" y="52" class="payment">1 token · 0 ADA</text>
+      <text x="88" y="80" class="label deposit">2 ADA deposit</text>
+    </g>
+    <g transform="translate(376 178)">
+      <rect width="176" height="96" rx="7" fill="#fff" stroke="#bccbd3"/>
+      <text x="88" y="24" class="label">Dan</text>
+      <text x="88" y="52" class="payment">1 token · 0 ADA</text>
+      <text x="88" y="80" class="label deposit">2 ADA deposit</text>
+    </g>
+  </g>
+</svg>
