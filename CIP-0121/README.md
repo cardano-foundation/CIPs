@@ -12,7 +12,7 @@ Implementors:
 Discussions:
     - Original PR: https://github.com/cardano-foundation/CIPs/pull/624
 Created: 2023-11-17
-License: CC-BY-4.0
+License: Apache-2.0
 ---
 
 ## Abstract
@@ -553,5 +553,4 @@ the upcoming V3 release.
 
 This CIP is licensed under the [Apache-2.0][Apache-2.0] license.
 
-[CC-BY-4.0]: https://creativecommons.org/licenses/by/4.0/legalcode
 [Apache-2.0]: http://www.apache.org/licenses/LICENSE-2.0
