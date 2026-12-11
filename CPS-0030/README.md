@@ -289,5 +289,5 @@ Below a non-exhaustive list of open questions that come at this stage:
 
 ## Copyright
 
-This CPS is licensed under
-[Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0).
+This CIP is licensed under
+[CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/legalcode).
