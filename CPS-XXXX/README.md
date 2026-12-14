@@ -1,6 +1,6 @@
 ---
 CPS: "?"
-Title: Cardano contracts cannot hold keys or control external assets
+Title: Contracts cannot keep secrets
 Category: Tools
 Status: Open
 Authors:
