@@ -31,9 +31,9 @@ Any application whose outcome is "a signature under key K on message m" therefor
 
 ### What this costs today
 
-The key holder becomes the application's security. In the two largest 2022 bridge failures of this shape, attackers obtained 5 of the 9 Ronin validator keys (~USD 625M) and 2 of the 5 Harmony Horizon multisig keys (~USD 100M) [Ronin, Harmony]. By August 2022, Chainalysis counted about USD 2B stolen across 13 bridge attacks, 69% of all funds stolen that year [Chainalysis22]. In January 2024, Orbit Bridge lost ~USD 81M after attackers reportedly compromised 7 of its 10 multisig signers [Orbit]. The vector is not specific to bridges: in February 2025, ~USD 1.5B was taken from Bybit by subverting the signers of a multisig wallet, and private-key compromises at centralized services accounted for 88% of all value stolen in Q1 2025 [Chainalysis25].
+The key holder becomes the application's security. In the two largest 2022 bridge failures of this shape, attackers obtained 5 of the 9 Ronin validator keys (~USD 625M) and 2 of the 5 Harmony Horizon multisig keys (~USD 100M) [^Ronin][^Harmony]. By August 2022, Chainalysis counted about USD 2B stolen across 13 bridge attacks, 69% of all funds stolen that year [^Chainalysis22]. In January 2024, Orbit Bridge lost ~USD 81M after attackers reportedly compromised 7 of its 10 multisig signers [^Orbit]. The vector is not specific to bridges: in February 2025, ~USD 1.5B was taken from Bybit by subverting the signers of a multisig wallet, and private-key compromises at centralized services accounted for 88% of all value stolen in Q1 2025 [^Chainalysis25].
 
-Bitcoin–Cardano bridges available today follow the same pattern. In Rosen Bridge, external-chain funds sit in an m-of-n wallet controlled by a predefined set of Guards, and safety holds only while fewer than m Guards are corrupted [Rosen]. The stake securing Cardano's ledger does not secure the BTC; a handful of named signers do.
+Bitcoin–Cardano bridges available today follow the same pattern. In Rosen Bridge, external-chain funds sit in an m-of-n wallet controlled by a predefined set of Guards, and safety holds only while fewer than m Guards are corrupted [^Rosen]. The stake securing Cardano's ledger does not secure the BTC; a handful of named signers do.
 
 ### Why the stake-weighted population is not yet an answer
 
@@ -44,8 +44,8 @@ The obvious remedy is threshold cryptography across Cardano's stake-weighted pop
 
 Two research lines each resolve half of this:
 
-1. **Hidden committees** (YOSO) [Benhamouda+20; Gentry+21; Canetti+23] conceal who holds a role until it acts, leaving nobody to target. But the nomination step that hides members amplifies adversarial representation, capping tolerable adversarial stake near 29% and forcing large committees: for 25% adversarial stake and failure probability 2<sup>-128</sup>, the analyses of [Benhamouda+20] and [Kędzior+26] require roughly 24,600 and 11,300 members, respectively (5,800 and 2,600 at 2<sup>-30</sup>).
-2. **Stake-aware selection** (Fait Accompli) [Gaži+23] exploits skewed real-world stake distributions: seats are assigned deterministically to large holders, and only the tail is sampled. Committees shrink sharply, and a variant is used for relay selection in Alpenglow's block dissemination, Rotor [Alpenglow]. But deterministic seats publicly name future role holders, which is exactly what hidden-committee security forbids.
+1. **Hidden committees** (YOSO) [^Benhamouda20][^Gentry21][^Canetti23] conceal who holds a role until it acts, leaving nobody to target. But the nomination step that hides members amplifies adversarial representation, capping tolerable adversarial stake near 29% and forcing large committees: for 25% adversarial stake and failure probability 2<sup>-128</sup>, the analyses of [^Benhamouda20] and [^Kedzior26] require roughly 24,600 and 11,300 members, respectively (5,800 and 2,600 at 2<sup>-30</sup>).
+2. **Stake-aware selection** (Fait Accompli) [^Gazi23] exploits skewed real-world stake distributions: seats are assigned deterministically to large holders, and only the tail is sampled. Committees shrink sharply, and a variant is used for relay selection in Alpenglow's block dissemination, Rotor [^Alpenglow]. But deterministic seats publicly name future role holders, which is exactly what hidden-committee security forbids.
 
 No published or deployed approach provides committees that are simultaneously small on Cardano's actual stake distribution, hidden from an adaptive adversary, and able to maintain a long-lived key. Until one exists, Cardano applications cannot control external assets or credentials without re-introducing a trusted intermediary.
 
@@ -131,15 +131,15 @@ A fixed, named set holds k-of-n keys (e.g., Rosen Guards). More transparent than
 
 #### External threshold-signing networks
 
-Some ecosystems already offer threshold Schnorr as a service; on the Internet Computer, a production BIP-340 key is threshold-shared across a high-replication subnet (34+ nodes) and reshared to a backup subnet [ICP]. This demonstrates demand and feasibility, but the node set is public, permissioned, and small.
+Some ecosystems already offer threshold Schnorr as a service; on the Internet Computer, a production BIP-340 key is threshold-shared across a high-replication subnet (34+ nodes) and reshared to a backup subnet [^ICP]. This demonstrates demand and feasibility, but the node set is public, permissioned, and small.
 
 #### Threshold signing across the SPO set
 
-BIFROST is the closest existing effort to securing external assets with Cardano’s stake [BIFROST; Heimdall]. Each epoch, registered SPOs run a FROST DKG, with the threshold set so that any group able to sign holds more than 51% of the registered stake; a federation key signs at launch and keeps a timelocked fallback path afterwards. Because every registered SPO signs, rather than a sampled committee, there is no small set to target, but the design sits at the other end of the trade-off above: every SPO takes part in every round, liveness becomes more fragile as stake skews, and the 51% is relative to registered rather than total stake, so the guarantee is only as strong as adoption. Keys are regenerated every epoch, so deposit and treasury addresses change and each handoff moves the treasury on Bitcoin. The signing set signs only protocol-defined messages (treasury movements and its own key rotations), not arbitrary messages authorized by a contract.
+BIFROST is the closest existing effort to securing external assets with Cardano’s stake [^BIFROST][^Heimdall]. Each epoch, registered SPOs run a FROST DKG, with the threshold set so that any group able to sign holds more than 51% of the registered stake; a federation key signs at launch and keeps a timelocked fallback path afterwards. Because every registered SPO signs, rather than a sampled committee, there is no small set to target, but the design sits at the other end of the trade-off above: every SPO takes part in every round, liveness becomes more fragile as stake skews, and the 51% is relative to registered rather than total stake, so the guarantee is only as strong as adoption. Keys are regenerated every epoch, so deposit and treasury addresses change and each handoff moves the treasury on Bitcoin. The signing set signs only protocol-defined messages (treasury movements and its own key rotations), not arbitrary messages authorized by a contract.
 
 #### BitVM-family bridges
 
-BitVM1, X, 2, and 3 [Aumayr+24, Lerner+24, Woll+25, Woll+26], or designs such as IOG's Cardinal [Aumayr+25] reduce peg-out trust to a single honest operator. They secure a specific Bitcoin bridge well, but rely on pre-signed transaction graphs as well as specific operator/signer sets, and cannot sign arbitrary contract-authorized messages; the second to fifth use cases remain out of reach.
+BitVM1, X, 2, and 3 [^Aumayr24][^Lerner24][^Woll25][^Woll26], or designs such as IOG's Cardinal [^Aumayr25] reduce peg-out trust to a single honest operator. They secure a specific Bitcoin bridge well, but rely on pre-signed transaction graphs as well as specific operator/signer sets, and cannot sign arbitrary contract-authorized messages; the second to fifth use cases remain out of reach.
 
 #### Hash time-locked swaps
 
@@ -147,7 +147,7 @@ Trustless exchange between two online parties. They solve trading, not custody: 
 
 #### Mithril
 
-Mithril uses stake-based threshold multisignatures to certify Cardano state [Mithril]. It shows that stake-weighted cryptography can be layered on Cardano without consensus changes, but it holds no shared secret key, signs protocol-determined chain state rather than contract-authorized messages, and its certificates are not standard signatures, so they cannot be verified by Bitcoin or other external systems.
+Mithril uses stake-based threshold multisignatures to certify Cardano state [^Mithril]. It shows that stake-weighted cryptography can be layered on Cardano without consensus changes, but it holds no shared secret key, signs protocol-determined chain state rather than contract-authorized messages, and its certificates are not standard signatures, so they cannot be verified by Bitcoin or other external systems.
 
 #### Hidden-committee protocols from the literature
 
@@ -173,7 +173,7 @@ Are Schnorr-family signatures (BIP-340, Ed25519) with derived keys sufficient fo
 
 ### Incentives
 
-Should operators be paid per request, per epoch, or per verified work, and how are inactivity and misbehavior penalized on-chain [Chaidos+24]?
+Should operators be paid per request, per epoch, or per verified work, and how are inactivity and misbehavior penalized on-chain [^Chaidos24]?
 
 ### Integration
 
@@ -181,31 +181,31 @@ Beyond the registration, intake and fee logic assumed under Constraints, which P
 
 ## References
 
-- [Alpenglow] Q. Kniep, J. Sliwinski, R. Wattenhofer. [Solana Alpenglow Consensus. Anza white paper v1.1](https://www.scribd.com/document/993998991/Solana-Alpenglow-White-Paper-v1-1), 2025.
-- [Aumayr+24] L. Aumayr et al. [BitVM: Quasi-Turing Complete Computation on Bitcoin](https://eprint.iacr.org/2024/1995). AFT 2026.
-- [Aumayr+25] L. Aumayr, J. Diaz, D. Jetchev, A. Kiayias. [Cardinal: Bridging Bitcoin with Ownership Preservation](https://eprint.iacr.org/2025/2196).
-- [Benhamouda+20] F. Benhamouda et al. [Can a Public Blockchain Keep a Secret?](https://eprint.iacr.org/2020/464) TCC 2020.
-- [BIFROST] FluidTokens. [BIFROST bridge documentation](https://github.com/FluidTokens/ft-bifrost-bridge/blob/main/documentation/technical_documentation.md).
-- [BIP-119](https://github.com/bitcoin/bips/blob/master/bip-0119.mediawiki) (OP_CHECKTEMPLATEVERIFY), [BIP-340](https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki) (Schnorr signatures for secp256k1), [BIP-345](https://github.com/bitcoin/bips/blob/master/bip-0345.mediawiki) (OP_VAULT), [RFC 9591](https://www.rfc-editor.org/info/rfc9591/) (FROST).
-- [Canetti+23] R. Canetti, S. Kolby, D. Ravi, E. Soria-Vazquez, S. Yakoubov. [Taming Adaptivity in YOSO Protocols: The Modular Way](https://eprint.iacr.org/2023/1077). TCC 2023.
-- [Chaidos+24] P. Chaidos, A. Kiayias, E. Markakis. [Blockchain Participation Games](https://arxiv.org/abs/2312.02769). WINE 2024.
-- [Chainalysis22] Chainalysis. [Vulnerabilities in Cross-chain Bridge Protocols Emerge as Top Security Risk](https://blog.chainalysis.com/reports/cross-chain-bridge-hacks-2022/). Aug 2022.
-- [Chainalysis25] Chainalysis. [North Korea Drives Record $2 Billion Crypto Theft Year, Pushing All-Time Total to $6.75 Billion](https://www.chainalysis.com/blog/crypto-hacking-stolen-funds-2026/). December 2025.
-- [[CIP-0049](https://cips.cardano.org/cip/CIP-0049)] ECDSA and Schnorr signatures in Plutus Core.
-- [[CIP-1694](https://cips.cardano.org/cip/CIP-1694)] A First Step Towards On-Chain Decentralized Governance.
-- [Gaži+23] P. Gaži, A. Kiayias, A. Russell. [Fait Accompli Committee Selection: Improving the Size-Security Tradeoff of Stake-Based Committees](https://eprint.iacr.org/2023/1273). ACM CCS 2023.
-- [Gentry+21] C. Gentry et al. [YOSO: You Only Speak Once](https://eprint.iacr.org/2021/210). CRYPTO 2021.
-- [Harmony] rekt.news. [Harmony Bridge - REKT](https://rekt.news/harmony-rekt). June 2022.
-- [Heimdall] Heimdall: [SPO program for the Bifrost bridge](https://github.com/lantr-io/heimdall).
-- [ICP] DFINITY. [Chain-key cryptography](https://docs.internetcomputer.org/concepts/chain-key-cryptography/).
-- [Kędzior+26] P. Kędzior, M. Mielniczuk, D. Venturi. [Towards Practical Committee Sizes in YOSO MPC](https://eprint.iacr.org/2026/919). CRYPTO 2026.
-- [Lerner+24] S. D. Lerner et al. [BitVMX: A CPU for Universal Computation on Bitcoin](https://arxiv.org/abs/2405.06842).
-- [Mithril] P. Chaidos, A. Kiayias. [Mithril: Stake-based Threshold Multisignatures](https://eprint.iacr.org/2021/916). CANS 2024.
-- [Orbit] Blockworks. [$80M lost in first hack of 2024](https://blockworks.com/news/80-million-lost-orbit-bridge). January 2024.
-- [Ronin] rekt.news. [Ronin Network - REKT](https://rekt.news/ronin-rekt). March 2022. 
-- [Rosen] Ergo Platform. [Rosen Bridge: Concepts and Assumptions](https://docs.ergoplatform.com/eco/rosen/concepts-assumptions/).
-- [Woll+25] R. L. Woll et al. [Bridging Bitcoin to Second Layers via BitVM2](https://eprint.iacr.org/2025/1158). USENIX Security 2026.
-- [Woll+26] R. L. Woll et al. [BitVM3: Efficient Bitcoin Bridges via Garbled Circuits](https://eprint.iacr.org/2026/933). ACM CCS 2026.
+- [^Alpenglow]: Q. Kniep, J. Sliwinski, R. Wattenhofer. [Solana Alpenglow Consensus. Anza white paper v1.1](https://www.scribd.com/document/993998991/Solana-Alpenglow-White-Paper-v1-1), 2025.
+- [^Aumayr24]: L. Aumayr et al. [BitVM: Quasi-Turing Complete Computation on Bitcoin](https://eprint.iacr.org/2024/1995). AFT 2026.
+- [^Aumayr25]: L. Aumayr, J. Diaz, D. Jetchev, A. Kiayias. [Cardinal: Bridging Bitcoin with Ownership Preservation](https://eprint.iacr.org/2025/2196).
+- [^Benhamouda20]: F. Benhamouda et al. [Can a Public Blockchain Keep a Secret?](https://eprint.iacr.org/2020/464) TCC 2020.
+- [^BIFROST]: FluidTokens. [BIFROST bridge documentation](https://github.com/FluidTokens/ft-bifrost-bridge/blob/main/documentation/technical_documentation.md).
+- [^BIP-119]: [BIP-119](https://github.com/bitcoin/bips/blob/master/bip-0119.mediawiki) (OP_CHECKTEMPLATEVERIFY), [BIP-340](https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki) (Schnorr signatures for secp256k1), [BIP-345](https://github.com/bitcoin/bips/blob/master/bip-0345.mediawiki) (OP_VAULT), [RFC 9591](https://www.rfc-editor.org/info/rfc9591/) (FROST).
+- [^Canetti23]: R. Canetti, S. Kolby, D. Ravi, E. Soria-Vazquez, S. Yakoubov. [Taming Adaptivity in YOSO Protocols: The Modular Way](https://eprint.iacr.org/2023/1077). TCC 2023.
+- [^Chaidos24]: P. Chaidos, A. Kiayias, E. Markakis. [Blockchain Participation Games](https://arxiv.org/abs/2312.02769). WINE 2024.
+- [^Chainalysis22]: Chainalysis. [Vulnerabilities in Cross-chain Bridge Protocols Emerge as Top Security Risk](https://blog.chainalysis.com/reports/cross-chain-bridge-hacks-2022/). Aug 2022.
+- [^Chainalysis25]: Chainalysis. [North Korea Drives Record $2 Billion Crypto Theft Year, Pushing All-Time Total to $6.75 Billion](https://www.chainalysis.com/blog/crypto-hacking-stolen-funds-2026/). December 2025.
+- [^CIP-0049]: [CIP-0049](https://cips.cardano.org/cip/CIP-0049) ECDSA and Schnorr signatures in Plutus Core.
+- [^CIP-1694]: [CIP-1694](https://cips.cardano.org/cip/CIP-1694) A First Step Towards On-Chain Decentralized Governance.
+- [^Gazi23]: P. Gaži, A. Kiayias, A. Russell. [Fait Accompli Committee Selection: Improving the Size-Security Tradeoff of Stake-Based Committees](https://eprint.iacr.org/2023/1273). ACM CCS 2023.
+- [^Gentry21]: C. Gentry et al. [YOSO: You Only Speak Once](https://eprint.iacr.org/2021/210). CRYPTO 2021.
+- [^Harmony]: rekt.news. [Harmony Bridge - REKT](https://rekt.news/harmony-rekt). June 2022.
+- [^Heimdall]: Heimdall: [SPO program for the Bifrost bridge](https://github.com/lantr-io/heimdall).
+- [^ICP]: DFINITY. [Chain-key cryptography](https://docs.internetcomputer.org/concepts/chain-key-cryptography/).
+- [^Kedzior26]: P. Kędzior, M. Mielniczuk, D. Venturi. [Towards Practical Committee Sizes in YOSO MPC](https://eprint.iacr.org/2026/919). CRYPTO 2026.
+- [^Lerner24]: S. D. Lerner et al. [BitVMX: A CPU for Universal Computation on Bitcoin](https://arxiv.org/abs/2405.06842).
+- [^Mithril]: P. Chaidos, A. Kiayias. [Mithril: Stake-based Threshold Multisignatures](https://eprint.iacr.org/2021/916). CANS 2024.
+- [^Orbit]: Blockworks. [$80M lost in first hack of 2024](https://blockworks.com/news/80-million-lost-orbit-bridge). January 2024.
+- [^Ronin]: rekt.news. [Ronin Network - REKT](https://rekt.news/ronin-rekt). March 2022. 
+- [^Rosen]: Ergo Platform. [Rosen Bridge: Concepts and Assumptions](https://docs.ergoplatform.com/eco/rosen/concepts-assumptions/).
+- [^Woll25]: R. L. Woll et al. [Bridging Bitcoin to Second Layers via BitVM2](https://eprint.iacr.org/2025/1158). USENIX Security 2026.
+- [^Woll26]: R. L. Woll et al. [BitVM3: Efficient Bitcoin Bridges via Garbled Circuits](https://eprint.iacr.org/2026/933). ACM CCS 2026.
 
 ## Acknowledgments
 
