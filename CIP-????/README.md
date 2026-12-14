@@ -9,8 +9,10 @@ Authors:
   - Jesus Diaz Vico <jesus.diazvico@iog.io>
   - Christian Badertscher <christian.badertscher@iog.io>
   - Raphael Toledo <raphael.toledo@iog.io>
-Implementors: N/A
+Implementors: []
 Discussions:
+Solution To:
+  - CPS-0030: https://github.com/cardano-foundation/CIPs/tree/master/CPS-0030
 Created: 2026-11-16
 License: CC-BY-4.0
 ---
@@ -33,6 +35,38 @@ bottlenecks require further research. The CIP provides a shared, revisable
 baseline for broad community and focused engineering discussion, from
 which component CIPs can develop concrete specifications. Final primitive
 selection, activation dates and treatment of unmigrated funds remain open.
+
+<details>
+  <summary><h2>Table of contents</h2></summary>
+
+- [1. Abstract](#1-abstract)
+- [2. Motivation: why is this CIP necessary?](#2-motivation-why-is-this-cip-necessary)
+  - [2.1 The migration problem](#21-the-migration-problem)
+  - [2.2 Purpose, scope and intended outcome](#22-purpose-scope-and-intended-outcome)
+- [3. Technical assessment](#3-technical-assessment)
+  - [3.1 Protection goals](#31-protection-goals)
+  - [3.2 Cardano components and quantum exposure](#32-cardano-components-and-quantum-exposure)
+  - [3.3 PQ signature candidates and trade-offs](#33-pq-signature-candidates-and-trade-offs)
+  - [3.4 Performance impact of PQ migration](#34-performance-impact-of-pq-migration)
+  - [3.5 Readiness for migration design](#35-readiness-for-migration-design)
+- [4. Specification: component migration paths](#4-specification-component-migration-paths)
+  - [4.1 Pool identities, cold keys and operational certificates](#41-pool-identities-cold-keys-and-operational-certificates)
+  - [4.2 Block signing and key-evolving signatures (KES)](#42-block-signing-and-key-evolving-signatures-kes)
+  - [4.3 Slot leader election and randomness](#43-slot-leader-election-and-randomness)
+  - [4.4 Payment and stake credentials](#44-payment-and-stake-credentials)
+  - [4.5 Governance credentials](#45-governance-credentials)
+  - [4.6 Native scripts and Plutus](#46-native-scripts-and-plutus)
+  - [4.7 Recovery mechanisms for unmigrated credentials](#47-recovery-mechanisms-for-unmigrated-credentials)
+  - [4.8 Historical verification and checkpoints](#48-historical-verification-and-checkpoints)
+- [5. Rationale: how does this CIP achieve its goals?](#5-rationale-how-does-this-cip-achieve-its-goals)
+  - [5.1 Open questions and research priorities](#51-open-questions-and-research-priorities)
+- [6. Path to Active](#6-path-to-active)
+  - [6.1 Acceptance criteria](#61-acceptance-criteria)
+  - [6.2 Implementation plan](#62-implementation-plan)
+- [7. References](#7-references)
+- [8. Copyright](#8-copyright)
+
+</details>
 
 ## 2. Motivation: why is this CIP necessary?
 
@@ -131,9 +165,8 @@ projections of storage, transaction capacity and block diffusion. The
 [strategic roadmap][roadmap-paper] covers wider coordination and policy
 considerations.
 
-The proposal responds to the Cardano Problem Statements
-[CPS-0030, Quantum-secure settlement layer][cps30] and
-[CPS-0027, Approaches to post-quantum signatures][cps27]. The CIP also
+The proposal responds to the Cardano Problem Statement
+[CPS-0030, Quantum-secure settlement layer][cps30]. The CIP also
 considers the changes needed in scripts, wallets and related protocols to
 support migration. Migration of applications, bridges, partner chains and
 scaling protocols is outside this CIP's scope and would need separate
@@ -145,7 +178,7 @@ with revisions as evidence develops. Component deployment would build on
 the resulting specifications, security review and integrated testing,
 alongside the applicable governance decisions.
 
-## 3. Technical context
+## 3. Technical assessment
 
 The changes required for PQ migration span Cardano's consensus, ledger,
 networking and supporting infrastructure. This CIP focuses on cryptographic
@@ -179,7 +212,8 @@ the proposed replacements and migration paths.
 
 *Table 1. Protection goals by component.*
 
-These goals may be reached at different stages. For example, PQ signatures
+The migration needs to address all these goals, although they may be reached
+at different stages. For example, PQ signatures
 can protect payment credentials while consensus components remain
 vulnerable. Each migration path should explain what protection it achieves,
 which other components it depends on and what remains exposed.
@@ -187,7 +221,7 @@ which other components it depends on and what remains exposed.
 ### 3.2 Cardano components and quantum exposure
 
 Cardano uses cryptography in block headers and transactions.
-Headers establish who produced a block and whether that
+Headers establish which pool produced a block and whether that pool was elected to do so.
 pool was eligible to produce it. Transaction witnesses supply the verification keys,
 signatures or scripts needed to authorize ledger actions. These roles
 place different requirements on their PQ replacements, as assessed in
@@ -196,13 +230,13 @@ place different requirements on their PQ replacements, as assessed in
 
 | Component | Current role | Quantum exposure | Replacement direction | Main constraints |
 | --- | --- | --- | --- | --- |
-| Pool cold keys and operational certificates (OpCerts) | Ed25519 cold keys authorize pool management and certify block-signing keys. The cold public-key hash defines the pool ID. | Key recovery allows forged certificates and pool-management actions. | PQ cold signatures with a mechanism to preserve pool identity. | Infrequent signing, but certificate bytes repeat in every header. Preserve identity and delegations. |
+| Pool cold keys and operational certificates (OpCerts) | Ed25519 cold keys authorize pool management and certify block-signing keys. The cold public-key hash defines the pool ID. | Key recovery allows forged certificates and pool-management actions. | PQ cold signatures with replacement keys bound to existing pool IDs. | Cold signing is infrequent, but OpCerts are currently included in every block header. Preserve the existing pool ID and delegations to it when replacing the cold key. |
 | Block signing | Key-evolving signatures (KES) over Ed25519 authenticate headers. Evolving the secret key and erasing old secrets protects earlier signing periods. | Public keys exposed in KES signatures allow recovery of period signing keys, including for past periods. | PQ KES constructions preserving key evolution and erasure. | One signature per header, fast verification and safe signer state through restarts and recovery. |
 | Slot leader election and randomness | A verifiable random function (VRF) lets a pool privately check slot eligibility and publish a proof. Its outputs also contribute to epoch randomness. | Recovering a pool's VRF secret key exposes its leader schedule and lets an attacker compute its VRF outputs and proofs. | A practical PQ VRF remains a research dependency. Alternative leader-election designs need separate analysis. | VRF output unpredictability and uniqueness, proof size, verification cost and resistance to epoch randomness manipulation. |
 | Payment credentials | Ed25519 key witnesses authorize spending. | Recovery of an exposed key enables unauthorized spending. | PQ key credentials. | Witness size, transaction capacity, fees and wallet recovery. |
 | Stake credentials | Ed25519 key witnesses authorize delegation and reward withdrawals. Stake credentials also identify pool owners and pool reward accounts. | Forged actions can redirect delegation or steal rewards. | PQ stake credentials, with delegation re-established during fund migration. | Keep stake snapshots, links to funds, delegation and rewards consistent during migration. |
 | Governance credentials | Delegated representatives (DReps) and Constitutional Committee members use credentials separate from payment and stake credentials. | Key recovery enables forged votes or credential-management actions. | PQ credentials for each governance role. | Separate registration and replacement rules, including the committee's cold/hot credential roles. |
-| Script signature checks | Native scripts use Ed25519. Plutus provides builtins for Ed25519 and for [ECDSA/Schnorr over secp256k1][cip49]. | Forged signatures can authorize spending or other actions protected by those checks. | New PQ verification builtins to help existing applications migrate. | Signature and key sizes, verification costs and existing applications' upgrade paths. |
+| Script signature checks | Native scripts use Ed25519. Plutus provides builtins for Ed25519 and for [ECDSA/Schnorr over secp256k1][cip49], plus [BLS12-381 operations](https://cips.cardano.org/cip/CIP-0381) that enable BLS signature verification. | Forged signatures can authorize spending or other actions protected by those checks. | New PQ verification builtins to help existing applications migrate. | Signature and key sizes, verification costs and existing applications' upgrade paths. |
 | Historical verification | Old headers and transactions establish the chain history and earlier key registrations. | Forged historical signatures and proofs can support competing histories. | PQ-authenticated checkpoints of chain history. | Establish an authentic checkpoint that new nodes can trust. |
 
 *Table 2. Cardano components, their quantum exposure and replacement directions.*
@@ -216,7 +250,8 @@ authorized by these scripts feasible even today without changes to the Cardano
 protocol.
 
 Hashes need a separate assessment. They identify keys and scripts, commit
-to block and transaction data, and support key evolution. Their security
+to block headers, block bodies and transaction data, and support key
+evolution. Their security
 against quantum attacks depends on the required hash property, output
 length and construction. Each use needs review before deciding whether
 its parameters or algorithm must change.
@@ -332,7 +367,7 @@ Different Cardano components have their own security and operational requirement
 Section 4 discusses these requirements and the corresponding migration
 trade-offs.
 
-### 3.4 Benchmarking Cardano under PQ primitives
+### 3.4 Performance impact of PQ migration
 
 The larger PQ keys and signatures are one of the main constraints on PQ
 migration. A blockchain has limits on how much data it can propagate
@@ -373,36 +408,41 @@ This subsection summarizes the main insights obtained from the experiments.
 The full results and descriptions of the methods are available
 in the [PQ performance assessment report][benchmarks].
 
-#### Transaction capacity and storage
+#### 3.4.1 Transaction capacity and storage
 
 Larger transaction witnesses have the greatest performance impact among
-the replacements we examined. To estimate this impact, we take a sample
-of mainnet transactions and recalculate their sizes with larger witnesses.
-Each 96-byte public-key-and-signature pair is replaced with a chosen PQ
-payload size, keeping the number of witnesses and all other transaction
-data unchanged. The sample has an average of 1.41 key witnesses per
-transaction. We then compare the original and projected average sizes to
-estimate how much transaction capacity remains under the same block body
-limit, and count how many transactions exceed the individual size limit.
+the replacements we examined. To estimate this impact, we analyzed
+60,334 transactions from 11,000 sampled mainnet blocks spanning
+May–September 2026. The sampled transactions have
+an average size of 1,164 bytes and an average of 1.41 signatures each.
 
-| PQ witness size | Projected capacity retained | Transactions exceeding 16,384 bytes |
-| --- | ---: | ---: |
-| 1 kB | 48% | 0.6% |
-| 2 kB | 30% | 1.1% |
-| 3.5 kB | 20% | 1.9% |
-| 5 kB | 15% | 3.5% |
-| 8 kB | 9.5% | 16.5% |
+Table 4 estimates how many such transactions could fit in a full block under the
+existing 88 KiB block body limit after replacing their signatures and
+public keys with different PQ alternatives.
 
-*Table 4. Projected capacity with larger transaction signatures, assuming the historical transaction mix and unchanged
-block limits and production rate.
+| Signature + public key size | Capacity retained |
+| --- | ---: |
+| 96 B (Ed25519, current baseline) | 100% |
+| 1.6 kB (Falcon-512) | 36% |
+| 3.7 kB (ML-DSA-44) | 19% |
+| 4.4 kB (SLH-DSA B-10) | 16% |
+| 7.9 kB (SLH-DSA-128s) | 10% |
+
+*Table 4. Projected capacity with larger transaction signatures, assuming
+the historical transaction mix and unchanged block limits and production
+rate.
 Source: [PQ performance assessment report][benchmarks], Section 4.4.*
 
-For the illustrative 3.5 kB case (close to ML-DSA-44's size), mean
-transaction size grows from 1,164 to 5,947 bytes. Keeping the 88 KiB block
+For the illustrative 3.7 kB case (ML-DSA-44's size), mean
+transaction size grows from 1,164 to 6,228 bytes. Keeping the 88 KiB block
 body limit would therefore reduce transaction capacity to about one fifth.
+In this case, about 2% of sampled transactions would exceed the current
+16,384-byte transaction size limit. Supporting these operations would
+require changes to how applications construct transactions or an increase
+in that limit.
 Preserving the original transaction capacity would require
-block bodies of roughly 460 kB. At full utilization, annual body storage
-would grow from about 142 GB to 725 GB, excluding headers. These estimates help us understand the scale of the changes. The actual capacity
+block bodies of roughly 482 kB. At full utilization, annual body storage
+would grow from about 142 GB to 760 GB, excluding headers. These estimates help us understand the scale of the changes. The actual capacity
 reduction depends strongly on future transaction structure, including the number
 of witnesses and the amount of other data. For example, larger witnesses
 can increase the size of a simple payment proportionally more than a
@@ -420,7 +460,7 @@ remains an open question. Larger blocks take longer to propagate, and
 consensus security depends on blocks reaching nodes within the protocol's
 time budget. We examine these diffusion costs next.
 
-#### Block diffusion
+#### 3.4.2 Block diffusion
 
 We assessed block diffusion using different methods: simulations with different
 topologies, devnet experiments with modified Cardano nodes and historical
@@ -432,16 +472,16 @@ For body sizes up to about 90 kB, the different methods indicate a similar
 scale of added delay: roughly 6–15 ms per additional kB for blocks to reach
 95% of nodes. Mainnet observations give an
 estimate of 7.3 ms per kB for adoption by 95% of reporting relays. The
-figure below shows these mainnet timings, which include production and
-validation as well as transmission.
+figure below shows absolute block adoption times on mainnet for different
+block body sizes. These observations were used to estimate the added
+delay per kB, showing roughly how much additional block data slows adoption.
 
 ![Mainnet block adoption times by body-size range, showing median per-block p50 and p95.](images/mainnet-adoption.svg)
 
-*Figure 2. Mainnet observations from the PQ performance assessment report,
-Section 5.1, covering 5,259
-blocks from June–September 2026. The p50 and p95 values are the times by
-which 50% and 95% of reporting relays adopted each block, measured from
-slot start. Points show medians within each size range.*
+*Figure 2. Time from slot start for 50% (p50) and 95% (p95) of reporting
+relays to adopt a block. Points show median times for each block-size
+range, based on 5,259 mainnet blocks from June–September 2026.
+Source: [PQ performance assessment report][benchmarks], Section 5.1.*
 
 Simulations and devnet measurements show a similar scale of added cost,
 although their timing definitions and network populations differ.
@@ -477,14 +517,14 @@ require detailed specifications, security review and integrated testing.
 | Component | Readiness | Basis and remaining work |
 | --- | --- | --- |
 | Cold signatures and OpCerts | High | Primitives exists. Mostly engineering work remains: select a scheme, optimize OpCerts and preserve pool identities during migration (see [Section 4.1](#41-pool-identities-cold-keys-and-operational-certificates)). |
-| Block signing with KES | High | Primitives exists. More efficient alternatives, such as slot-indexed XMSS, may need further research and security analysis (see [Section 4.2](#42-block-signing-keys-and-kes-migration)). |
+| Block signing with KES | High | Primitives exists. More efficient alternatives, such as slot-indexed XMSS, may need further research and security analysis (see [Section 4.2](#42-block-signing-and-key-evolving-signatures-kes)). |
 | Slot leader election and randomness | Medium | Approaches exist. PQ VRF constructions need further work to reduce proof sizes and verification costs (see [Section 4.3](#43-slot-leader-election-and-randomness)). |
-| Payment credentials | Medium | Primitives exist. Ways to compensate for larger witnesses need further exploration (see [Section 4.4.1](#441-payment-credentials)). |
-| Stake credentials | High | Primitives exist. Less frequent staking operations should limit the impact of larger witnesses. Delegation is re-established under the new credential during fund migration (see [Section 4.4.2](#442-stake-credentials)). |
+| Payment credentials | Medium | Primitives exist. Ways to compensate for larger witnesses need further exploration (see [Section 4.4.3](#443-payment-credentials)). |
+| Stake credentials | High | Primitives exist. Less frequent staking operations should limit the impact of larger witnesses. Delegation is re-established under the new credential during fund migration (see [Section 4.4.4](#444-stake-credentials)). |
 | Governance credentials | High | Primitives exist. Governance operations are expected to generate less witness traffic than payments. Migration must preserve voting authority across credential roles (see [Section 4.5](#45-governance-credentials)). |
-| Script signature checks | High | Primitives and verifier prototypes exist. The main work is adding efficient PQ verification builtins and native-script support (see [Section 4.6](#46-plutus-and-native-scripts)). |
+| Script signature checks | High | Primitives and verifier prototypes exist. The main work is adding efficient PQ verification builtins and native-script support (see [Section 4.6](#46-native-scripts-and-plutus)). |
 | Legacy credentials and unmigrated funds | Low | Treatment and retirement rules need policy decisions. Possible recovery mechanisms require further research (see [Section 4.7](#47-recovery-mechanisms-for-unmigrated-credentials)). |
-| Historical verification | Medium | Checkpoint mechanisms and trust assumptions still need to be worked out (see [Section 4.8](#48-historical-verification)). |
+| Historical verification | Medium | [Lightweight checkpointing][lightweight-checkpointing] already exists. Its coverage and trust assumptions need assessment for PQ migration (see [Section 4.8](#48-historical-verification-and-checkpoints)). |
 
 *Table 5. Readiness for detailed component engineering, subject
 to revision as designs and evidence develop.*
@@ -498,7 +538,7 @@ Section 4 describes how each component could migrate and how the changes depend 
 
 ### 4.1 Pool identities, cold keys and operational certificates
 
-#### Current mechanism
+#### 4.1.1 Current mechanism
 
 A pool's cold key authorizes its block-signing KES key through an
 operational certificate (OpCert). The [ledger CDDL][conway-header-cddl] describes their
@@ -545,7 +585,7 @@ The cold public key also defines the pool identity used by delegators:
 a new pool identity and requires existing delegators to redelegate.
 Coordinating this across all affected delegators could be a major migration challenge. Later in this section, we propose a mechanism to preserve existing pool identities while allowing their cold keys to migrate.
 
-#### Reducing OpCert overhead
+#### 4.1.2 Reducing OpCert overhead
 
 We propose carrying the cold public key and signature only when a
 certificate is introduced on a chain. The OpCert could include an optional
@@ -591,7 +631,7 @@ of headers, suggesting that most repeated cold-key data could be removed,
 largely compensating for the larger PQ keys and signatures
 ([PQ performance assessment report][benchmarks], Section 4.3).
 
-#### Proposed signature scheme
+#### 4.1.3 Signature scheme choices
 
 The standardized signature schemes [SLH-DSA][fips205] and
 [ML-DSA][fips204] are the main options for pool cold signatures.
@@ -639,7 +679,7 @@ message and application context, with exact encoding and domain
 separation to be specified. This retains protection against forgery while
 either component remains secure. 
 
-#### Binding a replacement key to an existing pool
+#### 4.1.4 Binding a replacement key to an existing pool
 
 We propose the following mechanism to preserve existing pool identities
 and delegations while allowing pools to migrate to new PQ-secure cold
@@ -651,7 +691,8 @@ replacement keys. After validation, the ledger records the binding in a
 map maintained by nodes as part of ledger state. Once the migration activates, nodes use this
 map to identify the pool's cold key while keeping its pool ID unchanged.
 
-For a replacement hybrid key, the certificate would be:
+The binding mechanism can support any type of replacement key, including
+PQ-only or hybrid keys. For a hybrid key, the certificate would be:
 
 ```text
 BindCert = (context, pool_id, binding_counter, scheme_id, hash(vk_H))
@@ -695,7 +736,7 @@ This would give SPOs the ability to rotate their cold keys and also support cryp
 credentials listed in the pool registration certificate. These credentials require their own PQ migration, but they can be replaced through existing pool re-registration once PQ stake credentials are available (they are discussed in Section 4.4.2). The security implications of permanent cold-key rotation require further
 analysis.
 
-#### Transition
+#### 4.1.5 Transition
 
 For the BindCert proposal, the transition has two stages:
 
@@ -721,9 +762,9 @@ depending on the activation rules. At the cutoff, classical-only cold
 credentials would become invalid. Further rotations would remain
 available, authorized by the pool's active PQ credentials.
 
-### 4.2 Block-signing keys and KES migration
+### 4.2 Block signing and key-evolving signatures (KES)
 
-#### Current mechanism and requirements
+#### 4.2.1 Current mechanism and requirements
 
 KES signs each block's `header_body` using the hot key authorized by its
 OpCert. Cardano's current construction, [Sum6KES][sum6kes], combines
@@ -767,7 +808,7 @@ does not enable forgery for earlier periods. However, KES signatures reveal Ed25
 A replacement must preserve key evolution and allow a pool to sign
 multiple blocks within each KES period. Every block includes a KES signature, so the scheme must be efficient in size and computation to fit block-production and validation budgets.
 
-#### Proposed KES constructions
+#### 4.2.2 Proposed KES constructions
 
 We propose retaining the Malkin–Micciancio–Miner (MMM) sum composition
 underlying the current KES tree and replacing Ed25519 at the tree’s leaves with a PQ-secure signature scheme.
@@ -814,14 +855,14 @@ Another option is slot-indexed XMSS, which offers the smallest signatures
 among these candidates and could be particularly suitable for KES. The
 following subsection examines this experimental construction in more detail.
 
-#### Slot-indexed XMSS and signer state
+#### 4.2.3 Slot-indexed XMSS and signer state
 
 Ordinary XMSS is a stateful scheme, meaning the operator must track how many times the key has been used to avoid reusing a one-time key. Losing or restoring an old counter can cause key reuse and enable forgery. Chain history cannot
 reconstruct that counter reliably because some signed blocks may never
 appear on-chain.
 
 We instead explore assigning a one-time key to each slot within a KES period, which could significantly simplify state tracking for the operator.
-With 129,600 slots per KES period, a height-17 XMSS tree provides enough
+With 129,600 slots per KES period, a single height-17 XMSS tree provides enough
 one-time keys, one at each leaf. Both the signer and verifier could then derive the one-time key’s index from the slot number:
 
 ```text
@@ -830,14 +871,14 @@ leaf_index = slot mod slotsPerKESPeriod
 
 Signing in a later slot selects a fresh key, reducing the risks of key reuse.
 Signing at most once per slot is already the expected behaviour of an
-honest node. Corner cases, such as restarts or concurrent block producers, still need technical consideration. With slot-indexed XMSS, a pool must never sign two different headers for the same slot, and each KES key must be used by only one pool.
+honest node. Corner cases, such as restarts or concurrent block producers, still need technical consideration. With slot-indexed XMSS, a pool must never sign two different headers for the same slot, and each KES key must be used by only one pool. We could also explore key evolution and erasure within XMSS itself to provide forward security.
 
 Note that this is an experimental XMSS variant that needs further security analysis.
 For any PQ signature used in KES, we also need to establish the security of
 the full construction against quantum attacks, including its composition
 and the proposed optimizations.
 
-#### Key rotation and crypto agility
+#### 4.2.4 Key rotation and crypto agility
 
 An SPO can replace a KES key by generating a new key and obtaining an
 OpCert signed by the pool's active cold key. The pool ID and delegations
@@ -868,7 +909,7 @@ operational_cert =
 Header validation can then use the corresponding KES verifier.
 This supports crypto agility while keeping accepted schemes subject to protocol rules.
 
-#### Transition
+#### 4.2.5 Transition
 
 The proposed transition has two stages:
 
@@ -887,7 +928,7 @@ Cold keys and KES can migrate together or separately. If cold keys remain classi
 
 ### 4.3 Slot leader election and randomness
 
-#### Current mechanism
+#### 4.3.1 Current mechanism
 
 Praos uses a verifiable random function (VRF) to determine slot leader
 eligibility. Each pool evaluates it using its secret key, the slot number and the epoch nonce, which is a shared random value for that epoch. The result determines
@@ -908,7 +949,7 @@ Its key and proof sizes must be practical for on-chain
 storage and network propagation, while verification must remain affordable
 for normal operation and chain synchronization.
 
-#### Research status
+#### 4.3.2 Research status
 
 Recent research has made significant progress in designing PQ VRFs,
 introducing a generic construction with a security proof against quantum
@@ -928,7 +969,7 @@ In the following section, we outline a possible migration path in case a
 suitable VRF is found, to give a better understanding of the engineering
 and coordination effort involved.
 
-#### Key registration and crypto agility
+#### 4.3.3 Key registration and crypto agility
 
 The [pool registration certificate][pool-registration-cddl] records the
 VRF key hash (`vrf_keyhash`) and is submitted in a regular transaction.
@@ -954,7 +995,7 @@ instead register the full key, with headers carrying its hash and the
 proof. Nodes would look up the registered key for that epoch, avoiding
 repetition of the full key in every header.
 
-#### Transition
+#### 4.3.4 Transition
 
 The transition could follow a similar approach to KES migration. An
 initial hard fork could introduce a PQ VRF scheme and allow SPOs to choose
@@ -979,7 +1020,7 @@ from the corresponding key, or a script hash (`ScriptHash`), which
 requires successful validation of the corresponding script.
 
 Script credentials already provide a path to PQ payment and staking
-authorization through PQ signatures verified in Plutus, without requiring protocol changes. [Section 4.6](#46-plutus-and-native-scripts) discusses
+authorization through PQ signatures verified in Plutus, without requiring protocol changes. [Section 4.6](#46-native-scripts-and-plutus) discusses
 this approach in more detail. Here we focus on migrating native
 `PaymentKeyHash` and `StakeKeyHash` credentials.
 
@@ -1005,7 +1046,7 @@ and simplify the user experience. Their security remains connected: a
 compromised payment credential allows an attacker to move funds and
 change their stake association, even if the stake credential is PQ.
 
-#### Credential formats
+#### 4.4.1 Credential formats
 
 A key requirement for the future format is to support multiple signature
 schemes and allow new ones to be added. This would help make the transition
@@ -1074,7 +1115,7 @@ This decision affects many external systems, so choosing a final
 approach requires further investigation, deeper engineering and security
 analysis, and prototypes to assess compatibility and migration effort.
 
-#### Scheme choice and activation
+#### 4.4.2 Scheme choice and activation
 
 With these agile credential formats, payment and stake credentials could
 support multiple signature schemes with different security and
@@ -1117,7 +1158,7 @@ The credential formats, scheme choices and deferred PQ enforcement
 discussed above apply to both payment and stake credentials. The following
 subsections describe the migration details specific to each component.
 
-#### 4.4.1 Payment credentials
+#### 4.4.3 Payment credentials
 
 Holders migrate by spending existing outputs to addresses containing
 their new payment credentials, using the old credentials to authorize
@@ -1127,7 +1168,7 @@ Rarely spent delegated funds could move to PQ protection earlier, since
 their recurring PQ witness costs would be low. Measuring their
 value and the traffic needed to move them would help assess the benefit.
 
-#### 4.4.2 Stake credentials
+#### 4.4.4 Stake credentials
 
 Users migrate their staking credentials by moving funds to addresses
 containing the new stake credential, then registering and delegating it
@@ -1173,7 +1214,7 @@ could also support native governance credentials. The following proposals
 focus on DReps and committee members, whose migration procedures have not
 been covered above. Governance credentials backed by scripts need their
 own authorization rules reviewed, as discussed in
-[Section 4.6](#46-plutus-and-native-scripts).
+[Section 4.6](#46-native-scripts-and-plutus).
 
 #### 4.5.1 DRep credentials
 
@@ -1246,7 +1287,7 @@ their hot credentials. These are custom Plutus V3 scripts, whose authorization c
 classical Ed25519 signatures. They could migrate to PQ authorization
 through their custom upgrade policies or by replacing the
 committee credentials through the mechanisms outlined above.
-As discussed below in [Section 4.6](#46-plutus-and-native-scripts), Plutus
+As discussed below in [Section 4.6](#46-native-scripts-and-plutus), Plutus
 can already verify some PQ signature schemes using existing builtins, so
 migration of these script credentials may be possible today
 without protocol changes.
@@ -1283,7 +1324,7 @@ migration that are discussed in Section 4.4. Compromised stake credentials could
 voting delegation, while compromised payment credentials could move the
 underlying stake and replace staking credential.
 
-### 4.6 Plutus and native scripts
+### 4.6 Native scripts and Plutus
 
 Cardano supports two types of scripts.
 [Native scripts][native-script-rules] are simple scripts that only specify
@@ -1470,7 +1511,7 @@ Note that this recovery approach is limited to native key credentials. It does n
 cover script credentials. DApps need to plan their own PQ migration policies using the
 upgrade mechanisms their scripts support.
 
-### 4.8 Historical verification
+### 4.8 Historical verification and checkpoints
 
 Migrating consensus to PQ cryptography protects future block production,
 but old blocks retain their classical signatures and proofs. A future
@@ -1481,23 +1522,26 @@ the migration records: the pool and DRep bindings described above initially
 rely on classical authorization, which could later be forged in an
 alternative history.
 
-One approach is to establish an authenticated checkpoint: a commitment
-to the chain up to a particular block, including the records that establish
-PQ replacement keys. A node would check that downloaded history matches
-this commitment, then validate the subsequent chain under the applicable
-consensus rules. Assuming the hash commitments remain secure, altered
-history would not match the checkpoint even if its classical signatures
-passed verification. The checkpoint would serve as a new trusted starting
-point for synchronization, similar in role to genesis information, while
-preserving the existing chain and its history.
+Cardano already implements [lightweight checkpointing][lightweight-checkpointing].
+The node configuration lists expected header hashes for specific block
+numbers, and header validation rejects blocks that do not match.
+The [mainnet configuration][mainnet-config] already includes a checkpoint
+file with block-hash checkpoints covering an early part of the chain's
+history. For PQ migration, new checkpoints would need to cover the potentially
+vulnerable pre-migration history, including the blocks where PQ replacement
+keys were registered.
 
-The main design question is how a node obtains a checkpoint it can trust.
-PQ signatures alone, even from DReps or Constitutional Committee, does not resolve this if the signing keys and its
-authorities are established only by the same potentially forged history.
+The main design question is how a node obtains authentic checkpoint
+configuration. Nodes need a trusted source for the checkpoint file.
+PQ signatures alone,
+even from DReps or the Constitutional Committee, do not resolve this if the
+signing keys and their authority are established only by the same
+potentially forged history.
 Two candidate approaches are:
 
-- **Distribute a checkpoint with node software.** Trust in the checkpoint
-  relies on the software distribution process. It effectively becomes
+- **Distribute checkpoints with node configuration.** This builds on the
+  existing mechanism. Trust relies on the authenticity of the software and
+  configuration distribution process. It effectively becomes
   additional genesis information for synchronizing nodes.
 - **Use an independently trusted authority.** A designated group could
   certify checkpoints with PQ signatures. This group would need broad
@@ -1661,6 +1705,26 @@ the baseline and the strategic roadmap.
 
 ## 7. References
 
+- [Cardano post-quantum explorations](https://github.com/input-output-hk/cardano-pq-explorations):
+  repository containing the research reports, experimental implementations,
+  benchmark results and tools underlying this proposal.
+- [PQ chain growth calculator][growth-calculator]: interactive tool for
+  exploring how different PQ signature sizes, transaction patterns and block
+  limits affect transaction capacity and blockchain storage growth.
+
+**Technical reports**
+
+- [Post-quantum primitives for Cardano][primitives]: signature candidates and
+  cryptographic trade-offs.
+- [Assessing the performance impact of post-quantum cryptography on Cardano][benchmarks]:
+  benchmarks, capacity estimates and diffusion measurements.
+- [A Post-Quantum Migration Roadmap for Cardano][roadmap-paper]: broader
+  migration planning and dependencies.
+
+## 8. Copyright
+
+This CIP is licensed under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/legalcode).
+
 [nist-transition]: https://csrc.nist.gov/pubs/ir/8547/final
 [cryptanalysis-announcement]: https://openai.com/index/joint-statement-recent-advances-cryptography/
 [nist-acceleration]: https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security
@@ -1670,7 +1734,6 @@ the baseline and the strategic roadmap.
 [quantum-outlook]: https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography
 [roadmap-paper]: https://github.com/input-output-hk/cardano-pq-explorations/blob/main/reports/pdf/D3.1-cardano-pq-roadmap.pdf
 [cps30]: https://github.com/cardano-foundation/CIPs/tree/master/CPS-0030
-[cps27]: https://github.com/cardano-foundation/CIPs/tree/master/CPS-0027
 [zkposp]: https://eprint.iacr.org/2026/1508
 [cip197-draft]: https://github.com/cardano-foundation/CIPs/pull/1242
 [primitives]: https://github.com/input-output-hk/cardano-pq-explorations/blob/main/reports/pdf/D1.1-cardano-pq-primitives.pdf
@@ -1703,10 +1766,8 @@ the baseline and the strategic roadmap.
 [leios]: https://cips.cardano.org/cip/CIP-0164
 [peras]: https://cips.cardano.org/cip/CIP-0140
 [hydra]: https://hydra.family/head-protocol/docs/protocol-overview
+[lightweight-checkpointing]: https://github.com/IntersectMBO/ouroboros-consensus/blob/main/docs/website/contents/references/miscellaneous/genesis_design.md#the-lightweight-checkpointing-component
+[mainnet-config]: https://book.world.dev.cardano.org/environments/mainnet/config.json
 [mithril]: https://mithril.network/doc/mithril/advanced/mithril-protocol/security/
 [mithril-certificates]: https://mithril.network/doc/mithril/advanced/mithril-protocol/certificates/
 [mithril-genesis-key]: https://mithril.network/doc/mithril/advanced/threat-model/#mithril-genesis-signing-key
-
-## 8. Copyright
-
-This CIP is licensed under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/legalcode).
