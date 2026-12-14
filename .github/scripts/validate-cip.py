@@ -37,6 +37,7 @@ from validation_common import (
     validate_label_url_format,
     validate_label_entries,
     validate_directory_name,
+    validate_copyright_license,
 )
 
 
@@ -89,32 +90,6 @@ PATH_TO_ACTIVE_SUBSECTIONS = {
 SCHEMA_PATH = Path(__file__).parent.parent / 'schemas' / 'cip-header.schema.json'
 with open(SCHEMA_PATH, 'r', encoding='utf-8') as f:
     CIP_HEADER_SCHEMA = json.load(f)
-
-
-def extract_section_body(content: str, section_name: str) -> str:
-    """Extract the body text under a specific H2 section, until the next H2 or EOF.
-
-    H2 boundaries inside fenced code blocks are ignored so that example
-    markdown in code fences does not split or terminate a section body.
-    """
-    lines = content.split('\n')
-    masked_lines = _strip_fenced_code_blocks(content).split('\n')
-    body_lines = []
-    in_section = False
-
-    for line, masked in zip(lines, masked_lines):
-        h2_match = re.match(r'^##\s+(.+)$', masked)
-        if h2_match:
-            if in_section:
-                break
-            current_section = h2_match.group(1).strip()
-            in_section = (current_section == section_name)
-            continue
-
-        if in_section:
-            body_lines.append(line)
-
-    return '\n'.join(body_lines)
 
 
 def extract_h3_headers_under_section(content: str, section_name: str) -> List[str]:
@@ -455,25 +430,8 @@ def validate_header(frontmatter: Dict) -> List[str]:
 
 
 def validate_copyright_references_license(frontmatter: Dict, content: str) -> List[str]:
-    """Validate that the Copyright section references the License field's abbreviation."""
-    errors = []
-
-    license_value = frontmatter.get('License')
-    if not isinstance(license_value, str):
-        return errors  # License presence/type handled by schema validation
-
-    h2_headers = extract_h2_headers(content)
-    copyright_header = next((h for h in h2_headers if h.lower() == 'copyright'), None)
-    if copyright_header is None:
-        return errors  # Missing-section error reported by validate_sections
-
-    body = extract_section_body(content, copyright_header)
-    if license_value not in body:
-        errors.append(
-            f"'Copyright' section must reference the License abbreviation '{license_value}'"
-        )
-
-    return errors
+    """Validate the Copyright section names an approved license, including the header's."""
+    return validate_copyright_license(frontmatter, content)
 
 
 def validate_sections(content: str) -> List[str]:

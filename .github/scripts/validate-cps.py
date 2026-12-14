@@ -35,6 +35,7 @@ from validation_common import (
     validate_label_url_format,
     validate_label_entries,
     validate_directory_name,
+    validate_copyright_license,
 )
 
 
@@ -299,6 +300,11 @@ def validate_sections(content: str) -> List[str]:
                         f"Optional sections must appear after 'Open Questions' and before 'Copyright'."
                     )
                     break
+            if 'Copyright' in canonical_headers[:i]:
+                errors.append(
+                    f"Optional section '{header}' appears after 'Copyright'. "
+                    f"Optional sections must appear after 'Open Questions' and before 'Copyright'."
+                )
 
     return errors
 
@@ -372,6 +378,8 @@ def validate_file(file_path: Path) -> Tuple[bool, List[str]]:
     # Validate sections
     section_errors = validate_sections(remaining_content)
     errors.extend(section_errors)
+
+    errors.extend(validate_copyright_license(frontmatter, remaining_content))
 
     is_valid = len(errors) == 0
     return is_valid, errors

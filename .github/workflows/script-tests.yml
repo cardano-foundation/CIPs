@@ -1,0 +1,80 @@
+name: script tests
+
+on:
+  pull_request:
+    paths:
+      - '.github/scripts/**'
+      - '.github/schemas/**'
+      - '.github/*-TEMPLATE.md'
+      - '.github/*-VALIDATION.md'
+      - 'CIP-0001/README.md'
+      - 'CIP-9999/README.md'
+      - '.github/workflows/script-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install pyyaml jsonschema
+      - name: Run script tests
+        run: python3 -B -m unittest discover -s .github/scripts/tests -v
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install pyyaml jsonschema
+      - name: Validate every CIP
+        run: python3 -B .github/scripts/validate-cip.py CIP-*/README.md
+      - name: Validate every CPS
+        if: ${{ !cancelled() }}
+        run: python3 -B .github/scripts/validate-cps.py CPS-*/README.md
+      - name: Check display math in every CIP and CPS file
+        if: ${{ !cancelled() }}
+        run: python3 -B .github/scripts/check_display_math.py
+
+  prose:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Compare process text changes with validator changes
+        run: |
+          # This job only reports, so it never exits non-zero.
+          set +e
+          if ! CHANGED="$(git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD")"; then
+            echo "::warning::Could not list the changed files, so the process text and validator comparison was skipped."
+            exit 0
+          fi
+          PROSE="$(printf '%s\n' "$CHANGED" | grep -E '^(CIP-0001/README\.md|CIP-9999/README\.md|\.github/[^/]*-TEMPLATE\.md|\.github/[^/]*-VALIDATION\.md)$' || true)"
+          CODE="$(printf '%s\n' "$CHANGED" | grep -E '^(\.github/scripts/(validate-cip\.py|validate-cps\.py|validation_common\.py)|\.github/schemas/.+)$' || true)"
+          if [ -z "$PROSE" ]; then
+            exit 0
+          fi
+          if [ -z "$CODE" ]; then
+            MESSAGE="The process or template text changed without a validator change, so the validator scripts may need updating to match."
+            while IFS= read -r FILE; do
+              echo "::warning file=${FILE}::${MESSAGE}"
+              echo "- \`${FILE}\`: ${MESSAGE}" >> "$GITHUB_STEP_SUMMARY"
+            done <<< "$PROSE"
+          else
+            echo "::notice::Process or template text and validator files both changed. Please confirm the validators match the updated text."
+            echo "Process or template text and validator files both changed. Please confirm the validators match the updated text." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit 0

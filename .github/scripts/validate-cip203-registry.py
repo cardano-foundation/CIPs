@@ -135,13 +135,14 @@ def parse_json(text: str) -> Any:
     return json.loads(text, object_pairs_hook=_reject_duplicate_keys, parse_constant=_reject_constant)
 
 
-def load_json_file(path: Path, report: Report, source: str) -> Optional[Any]:
+def load_json_file(path: Path, report: Report, source: str, check_line_endings: bool = False) -> Optional[Any]:
     try:
-        text = path.read_text(encoding='utf-8')
+        # Read bytes so that CR and CRLF line endings reach the check below.
+        text = path.read_bytes().decode('utf-8')
     except (OSError, UnicodeDecodeError) as exc:
         report.error(source, f'cannot read file: {exc}')
         return None
-    if '\r' in text:
+    if check_line_endings and '\r' in text:
         report.error(source, 'file must use LF line endings')
     try:
         return parse_json(text)
@@ -528,7 +529,7 @@ def payload_definitions_to_check(entries: List[Any], base: Optional[List[Any]]) 
 def validate_registry(args: argparse.Namespace, report: Report) -> None:
     registry_path = Path(args.registry) if args.registry else DEFAULT_REGISTRY
     source = args.registry or str(DEFAULT_REGISTRY.relative_to(REPO_ROOT))
-    entries = load_json_file(registry_path, report, source)
+    entries = load_json_file(registry_path, report, source, check_line_endings=True)
     if entries is None:
         return
 

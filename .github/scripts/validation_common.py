@@ -104,8 +104,15 @@ def parse_frontmatter(content: str) -> Tuple[Optional[Dict], Optional[str], Opti
         return None, content, None, str(e)
 
 
+# What follows the opening "<!--" of an HTML comment that is already closed: the two
+# short forms "<!-->" and "<!--->", or any text up to the first "-->".
+_COMMENT_REST_CLOSED_RE = re.compile(r'(?:>|->|.*?-->)')
+_INLINE_COMMENT_RE = re.compile(r'<!--(?:>|->|.*?-->)')
+_COMMENT_START_RE = re.compile(r'^ {0,3}<!--')
+
+
 def _strip_fenced_code_blocks(content: str) -> str:
-    """Blank out lines inside fenced code blocks, preserving line count.
+    """Blank out fenced code blocks and HTML comments, preserving line count.
 
     Recognises CommonMark fenced code blocks: an opening fence is a line
     indented up to 3 spaces whose first non-whitespace run is 3+ backticks or
@@ -118,11 +125,29 @@ def _strip_fenced_code_blocks(content: str) -> str:
     replaced with '' so that line-based regex extraction skips them. An
     unclosed fence treats all trailing lines as fenced, which is the safe
     default for the validator (no false positives).
+
+    HTML comments are handled by two rules, so that a '##' inside a comment is
+    not read as a heading:
+
+    * A line outside fenced code that starts with '<!--' (after at most 3
+      spaces) opens a comment block, as in CommonMark. The block runs to the
+      first line containing '-->' (searched from the opener's '--', so '<!-->'
+      and '<!--->' close at once). Every line of the block, including the
+      closing line, becomes ''. An unclosed block hides the rest of the
+      document.
+    * Anywhere else on a line, only a '<!-- ... -->' pair that opens and
+      closes on that same line is removed. A '<!--' that is not at the start of
+      a line carries no state to later lines.
+
+    Comments inside blockquotes or list items are not recognised as blocks,
+    since renderers differ there. This is a heading filter, not a Markdown
+    parser; it makes no claim of full parity with any renderer.
     """
     backtick_open_re = re.compile(r'^ {0,3}(`{3,})([^`]*)$')
     tilde_open_re = re.compile(r'^ {0,3}(~{3,})')
     result = []
     in_fence = False
+    in_comment = False
     fence_char = None
     fence_len = 0
     for line in content.split('\n'):
@@ -135,22 +160,188 @@ def _strip_fenced_code_blocks(content: str) -> str:
                 fence_char = None
                 fence_len = 0
             result.append('')
+            continue
+
+        if in_comment:
+            if '-->' in line:
+                in_comment = False
+            result.append('')
+            continue
+
+        start = _COMMENT_START_RE.match(line)
+        if start:
+            rest = line[start.end():]
+            if not _COMMENT_REST_CLOSED_RE.match(rest):
+                in_comment = True
+            result.append('')
+            continue
+
+        line = _INLINE_COMMENT_RE.sub('', line)
+
+        m_b = backtick_open_re.match(line)
+        m_t = tilde_open_re.match(line) if not m_b else None
+        if m_b:
+            in_fence = True
+            fence_char = '`'
+            fence_len = len(m_b.group(1))
+            result.append('')
+        elif m_t:
+            in_fence = True
+            fence_char = '~'
+            fence_len = len(m_t.group(1))
+            result.append('')
         else:
-            m_b = backtick_open_re.match(line)
-            m_t = tilde_open_re.match(line) if not m_b else None
-            if m_b:
-                in_fence = True
-                fence_char = '`'
-                fence_len = len(m_b.group(1))
-                result.append('')
-            elif m_t:
-                in_fence = True
-                fence_char = '~'
-                fence_len = len(m_t.group(1))
-                result.append('')
-            else:
-                result.append(line)
+            result.append(line)
     return '\n'.join(result)
+
+
+APPROVED_LICENSES = ('CC-BY-4.0', 'Apache-2.0')
+
+# A link reference definition: "[label]: destination", the destination optionally on the next
+# line. Footnote definitions ("[^label]: text") render as text and are not matched.
+_LINK_DEFINITION_RE = re.compile(
+    r'^ {0,3}\[(?!\^)[^\]\n]+\]:(?:[ \t]*\S[^\n]*|[ \t]*\n[ \t]*\S[^\n]*|[ \t]*$)', re.MULTILINE)
+_IMAGE_RE = re.compile(r'!\[[^\]\n]*\](?:\((?:[^()]|\([^()]*\))*\)|\[[^\]\n]*\])')
+# A raw HTML tag: the name must be followed by whitespace, "/" or ">", so autolinks such as
+# <https://...> and <mailto:...> are not tags.
+_HTML_TAG_RE = re.compile(r'</?[A-Za-z][A-Za-z0-9-]*(?:\s(?:[^<>"\']|"[^"]*"|\'[^\']*\')*)?/?>')
+_LINK_DESTINATION_RE = re.compile(r'\]\((?:[^()]|\([^()]*\))*\)')
+# The link text excludes "[" so that a long run of unmatched brackets is scanned in linear time.
+_FULL_REFERENCE_LINK_RE = re.compile(r'\[([^\[\]\n]*)\]\[[^\]\n]*\]')
+_FENCE_OPEN_RE = re.compile(r'^ {0,3}(`{3,})[^`]*$|^ {0,3}(~{3,})')
+
+
+def _visible_text(lines: List[str]) -> str:
+    """Approximate the text a reader sees for a run of Markdown lines.
+
+    Used for the license check, so that only a license a reader can see counts:
+
+    * HTML comments are removed. A comment that opens at the start of a line
+      may span blank lines; text after its closing '-->' is visible and kept.
+      A comment that opens mid-line is removed when it closes within the same
+      paragraph. Comment markers inside fenced code are code and are kept.
+    * Link syntax that does not render is dropped: link reference definitions
+      (including one whose destination is on the next line), inline link
+      destinations '](...)', and the label of a full reference link
+      '[text][label]' (the link text stays). Footnote definitions render and
+      are kept.
+    * Raw HTML tag markup is dropped and the text between tags is kept.
+      Markdown images contribute nothing, since alt text is not page text.
+      Autolinks such as <https://...> are not tags; their URL is visible.
+    * Fenced and indented code stays, as it renders.
+
+    This is a text filter, not a Markdown parser.
+    """
+    out: List[str] = []
+    para: List[str] = []
+
+    def flush() -> None:
+        if para:
+            text = re.sub(r'<!--(?:>|->|.*?-->)', '', '\n'.join(para), flags=re.DOTALL)
+            text = _LINK_DEFINITION_RE.sub('', text)
+            text = _IMAGE_RE.sub('', text)
+            text = _HTML_TAG_RE.sub(' ', text)
+            text = _LINK_DESTINATION_RE.sub(']', text)
+            text = _FULL_REFERENCE_LINK_RE.sub(r'\1', text)
+            out.append(text)
+            para.clear()
+
+    fence = None  # closing-fence pattern while inside fenced code
+    in_block = False
+    for line in lines:
+        if fence is not None:
+            out.append(line)
+            if fence.match(line):
+                fence = None
+            continue
+        if in_block:
+            if '-->' not in line:
+                continue
+            in_block = False
+            line = line[line.index('-->') + 3:]
+        else:
+            start = _COMMENT_START_RE.match(line)
+            if start:
+                rest = line[start.end():]
+                closed = _COMMENT_REST_CLOSED_RE.match(rest)
+                if not closed:
+                    in_block = True
+                    continue
+                line = rest[closed.end():]
+        m = _FENCE_OPEN_RE.match(line)
+        if m:
+            flush()
+            char = '`' if m.group(1) else '~'
+            size = len(m.group(1) or m.group(2))
+            fence = re.compile(r'^ {0,3}' + re.escape(char) + '{' + str(size) + r',}\s*$')
+            out.append(line)
+        elif not line.strip():
+            flush()
+            out.append('')
+        else:
+            para.append(line)
+    flush()
+    return '\n'.join(out)
+
+
+def _names_license(text: str, license_name: str) -> bool:
+    """True when license_name appears in text as a whole token.
+
+    No letter, digit or hyphen may touch it on either side, and a '.' followed by
+    a letter or digit after it is part of a longer word, but a sentence-final
+    period is not.
+    """
+    pattern = r'(?<![A-Za-z0-9-])' + re.escape(license_name) + r'(?![A-Za-z0-9-])(?!\.[A-Za-z0-9])'
+    return re.search(pattern, text) is not None
+
+
+def validate_copyright_license(frontmatter: Dict, content: str) -> List[str]:
+    """Validate the license named in the Copyright section, as the document renders.
+
+    The section must name at least one approved license as visible text, and
+    naming both is allowed. HTML comments, link reference definitions and link
+    destinations do not count (see _visible_text), and a license matches only
+    as a whole token. The header License value must also be among the licenses
+    the section names, unless the header value is not an approved license
+    (the header checks already report that).
+
+    Returns:
+        List of error messages (empty if valid)
+    """
+    errors = []
+
+    license_value = frontmatter.get('License')
+    if not isinstance(license_value, str):
+        return errors  # License presence/type handled by schema validation
+
+    raw_lines = content.split('\n')
+    heading_lines = _strip_fenced_code_blocks(content).split('\n')
+    body_lines = []
+    found = False
+    for raw, masked in zip(raw_lines, heading_lines):
+        h2 = re.match(r'^##\s+(.+)$', masked)
+        if h2:
+            if found:
+                break
+            found = h2.group(1).strip().lower() == 'copyright'
+            continue
+        if found:
+            body_lines.append(raw)
+    if not found:
+        return errors  # Missing-section error reported by validate_sections
+    body = _visible_text(body_lines)
+
+    named = [lic for lic in APPROVED_LICENSES if _names_license(body, lic)]
+    if not named:
+        errors.append(
+            f"'Copyright' section must name an approved license ({' or '.join(APPROVED_LICENSES)})"
+        )
+    elif license_value in APPROVED_LICENSES and license_value not in named:
+        errors.append(
+            f"'Copyright' section must reference the License abbreviation '{license_value}'"
+        )
+
+    return errors
 
 
 def extract_h2_headers(content: str) -> List[str]:
@@ -555,7 +746,7 @@ def validate_license_field(frontmatter: Dict) -> List[str]:
     value = frontmatter['License']
     if not isinstance(value, str):
         return errors
-    valid = ['CC-BY-4.0', 'Apache-2.0']
+    valid = list(APPROVED_LICENSES)
     if value in valid:
         return errors
     normalized = re.sub(r'\s+', '-', value).lower()

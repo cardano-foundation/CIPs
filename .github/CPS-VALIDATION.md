@@ -58,6 +58,8 @@ The following sections must exist in this order with **exact capitalization**.
 
 **No other H2 sections are allowed** except the optional sections listed below.
 
+Headings inside HTML comments (`<!-- ... -->`) are ignored for every heading rule (H1 and H2 headings). A `<!--` at the start of a line that is never closed hides the rest of the document.
+
 | Order | Section |
 | ----- | ------- |
 | 1 | `Abstract` |
@@ -66,6 +68,10 @@ The following sections must exist in this order with **exact capitalization**.
 | 4 | `Goals` |
 | 5 | `Open Questions` |
 | 6 | `Copyright` |
+
+### Copyright Section Content
+
+The body of the `Copyright` section must name at least one approved license (`CC-BY-4.0` or `Apache-2.0`; naming both is allowed) and must contain the abbreviation declared in the `License` header field (e.g., a `License: CC-BY-4.0` header requires the literal text `CC-BY-4.0` to appear under `## Copyright`). The license must appear as visible text. These do not count: HTML comments; link reference definitions, link destinations and the labels of full reference links; HTML tag markup (such as an `href` or `alt` attribute) and image alt text. Footnote text and the text of a link do count. A license matches only as a whole token (`CC-BY-4.0-NC` is not `CC-BY-4.0`), and only the first `Copyright` section is read.
 
 ## Optional Sections
 
