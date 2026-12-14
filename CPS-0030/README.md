@@ -210,7 +210,9 @@ with the Falcon leaf at depths up to 2.
 A KES leaf scheme must generate its keys deterministically: the same seed must
 give the same key on every machine. KES regenerates leaf keys from their seeds
 as it evolves, and the regenerated keys must match the KES verification key,
-which commits to all of them. As with Ed25519 today, the prototype also
+which commits to all of them. This follows the sum composition of
+[Malkin, Micciancio, and Miner, 2001](https://eprint.iacr.org/2001/034), on
+which `Sum6KES` is built. As with Ed25519 today, the prototype also
 serialises a signing key as its seed, so a key moved to another machine is
 regenerated there. Falcon's key generation uses floating-point arithmetic, so
 the prototype uses Falcon's integer emulation of floating point, which makes the
@@ -239,16 +241,20 @@ laptop with a 32-byte message.
   open questions about block propagation and the `activeSlotsCoeff` parameter.
 - **Verification is faster.** Verifying a KES signature, which is on the
   critical path of block adoption, takes 11.3 µs with Falcon and 20.8 µs with
-  Ed25519. The prototype hashes the message to a point in variable time: the
+  Ed25519 (on a Linux machine: 23.5 µs and 42.4 µs, about the same ratio).
+  The prototype hashes the message to a point in variable time: the
   constant-time version is not needed in verification, as its inputs are
   public, and it nearly doubles the verification time.
 - **Block producers pay more, off the critical path.** Signing takes 1.85 ms per
   forged block. The key evolves once per KES period (36 hours on mainnet), in
   6.2 ms for the first step and up to 210 ms when it moves to the second half of
   its periods. Key generation (411 ms) happens once per operational certificate.
-- **Locked memory fits.** Signing keys are kept in locked memory. A Falcon leaf
-  key takes one memory page, and at most 7 are held at once, which fits within
-  today's default limits on Linux, macOS and Windows.
+- **Locked memory fits.** Signing keys must be kept in locked memory for
+  forward security: locked memory is never written to swap, so once an old key
+  is erased, no copy of it remains on disk. The
+  [KES agent](https://github.com/IntersectMBO/kes-agent) provides this today.
+  A Falcon leaf key takes one memory page, and at most 7 are held at once,
+  which fits within today's default limits on Linux, macOS and Windows.
 
 ### Post-quantum planning in other ecosystems
 
