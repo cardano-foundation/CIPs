@@ -10,7 +10,7 @@ Authors:
   - Fergie Miller <fergie.miller@iog.io>
 Proposed Solutions: []
 Discussions:
-  - Original PR: https://github.com/cardano-foundation/CIPs/pull/?
+  - Original PR: https://github.com/cardano-foundation/CIPs/pull/1363
 Created: 2026-12-14
 License: CC-BY-4.0
 ---
