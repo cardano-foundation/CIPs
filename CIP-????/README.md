@@ -420,13 +420,13 @@ Table 4 estimates how many such transactions could fit in a full block under the
 existing 88 KiB block body limit after replacing their signatures and
 public keys with different PQ alternatives.
 
-| Signature + public key size | Capacity retained |
-| --- | ---: |
-| 96 B (Ed25519, current baseline) | 100% |
-| 1.6 kB (Falcon-512) | 36% |
-| 3.7 kB (ML-DSA-44) | 19% |
-| 4.4 kB (SLH-DSA B-10) | 16% |
-| 7.9 kB (SLH-DSA-128s) | 10% |
+| Signature scheme | Signature + public key size | Capacity retained |
+| --- | ---: | ---: |
+| Ed25519 (current baseline) | 96 B | 100% |
+| Falcon-512 | 1.6 kB | 36% |
+| ML-DSA-44 | 3.7 kB | 19% |
+| SLH-DSA B-10 | 4.4 kB | 16% |
+| SLH-DSA-128s | 7.9 kB | 10% |
 
 *Table 4. Projected capacity with larger transaction signatures, assuming
 the historical transaction mix and unchanged block limits and production
