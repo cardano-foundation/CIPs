@@ -59,6 +59,25 @@ The Plutus V3 validator benchmarks ran in a modified Aiken evaluator.
 
 The benchmark also replayed [three mainnet votes from TrustLevel’s ZK Voting app](https://github.com/TrustLevel/ZK-Voting-App/blob/v1.0/docs/testing/M4_TEST_REPORT.md#mainnet-smoke-test-2026-10-29). Batching the four Miller loops per vote cut execution time across both validators by 6.6% in one run and 6.3% in another. The illustrative cost model gives an estimated 9.3% reduction in CPU steps per vote.
 
+### Batch verification of Groth16 proofs
+
+The [Cardano Foundation’s Aiken implementation](https://github.com/cardano-foundation/bls/blob/303e3f688b393d839331d6fd6d3e7926697e40ea/aiken/groth16/lib/groth16/batch.ak#L1-L19) already reduces the number of Miller loops required to verify ten Groth16 proofs from 40 to 13. The proposed builtin allows all 13 remaining Miller loops to share their accumulator squarings.
+
+Benchmarking distinct proofs generated for the same circuit yielded the following results under the illustrative cost model.
+
+| Proofs | Current CPU steps | Proposed CPU steps |
+|------:|------------------:|-------------------:|
+| 4 | 5.07 billion | 4.57 billion |
+| 9 | 9.81 billion | 8.88 billion |
+| 10 | 10.75 billion | 9.74 billion |
+| 11 | 11.70 billion | 10.60 billion |
+
+So for the case of 11 proofs, this would be 1.1B fewer CPU steps.
+
+Under the current Cardano mainnet transaction CPU limit of 10 billion steps the standalone verifier could verify **ten Groth16 proofs instead of nine**. Measured execution time for ten proofs fell by 8.4% to 8.5% across two benchmark runs.
+
+These benchmarks use one varying public input per proof and exclude additional transaction validation costs.
+
 ### BLS signature aggregation in Aiken
 
 In the [Cardano Foundation’s Aiken example](https://github.com/cardano-foundation/bls/blob/4dad636f34122f2bc52e7283db2ef18dba5ea123/aiken/signature-aggregation-case/validators/use-case.ak#L21-L45) three parties each sign a different message. Their signatures are aggregated into a single BLS signature and verified against all three public keys and messages.
