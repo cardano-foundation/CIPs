@@ -10,6 +10,7 @@ Implementors: N/A
 Discussions:
     - Original PR: https://github.com/cardano-foundation/CIPs/pull/1061
     - GitHub Issue: https://github.com/IntersectMBO/cardano-ledger/issues/5474
+    - Withdraw-Zero Issue: https://github.com/IntersectMBO/cardano-ledger/issues/6329
 Created: 2025-07-16
 License: CC-BY-4.0
 ---
@@ -276,6 +277,12 @@ withdrawals = {+ reward_account => value} ; replaced `coin` with `value`
 > [CIP-0118](https://github.com/cardano-foundation/CIPs/pull/862) can help here by isolating the
 > partial withdrawal in a sub-tx.
 
+A top-level transaction with plutus v1-v3 scripts must withdraw from each
+account either the full balance it observes or zero. The zero case keeps the
+*withdraw-zero* pattern working while anyone can direct deposit into the
+account; see [Zero Withdrawals with Plutus
+V1-V3](#zero-withdrawals-with-plutus-v1-v3).
+
 > [!IMPORTANT]
 > When CIP-0118 is implemented, sub-txs can deposit/withdraw from the same account. If this is
 > naively supported, it can *look* like native assets are minted out of thin air. For example, if
@@ -479,9 +486,11 @@ are all forced to charge *~1 ADA* due to the `minUTxOValue` requirement.
 1. Deposit ADA into account addresses.
 2. Partial withdrawals from account addresses in sub-transactions, or in a top-level transaction
    but only when plutus v1-v3 scripts are not used in it.
-3. Account balance intervals validated as part of *Phase 1 Validation*, independently at the top
+3. A top-level transaction using plutus v1-v3 scripts withdraws from each account either the full
+   balance it observes or zero.
+4. Account balance intervals validated as part of *Phase 1 Validation*, independently at the top
    level and within each sub-transaction.
-4. Starting (whole-transaction) account balance intervals validated as part of *Phase 1 Validation*,
+5. Starting (whole-transaction) account balance intervals validated as part of *Phase 1 Validation*,
    from the top-level body only.
 
 **CDDL Changes**
@@ -704,6 +713,35 @@ native assets they are interested in and now users can direct deposit those nati
 account without having to also cover a protocol deposit. The account address owner would not be able
 to cover the protocol deposit if they did not know which native assets would be deposited ahead of
 time, so this approach only works with a whitelist.
+
+### Zero Withdrawals with Plutus V1-V3
+
+Many deployed plutus v1-v3 protocols use the *withdraw-zero* pattern: a transaction withdraws zero
+from a script account so that its staking script runs once and validates logic shared by many inputs
+(see [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112)). These scripts
+cannot be upgraded without changing their addresses and often requires interaction of users.
+
+Requiring a top-level withdrawal to drain the account would break this pattern. Direct deposits need
+no witness, so anyone can deposit 1 lovelace into the account and make every pending withdraw-zero
+transaction fail phase 1 validation. Repeating this whenever such a transaction shows up denies the
+protocol indefinitely, and a script that only ever approves zero withdrawals is *denied service*.
+Governance action deposit refunds can already credit any registered account without its witness, but
+only at an epoch boundary and at the price of a governance action deposit; direct deposits make this
+cheap and possible in every block.
+
+Thus a top-level transaction with plutus v1-v3 scripts may withdraw zero from an account whatever
+its balance. Withdrawing the full balance stays valid and any other amount stays invalid.
+
+> [!WARNING]
+> This changes the semantics of existing plutus v1-v3 scripts. Before, a withdrawal was always the
+> whole balance, so an application seeing a zero withdrawal *could have* concluded that the account
+> was empty before and after the transaction. Now, a zero withdrawal says nothing about the balance,
+> and a script that relies on its account being swept whenever it runs, for example to account for
+> accrued rewards, loses that guarantee.
+>
+> We deliberately accept this change in semantics as it is arguably a quite contrived way to infer
+> reward balance, while a denial of service of any v1-v3 withdraw zero script is a much more
+> tangible and severe impact.
 
 ## Path to Active
 
