@@ -149,6 +149,9 @@ For a protocol using the pattern demonstrated in the Cardano Foundation’s thre
 
 ## Specification
 
+> [!NOTE]
+> This CIP introduces no new cryptography or algebra. The underlying mathematical identity is included here for clarity. As the mathematics is well established the most valuable areas for review are likely to be the proposed API design, implementation considerations and costing assumptions.
+
 ### Function definition
 
 The proposed Plutus Core builtin uses the types defined in [CIP-0381](../CIP-0381/README.md).
