@@ -17,25 +17,25 @@ License: CC-BY-4.0
 
 This is an algebraic optimization to BLS12-381 pairings that cuts verification time by 12.3% for a Groth16 proof, 6.1% for a KZG opening, and 15.3% for a BLS aggregate signature over 15 distinct messages.
 
-I estimate that 21% more BLS signatures on distinct messages could fit in one aggregate under the same mainnet CPU budget.
+An illustrative cost model suggests that 21% more BLS signatures on distinct messages could fit in one aggregate under the same mainnet CPU budget.
 
-Based on three votes replayed from Cardano mainnet I estimate that TrustLevel’s ZK Voting app could use 9.3% fewer CPU steps per vote with this optimization.
+Based on a replay of three Cardano mainnet votes the same model estimates a 9.3% reduction in CPU steps per vote for TrustLevel’s ZK Voting app.
 
-Groth16 verification in Plutus requires four Miller loops and one final exponentiation. All four loops square their accumulators at the same steps. Since we only need the product we can keep a single accumulator and square it once at each of those steps.
+Groth16 verification in Plutus requires four Miller loops and one final exponentiation. All four loops square their accumulators at the same steps. Since the verifier only needs the product it can use a single accumulator and square it once at each of those steps.
 
-I propose a new Plutus builtin called `bls12_381_multiMillerLoop`. It takes two lists of points and returns the product of the Miller loop results for corresponding pairs. I can multiply this result by other intermediate results or pass it directly to `bls12_381_finalVerify`.
+This CIP proposes a new Plutus builtin called `bls12_381_multiMillerLoop`. It takes two lists of points and returns the product of the Miller loop results for corresponding pairs. A verifier can multiply this result by other intermediate results or pass it directly to `bls12_381_finalVerify`.
 
 ## Motivation: Why is this CIP necessary?
 
-This optimization cut verification time by 6.1% to 15.3% in my Plutus benchmarks and requires no new dependencies or mathematical research because `blst` already implements it using a well-known algebraic identity.
+This optimization cut verification time by 6.1% to 15.3% in the Plutus benchmarks and requires no new dependencies or mathematical research because `blst` already implements it using a well-known algebraic identity.
 
 ### Why should this be a builtin?
 
-This is just an algebraic optimization. The Plutus interpreter could speed up verification by combining Miller loops under the hood but the current cost model would still charge for each loop separately. A dedicated builtin lets the ledger price the entire batch and could bring previously unaffordable verifiers within the transaction CPU budget.
+This is just an algebraic optimization. The Plutus interpreter could combine Miller loops automatically but the current cost model would still charge for each loop separately. A dedicated builtin lets the ledger price the entire batch and could bring previously unaffordable verifiers within the transaction CPU budget.
 
 ### Preliminary benchmarks
 
-I benchmarked BLS aggregate verification using separate Miller loops and a single-threaded call to `blst_miller_loop_n`.
+The native benchmark compares separate Miller loops with a single-threaded call to `blst_miller_loop_n` for BLS aggregate verification.
 
 | Pairs | Existing composition | Fused computation | Time saved |
 |------:|---------------------:|------------------:|-----------:|
@@ -46,9 +46,9 @@ I benchmarked BLS aggregate verification using separate Miller loops and a singl
 | 17 | 4,807 µs | 3,419 µs | 28.9% |
 | 32 | 8,772 µs | 6,054 µs | 31.4% |
 
-I ran 21 rounds on an Apple M5 using `blst` 0.3.17. The table gives the median time for each implementation and the median percentage saved per round. The prototype used about 15.5 KiB of stack compared with 8.4 KiB for the existing composition. It also allocated 288 bytes per pair for the affine points.
+The benchmark ran for 21 rounds on an Apple M5 using `blst` 0.3.17. The table gives the median time for each implementation and the median percentage saved per round. The prototype used about 15.5 KiB of stack compared with 8.4 KiB for the existing composition. It also allocated 288 bytes per pair for the affine points.
 
-I also benchmarked Plutus V3 validators in a modified Aiken evaluator.
+The Plutus V3 validator benchmarks ran in a modified Aiken evaluator.
 
 | Validator | Pairs | Existing composition | Fused computation | Time saved |
 |:----------|------:|---------------------:|------------------:|-----------:|
@@ -57,13 +57,13 @@ I also benchmarked Plutus V3 validators in a modified Aiken evaluator.
 | BLS aggregate over 7 messages | 8 | 4,313 µs | 3,697 µs | 14.1% |
 | BLS aggregate over 15 messages | 16 | 8,164 µs | 6,870 µs | 15.3% |
 
-I replayed [three mainnet votes from TrustLevel’s ZK Voting app](https://github.com/TrustLevel/ZK-Voting-App/blob/v1.0/docs/testing/M4_TEST_REPORT.md#mainnet-smoke-test-2026-10-29). Batching the four Miller loops per vote cut execution time across both validators by 6.6% in one run and 6.3% in another. Under the illustrative cost model I would guess a 9.3% reduction in CPU steps per vote.
+The benchmark also replayed [three mainnet votes from TrustLevel’s ZK Voting app](https://github.com/TrustLevel/ZK-Voting-App/blob/v1.0/docs/testing/M4_TEST_REPORT.md#mainnet-smoke-test-2026-10-29). Batching the four Miller loops per vote cut execution time across both validators by 6.6% in one run and 6.3% in another. The illustrative cost model gives an estimated 9.3% reduction in CPU steps per vote.
 
 ## Specification
 
 ### Function definition
 
-I propose adding one builtin function to Plutus Core using the types defined in [CIP-0381](../CIP-0381/README.md).
+The proposed Plutus Core builtin uses the types defined in [CIP-0381](../CIP-0381/README.md).
 
 ```haskell
 bls12_381_multiMillerLoop
@@ -74,19 +74,19 @@ bls12_381_multiMillerLoop
 
 As in [CIP-0133](../CIP-0133/README.md) the builtin must fail if the lists have different lengths. This includes the case where only one list is empty.
 
-Otherwise let $n$ be the common length of the lists $P$ and $Q$. I pair the first point in $P$ with the first point in $Q$ and so on. Writing $M$ for `bls12_381_millerLoop` and using `bls12_381_mulMlResult` for multiplication I define
+For lists $P$ and $Q$ of equal length $n$ the builtin pairs points by position. In the product below $M$ denotes `bls12_381_millerLoop` and multiplication uses `bls12_381_mulMlResult`.
 
 $$
 \operatorname{multiMillerLoop}(P,Q) = \prod_{i=1}^{n} M(P_i,Q_i).
 $$
 
-For $n=0$ I get the empty product which is the multiplicative identity of the intermediate group. For $n=1$ I get the ordinary Miller loop $M(P_1,Q_1)$. If a pair occurs twice I include both factors. If either point is at infinity the pair contributes the identity to the pairing equation.
+For $n=0$ the builtin returns the multiplicative identity of the intermediate group. For $n=1$ it returns $M(P_1,Q_1)$. Each occurrence of a repeated pair contributes a factor. If either point is at infinity the pair contributes the identity to the pairing equation.
 
 The builtin performs no final exponentiation. The result remains opaque. Substituting it for the product above must preserve the outcome of `bls12_381_finalVerify` including after multiplication by any other `bls12_381_MlResult`.
 
 ### Complexity and costing
 
-The prototype uses $O(n)$ time and temporary space so I propose a base cost plus a charge for each point in both input lists even when their lengths differ.
+The prototype uses $O(n)$ time and temporary space. The proposed cost model assigns a base cost plus a charge per point across both input lists even when their lengths differ.
 
 ### Versioning
 
@@ -96,11 +96,11 @@ The builtin receives a new identifier and becomes available at a protocol versio
 
 ### Sharing the squarings
 
-Since $f^2g^2=(fg)^2$ I can square the product of the accumulators once per doubling step. In Groth16 this cuts four squarings to one but I still update four points and evaluate four lines.
+Since $f^2g^2=(fg)^2$ the fused loop can square the product of the accumulators once per doubling step. In Groth16 this cuts four squarings to one but the loop still updates four points and evaluates four lines.
 
 ### Returning an intermediate result
 
-Returning `bls12_381_MlResult` lets me combine a batch with other Miller loop results or reuse it in several equations. The empty product lets me put all the pairs on one side of `finalVerify` and the identity on the other.
+Returning `bls12_381_MlResult` lets a verifier combine a batch with other Miller loop results or reuse it in several equations. The empty product lets the verifier put all pairs on one side of `finalVerify` and the identity on the other.
 
 ### Implementation effort
 
@@ -112,7 +112,7 @@ The binding can skip pairs containing a point at infinity and return the identit
 
 The break-even cost for both calls combined is 507,103,169 CPU steps for KZG and 1,019,110,343 for Groth16. Both validators use more memory units to build the lists.
 
-I would benchmark the empty call separately because charging it the full cost of starting a Miller loop could erase the KZG saving.
+The empty call should be benchmarked separately because charging it the full cost of starting a Miller loop could erase the KZG saving.
 
 ## Path to Active
 
