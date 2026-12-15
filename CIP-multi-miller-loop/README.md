@@ -35,6 +35,8 @@ This is just an algebraic optimization. The Plutus interpreter could combine Mil
 
 ### Preliminary benchmarks
 
+The benchmark source code, recorded results and instructions for reproducing them are available in [plutus-bls12-381-benchmarks](https://github.com/jtranq/plutus-bls12-381-benchmarks/tree/9aa98a74e4c08a5de7799bb093ad1676af6c6cf2).
+
 The native benchmark compares separate Miller loops with a single-threaded call to `blst_miller_loop_n` for BLS aggregate verification.
 
 | Pairs | Existing composition | Fused computation | Time saved |
