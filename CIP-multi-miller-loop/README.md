@@ -166,6 +166,12 @@ The builtin receives a new identifier and becomes available at a protocol versio
 
 Since $f^2g^2=(fg)^2$ the fused loop can square the product of the accumulators once per doubling step. In Groth16 this cuts four squarings to one but the loop still updates four points and evaluates four lines.
 
+<p align="center">
+  <img src="images/shared-squarings.svg" width="90%" alt="Four separate Miller loops each square an accumulator. The fused loop squares their product once and multiplies by the same four line values.">
+</p>
+
+*Each box represents a squaring. The fused loop carries the product $F$ forward from the previous step and each $\ell_i$ is the line value for pair $i$.*
+
 ### API design
 
 There are two API design decisions worth discussing here, the following recommendations are based on consistency with existing Plutus builtins but both are open to discussion.
