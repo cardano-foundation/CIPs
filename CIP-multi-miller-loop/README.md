@@ -148,7 +148,7 @@ As in [CIP-0133](../CIP-0133/README.md) the builtin must fail if the lists have 
 For lists $P$ and $Q$ of equal length $n$ the builtin pairs points by position. In the product below $M$ denotes `bls12_381_millerLoop` and multiplication uses `bls12_381_mulMlResult`.
 
 $$
-\operatorname{multiMillerLoop}(P,Q) = \prod_{i=1}^{n} M(P_i,Q_i).
+\mathrm{multiMillerLoop}(P,Q) = \prod_{i=1}^{n} M(P_i,Q_i).
 $$
 
 For $n=0$ the builtin returns the multiplicative identity of the intermediate group. For $n=1$ it returns $M(P_1,Q_1)$. Each occurrence of a repeated pair contributes a factor. If either point is at infinity the pair contributes the identity to the pairing equation.
