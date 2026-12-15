@@ -174,6 +174,12 @@ A `multiPairingCheck` builtin returning `Bool` would simplify some verification 
 
 A list of pairs is arguably more intuitive and rules out mismatched input lengths but two parallel lists follow the convention established by [CIP-0133](../CIP-0133/README.md) for multi-scalar multiplication and avoid the need for additional support in Plutus Core for constructing pairs of curve points.
 
+### Comparison with Ethereum
+
+Ethereum already benefits from this optimization through [EIP-2537](https://eips.ethereum.org/EIPS/eip-2537) which introduced the `BLS12_PAIRING_CHECK` precompile. Geth uses the same algebraic optimization through the [multi-Miller loop implementation in `gnark-crypto`](https://github.com/Consensys/gnark-crypto/blob/v0.18.1/ecc/bls12-381/pairing.go#L101-L195).
+
+Ethereum exposes a complete pairing check returning a boolean. This CIP proposes exposing the intermediate result to preserve the flexibility of the existing Plutus pairing API introduced by [CIP-0381](../CIP-0381/README.md).
+
 ### Implementation effort
 
 Cardano already uses `blst` which implements this optimization in C as [`blst_miller_loop_n`](https://github.com/supranational/blst/blob/54e6e55674722fc2797ebb4bbb71b26d881eb4b8/src/pairing.c#L412-L466). The builtin requires a new Haskell binding in [`cardano-base`](https://github.com/IntersectMBO/cardano-base/blob/0e09588551fc519720cba17d1016c2f25666aff6/cardano-crypto-class/src/Cardano/Crypto/EllipticCurve/BLS12_381/Internal.hs) but no new cryptographic primitives, algorithms or dependencies.
