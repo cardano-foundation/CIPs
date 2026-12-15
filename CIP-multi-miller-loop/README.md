@@ -123,6 +123,7 @@ The empty call should be benchmarked separately because charging it the full cos
 ### Acceptance Criteria
 
 - [ ] `cardano-base` exposes `blst_miller_loop_n`, `plutus` specifies and implements the builtin and the ledger includes its costing parameters. The builtin is enabled on mainnet and supported by block producers representing at least 80% of stake.
+- [ ] Aiken and Plinth automatically replace eligible products of Miller loops with a single call to `bls12_381_multiMillerLoop` at compile time.
 
 ### Implementation Plan
 
