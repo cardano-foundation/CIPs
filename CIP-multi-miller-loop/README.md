@@ -50,6 +50,12 @@ The native benchmark compares separate Miller loops with a single-threaded call 
 
 The benchmark ran for 21 rounds on an Apple M5 using `blst` 0.3.17. The table gives the median time for each implementation and the median percentage saved per round. The prototype used about 15.5 KiB of stack compared with 8.4 KiB for the existing composition. It also allocated 288 bytes per pair for the affine points.
 
+<p align="center">
+  <img src="images/time-saved-by-batch-size.svg" width="90%" alt="At 64 pairs the median time saved reaches 32.8% for native BLS verification and 15.5% for the Plutus V3 verifier.">
+</p>
+
+*The points show the median time saved over 21 paired rounds at each batch size tested in both BLS benchmarks. The whiskers span the middle 50% of those rounds.*
+
 The Plutus V3 timings come from a modified Aiken evaluator. CPU savings and extra memory units are estimates based on the [illustrative cost model](#complexity-and-costing).
 
 | Validator | Pairs | Existing | Fused | Time saved | CPU steps saved | Extra memory units |
