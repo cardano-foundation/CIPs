@@ -179,6 +179,10 @@ The break-even cost for both calls combined is 507,103,169 CPU steps for KZG and
 
 The empty call should be benchmarked separately because charging it the full cost of starting a Miller loop could erase the KZG saving.
 
+### Post-quantum considerations
+
+Multi-Miller loops are an optimization specific to elliptic curve pairings. No direct application is anticipated in lattice-based or hash-based cryptography such as [ML-DSA](https://csrc.nist.gov/pubs/fips/204/final) or [SLH-DSA](https://csrc.nist.gov/pubs/fips/205/final) as neither scheme uses elliptic curve pairings.
+
 ## Path to Active
 
 ### Acceptance Criteria
