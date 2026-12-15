@@ -78,6 +78,26 @@ Under the current Cardano mainnet transaction CPU limit of 10 billion steps the 
 
 These benchmarks use one varying public input per proof and exclude additional transaction validation costs.
 
+### Combined savings with CIP-0133 and CIP-0166
+
+Combining multi-Miller loops with [CIP-0133](../CIP-0133/README.md) and [CIP-0166](https://github.com/cardano-foundation/CIPs/pull/1087) cut measured verification time for the same ten Groth16 proofs by **13.4%**.
+
+Under the illustrative cost model multi-Miller loops and CIP-0133 together saved **12.2% of CPU steps**. In this example the conversions in the CIP-0166 prototype cost more CPU steps than the arithmetic they replaced.
+
+CIP-0133 can save more when a Groth16 verifier combines many public inputs. CIP-0166 targets repeated multiplication in the scalar field such as when computing polynomial coefficients for KZG commitments.
+
+### Hydrozoa’s pairing-based accumulator
+
+The [Hydrozoa treasury validator](https://github.com/cardano-hydrozoa/hydrozoa/blob/806b71addd851c9cfe4a396c25a951149eab17d0/cardano-onchain/src/main/scala/hydrozoa/rulebased/ledger/l1/script/plutus/RuleBasedTreasuryScript.scala#L483-L530) uses a pairing-based accumulator to check that outputs being withdrawn belong to the L2 UTxO set. This use case motivated [CIP-0166](https://github.com/cardano-foundation/CIPs/pull/1087).
+
+In a standalone membership check for ten simulated outputs roughly 4% of CPU steps went to calculating polynomial coefficients, 83% to preparing curve points and computing the commitment and 13% to verifying the pairing equation.
+
+Using CIP-0133 to compute the commitment reduced G2 decompressions from 47 to 24 and cut CPU steps from 6.65 billion to 4.45 billion. The verifier runs two Miller loops regardless of batch size. Fusing them saves an estimated **73 million additional CPU steps** per membership check.
+
+All three changes together cut measured verification time by **31%**. The CIP-0166 prototype added conversion costs without a measurable improvement in runtime.
+
+The relative benefit of CIP-0133 and multi-Miller loops depends on the verification equation. CIP-0133 accounts for 97% of their combined estimated CPU savings in the Hydrozoa example whereas multi-Miller loops account for 78% in the Groth16 example. The two optimizations are complementary.
+
 ### BLS signature aggregation in Aiken
 
 In the [Cardano Foundation’s Aiken example](https://github.com/cardano-foundation/bls/blob/4dad636f34122f2bc52e7283db2ef18dba5ea123/aiken/signature-aggregation-case/validators/use-case.ak#L21-L45) three parties each sign a different message. Their signatures are aggregated into a single BLS signature and verified against all three public keys and messages.
