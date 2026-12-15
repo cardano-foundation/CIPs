@@ -59,6 +59,10 @@ The Plutus V3 timings come from a modified Aiken evaluator. CPU savings and extr
 | BLS aggregate over 7 messages | 8 | 4,313 µs | 3,697 µs | 14.1% | 14.6% | 3,354 |
 | BLS aggregate over 15 messages | 16 | 8,164 µs | 6,870 µs | 15.3% | 16.3% | 4,602 |
 
+![The 10 billion CPU step budget fits 19 BLS signatures with existing Plutus or an estimated 23 under the illustrative model and 22 if the proposed builtin costs 5% more.](images/bls-verification-capacity.svg)
+
+*The markers show the largest aggregate the standalone verifier can check within the transaction CPU budget. Raising the proposed builtin's CPU charge by 5% puts 23 signatures just over the limit at 10,006,994,736 steps.*
+
 The benchmark also replayed [three mainnet votes from TrustLevel’s ZK Voting app](https://github.com/TrustLevel/ZK-Voting-App/blob/v1.0/docs/testing/M4_TEST_REPORT.md#mainnet-smoke-test-2026-10-29). Batching the four Miller loops per vote cut execution time across both validators by 6.6% in one run and 6.3% in another. The illustrative cost model gives an estimated 9.3% reduction in CPU steps per vote.
 
 ### Batch verification of Groth16 proofs
