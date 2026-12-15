@@ -1,6 +1,6 @@
 ---
 CIP: "?"
-Title: "Post-quantum migration: constraints and technical roadmap"
+Title: "Post-quantum migration: technical foundations and transition mechanisms"
 Category: Consensus
 Status: Proposed
 Authors:
@@ -80,7 +80,7 @@ unauthorized payments: an attacker could compromise pool authorization,
 block production and governance, and create competing forks by forging
 long stretches of previously settled chain history.
 
-Quantum computing research has made [substantial progress][quantum-progress] in the past years,
+Quantum computing research has made substantial progress in the past years,
 but major technical challenges remain in building machines large and
 reliable enough to carry out these attacks. Whether and when such a
 machine will become practical [remains uncertain][quantum-outlook].
@@ -157,7 +157,7 @@ payments, staking and governance. This includes the stake credentials
 used for pool ownership and reward accounts.
 
 Two supporting reports inform the migration proposals for these
-components. The [D1.1 primitives assessment][primitives] evaluates
+components. The [primitives assessment report][primitives] evaluates
 candidate PQ primitives and their cryptographic performance. The
 [PQ performance assessment report][benchmarks] examines the impact
 of integrating PQ cryptography into Cardano, with measurements and
@@ -222,11 +222,11 @@ which other components it depends on and what remains exposed.
 
 Cardano uses cryptography in block headers and transactions.
 Headers establish which pool produced a block and whether that pool was elected to do so.
-pool was eligible to produce it. Transaction witnesses supply the verification keys,
+Transaction witnesses supply the verification keys,
 signatures or scripts needed to authorize ledger actions. These roles
 place different requirements on their PQ replacements, as assessed in
-[D1.1][primitives] and the
-[component overview in the PQ performance assessment report][benchmarks].
+the [primitives report][primitives] and the
+component overview in the [PQ performance assessment report][benchmarks].
 
 | Component | Current role | Quantum exposure | Replacement direction | Main constraints |
 | --- | --- | --- | --- | --- |
@@ -309,7 +309,7 @@ costs and operational requirements also vary. Different Cardano components
 may therefore favour different schemes. This section compares the main
 candidates that we will use when discussing each component's migration.
 It summarizes our experiments and prototypes, with the full analysis and
-benchmark methods in [D1.1][primitives].
+benchmark methods in the [primitives report][primitives].
 
 The candidates fall into two main families:
 
@@ -324,7 +324,7 @@ avoid this requirement, making them easier to use safely.
 
 The table presents selected schemes from our assessment that we will
 refer to later in this CIP, with Ed25519 as the current baseline.
-[D1.1][primitives] provides the full assessment, covering a wider range of
+The [primitives report][primitives] provides the full assessment, covering a wider range of
 schemes and parameter variants. Total bytes is the sum of the public-key and
 signature sizes, excluding Cardano encoding overhead.
 Signing and verification times come from
@@ -341,7 +341,7 @@ in a classical brute-force attack.
 | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | Ed25519 (baseline) | Elliptic curve / stateless | Not PQ | 32 | 64 | **96** | 0.0134 / 0.0308 | Specified in [RFC 8032][rfc8032]. |
 | ML-DSA-44 | Lattice / stateless | 2 | 1,312 | 2,420 | **3,732** | 0.1772 / 0.0610 | Final standard: [FIPS 204][fips204]. |
-| Falcon-512 | Lattice / stateless | 1 | 897 | 666 | **1,563** | 0.1322 / 0.0230 | Selected by NIST. FN-DSA standard under development at D1.1's assessment. |
+| Falcon-512 | Lattice / stateless | 1 | 897 | 666 | **1,563** | 0.1322 / 0.0230 | Selected by NIST. FN-DSA standard is under development. |
 | SLH-DSA-SHA2-128s | Hash / stateless | 1 | 32 | 7,856 | **7,888** | 184.9 / 0.191 | Final standard: [FIPS 205][fips205]. |
 | XMSS-SHA2_10_256 | Hash / stateful | 5 | 68 | 2,500 | **2,568** | 0.1053 / 0.1217 | [RFC 8391][rfc8391], with selected parameters approved in [NIST SP 800-208][sp800208]. |
 
@@ -956,7 +956,6 @@ introducing a generic construction with a security proof against quantum
 attacks under assumptions on its underlying primitives. It combines a
 key-encapsulation mechanism and a pseudorandom function with a
 non-interactive zero-knowledge proof of correct evaluation.
-*[TODO: link to PQ VRF paper.]*
 
 However, current experimental instantiations produce large proofs and
 pose a risk to a deployment target in 2027. Concrete proof systems also
@@ -1730,7 +1729,6 @@ This CIP is licensed under [CC-BY-4.0](https://creativecommons.org/licenses/by/4
 [nist-acceleration]: https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security
 [nsa-acceleration]: https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/
 [nist-security-categories]: https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization/evaluation-criteria/security-%28evaluation-criteria%29
-[quantum-progress]: https://www.nist.gov/blogs/taking-measure/quantum-computers-may-put-internet-traffic-risk-nist-safeguarding-computers-new
 [quantum-outlook]: https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography
 [roadmap-paper]: https://github.com/input-output-hk/cardano-pq-explorations/blob/main/reports/pdf/D3.1-cardano-pq-roadmap.pdf
 [cps30]: https://github.com/cardano-foundation/CIPs/tree/master/CPS-0030
