@@ -59,6 +59,14 @@ The Plutus V3 validator benchmarks ran in a modified Aiken evaluator.
 
 The benchmark also replayed [three mainnet votes from TrustLevel’s ZK Voting app](https://github.com/TrustLevel/ZK-Voting-App/blob/v1.0/docs/testing/M4_TEST_REPORT.md#mainnet-smoke-test-2026-10-29). Batching the four Miller loops per vote cut execution time across both validators by 6.6% in one run and 6.3% in another. The illustrative cost model gives an estimated 9.3% reduction in CPU steps per vote.
 
+### BLS signature aggregation in Aiken
+
+In the [Cardano Foundation’s Aiken example](https://github.com/cardano-foundation/bls/blob/4dad636f34122f2bc52e7283db2ef18dba5ea123/aiken/signature-aggregation-case/validators/use-case.ak#L21-L45) three parties each sign a different message. Their signatures are aggregated into a single BLS signature and verified against all three public keys and messages.
+
+The underlying [`ilap/bls` library](https://github.com/ilap/bls/blob/0.4.0/lib/bls/g1/core.ak#L148-L180) runs one Miller loop for each public key and message pair and a fourth for the aggregate signature. These four Miller loops alone account for **44.2% of the total verification CPU cost**.
+
+Batching all four reduced measured verification time by 9.7% to 10.2% across two benchmark runs. Under the illustrative cost model the total verification cost falls from 2.30 billion to 2.05 billion CPU steps, a reduction of **10.6%**.
+
 ## Specification
 
 ### Function definition
