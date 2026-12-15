@@ -50,14 +50,14 @@ The native benchmark compares separate Miller loops with a single-threaded call 
 
 The benchmark ran for 21 rounds on an Apple M5 using `blst` 0.3.17. The table gives the median time for each implementation and the median percentage saved per round. The prototype used about 15.5 KiB of stack compared with 8.4 KiB for the existing composition. It also allocated 288 bytes per pair for the affine points.
 
-The Plutus V3 validator benchmarks ran in a modified Aiken evaluator.
+The Plutus V3 timings come from a modified Aiken evaluator. CPU savings and extra memory units are estimates based on the [illustrative cost model](#complexity-and-costing).
 
-| Validator | Pairs | Existing composition | Fused computation | Time saved |
-|:----------|------:|---------------------:|------------------:|-----------:|
-| KZG opening | 2 | 1,413 µs | 1,324 µs | 6.1% |
-| Groth16 with one public input | 4 | 2,110 µs | 1,858 µs | 12.3% |
-| BLS aggregate over 7 messages | 8 | 4,313 µs | 3,697 µs | 14.1% |
-| BLS aggregate over 15 messages | 16 | 8,164 µs | 6,870 µs | 15.3% |
+| Validator | Pairs | Existing | Fused | Time saved | CPU steps saved | Extra memory units |
+|:----------|------:|---------:|------:|-----------:|----------------:|-------------------:|
+| KZG opening | 2 | 1,413 µs | 1,324 µs | 6.1% | 5.6% | 2,418 |
+| Groth16 with one public input | 4 | 2,110 µs | 1,858 µs | 12.3% | 12.3% | 2,730 |
+| BLS aggregate over 7 messages | 8 | 4,313 µs | 3,697 µs | 14.1% | 14.6% | 3,354 |
+| BLS aggregate over 15 messages | 16 | 8,164 µs | 6,870 µs | 15.3% | 16.3% | 4,602 |
 
 The benchmark also replayed [three mainnet votes from TrustLevel’s ZK Voting app](https://github.com/TrustLevel/ZK-Voting-App/blob/v1.0/docs/testing/M4_TEST_REPORT.md#mainnet-smoke-test-2026-10-29). Batching the four Miller loops per vote cut execution time across both validators by 6.6% in one run and 6.3% in another. The illustrative cost model gives an estimated 9.3% reduction in CPU steps per vote.
 
