@@ -67,6 +67,12 @@ The underlying [`ilap/bls` library](https://github.com/ilap/bls/blob/0.4.0/lib/b
 
 Batching all four reduced measured verification time by 9.7% to 10.2% across two benchmark runs. Under the illustrative cost model the total verification cost falls from 2.30 billion to 2.05 billion CPU steps, a reduction of **10.6%**.
 
+### Relevance to CPS-0018
+
+[CPS-0018 | Greater Transaction Throughput](https://cips.cardano.org/cps/CPS-0018) identifies Plutus execution limits as one of several constraints on transaction throughput. At the time of writing the authors have not identified a major Cardano mainnet protocol which aggregates BLS signatures over distinct messages for on-chain verification. This may change as pairing-based cryptography becomes cheaper and more attractive to protocol developers.
+
+For a protocol using the pattern demonstrated in the Cardano Foundation’s three-party BLS aggregation example, the estimated 10.6% reduction in CPU cost translates to an **11.9% increase in verification throughput per unit of CPU budget**.
+
 ## Specification
 
 ### Function definition
