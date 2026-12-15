@@ -141,7 +141,16 @@ The builtin performs no final exponentiation. The result remains opaque. Substit
 
 ### Complexity and costing
 
-The prototype uses $O(n)$ time and temporary space. The proposed cost model assigns a base cost plus a charge per point across both input lists even when their lengths differ.
+The prototype uses $O(n)$ time and temporary space. Costing must account for the original lengths of both lists even if they differ or contain points at infinity.
+
+For two lists of length $n$ the benchmarks use the following illustrative charges per call.
+
+```text
+CPU steps    = 2,000,000 + 170,000,000 × n + 90,000,000 × ceil(n / 16)
+Memory units = 72 + 36 × n
+```
+
+The model assumes 90 million CPU steps per batch of up to 16 pairs to reflect the default batch size in `blst`. The final charges require calibration on the Plutus costing machines.
 
 ### Versioning
 
@@ -185,9 +194,9 @@ The author(s) of this CIP volunteer to explicitly scope and collaborate on these
 
 The empty product lets the verifier put all pairs on one side of `finalVerify` and the identity on the other.
 
-The break-even cost for both calls combined is 507,103,169 CPU steps for KZG and 1,019,110,343 for Groth16. Both validators use more memory units to build the lists.
+The break-even cost for both calls combined is 507,103,169 CPU steps for KZG and 1,019,110,343 for Groth16.
 
-The empty call should be benchmarked separately because charging it the full cost of starting a Miller loop could erase the KZG saving.
+The illustrative model charges 2 million CPU steps for the empty call and 432 million for two pairs. A linear model charging 92 million per call plus 170 million per pair would keep the two-pair cost unchanged but turn the estimated 5.6% CPU saving for KZG into a 1.3% increase. The empty call should therefore be benchmarked separately.
 
 ### Post-quantum considerations
 
