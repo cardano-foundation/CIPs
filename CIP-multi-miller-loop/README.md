@@ -223,6 +223,12 @@ Ethereum already benefits from this optimization through [EIP-2537](https://eips
 
 Ethereum exposes a complete pairing check returning a boolean. This CIP proposes exposing the intermediate result to preserve the flexibility of the existing Plutus pairing API introduced by [CIP-0381](../CIP-0381/README.md).
 
+### Comparison with Solana
+
+Solana introduced batched BLS12-381 pairings through [SIMD-0388](https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0388-bls12-381-syscalls.md#pairing-operation). The [Firedancer implementation](https://github.com/firedancer-io/firedancer/blob/d31f2b5167b0d667349b7ab1e8a87329c6afd849/src/ballet/bls/fd_bls12_381.c#L398-L438) uses the same `blst_miller_loop_n` function proposed here and likewise accepts two parallel arrays of points.
+
+Solana limits each call to eight pairs and performs the final exponentiation internally. This CIP would allow all 13 pairing terms in the ten-proof Groth16 benchmark above to be evaluated together with a single final exponentiation.
+
 ### Implementation effort
 
 Cardano already uses `blst` which implements this optimization in C as [`blst_miller_loop_n`](https://github.com/supranational/blst/blob/54e6e55674722fc2797ebb4bbb71b26d881eb4b8/src/pairing.c#L412-L466). The builtin requires a new Haskell binding in [`cardano-base`](https://github.com/IntersectMBO/cardano-base/blob/0e09588551fc519720cba17d1016c2f25666aff6/cardano-crypto-class/src/Cardano/Crypto/EllipticCurve/BLS12_381/Internal.hs) but no new cryptographic primitives, algorithms or dependencies.
