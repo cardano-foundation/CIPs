@@ -110,7 +110,13 @@ The binding can skip pairs containing a point at infinity and return the identit
 
 ### Compiler and library support
 
-Developers could use the builtin directly or through cryptographic libraries. Ideally compilers such as Aiken would recognize eligible products of Miller loops and automatically replace them with a single call to `bls12_381_multiMillerLoop` at compile time. Existing contracts could then benefit without source code changes but would still need to be recompiled and redeployed.
+Developers could use the builtin directly or through cryptographic libraries. Eligible contracts could benefit from automatic compiler optimization without source code changes but would still need to be recompiled and redeployed.
+
+### What changes are required in ecosystem compilers?
+
+Both Aiken and Plinth already have optimization passes where a rewrite rule could recognize eligible products of Miller loops and replace them with a single call to `bls12_381_multiMillerLoop`. Capturing the full benchmarked savings also requires recognizing pairing equations across both arguments of `bls12_381_finalVerify`. Aiken additionally requires support for the new builtin in its evaluator and cost model.
+
+The author(s) of this CIP volunteer to explicitly scope and collaborate on these changes in both compilers.
 
 ### Cost of the empty product
 
