@@ -50,11 +50,12 @@ The native benchmark compares separate Miller loops with a single-threaded call 
 
 The benchmark ran for 21 rounds on an Apple M5 using `blst` 0.3.17. The table gives the median time for each implementation and the median percentage saved per round. The prototype used about 15.5 KiB of stack compared with 8.4 KiB for the existing composition. It also allocated 288 bytes per pair for the affine points.
 
-<p align="center">
+<div align="center">
   <img src="images/time-saved-by-batch-size.svg" width="90%" alt="At 64 pairs the median time saved reaches 32.8% for native BLS verification and 15.5% for the Plutus V3 verifier.">
-</p>
 
 *The points show the median time saved over 21 paired rounds at each batch size tested in both BLS benchmarks. The whiskers span the middle 50% of those rounds.*
+
+</div>
 
 The Plutus V3 timings come from a modified Aiken evaluator. CPU savings and extra memory units are estimates based on the [illustrative cost model](#complexity-and-costing).
 
@@ -65,9 +66,12 @@ The Plutus V3 timings come from a modified Aiken evaluator. CPU savings and extr
 | BLS aggregate over 7 messages | 8 | 4,313 µs | 3,697 µs | 14.1% | 14.6% | 3,354 |
 | BLS aggregate over 15 messages | 16 | 8,164 µs | 6,870 µs | 15.3% | 16.3% | 4,602 |
 
-![The 10 billion CPU step budget fits 19 BLS signatures with existing Plutus or an estimated 23 under the illustrative model and 22 if the proposed builtin costs 5% more.](images/bls-verification-capacity.svg)
+<div align="center">
+  <img src="images/bls-verification-capacity.svg" width="90%" alt="The 10 billion CPU step budget fits 19 BLS signatures with existing Plutus or an estimated 23 under the illustrative model and 22 if the proposed builtin costs 5% more.">
 
 *The markers show the largest aggregate the standalone verifier can check within the transaction CPU budget. Raising the proposed builtin's CPU charge by 5% puts 23 signatures just over the limit at 10,006,994,736 steps.*
+
+</div>
 
 The benchmark also replayed [three mainnet votes from TrustLevel’s ZK Voting app](https://github.com/TrustLevel/ZK-Voting-App/blob/v1.0/docs/testing/M4_TEST_REPORT.md#mainnet-smoke-test-2026-10-29). Batching the four Miller loops per vote cut execution time across both validators by 6.6% in one run and 6.3% in another. The illustrative cost model gives an estimated 9.3% reduction in CPU steps per vote.
 
@@ -110,11 +114,12 @@ All three changes together cut measured verification time by **31%**. The CIP-01
 
 The relative benefit of CIP-0133 and multi-Miller loops depends on the verification equation. CIP-0133 accounts for 97% of their combined estimated CPU savings in the Hydrozoa example whereas multi-Miller loops account for 78% in the Groth16 example. The two optimizations are complementary.
 
-<p align="center">
+<div align="center">
   <img src="images/combined-savings.svg" width="90%" alt="Multi-Miller loops account for 77.8% of combined CPU savings in Groth16 and 3.2% in Hydrozoa. CIP-0133 accounts for the remainder.">
-</p>
 
 *Each bar shows how the two optimizations divide the estimated CPU savings. Together they save 12.2% of CPU steps for ten Groth16 proofs and 34.2% for the Hydrozoa membership check with ten outputs.*
+
+</div>
 
 ### BLS signature aggregation in Aiken
 
@@ -178,11 +183,12 @@ The builtin receives a new identifier and becomes available at a protocol versio
 
 Since $f^2g^2=(fg)^2$ the fused loop can square the product of the accumulators once per doubling step. In Groth16 this cuts four squarings to one but the loop still updates four points and evaluates four lines.
 
-<p align="center">
+<div align="center">
   <img src="images/shared-squarings.svg" width="90%" alt="Four separate Miller loops each square an accumulator. The fused loop squares their product once and multiplies by the same four line values.">
-</p>
 
 *Each box represents a squaring. The fused loop carries the product $F$ forward from the previous step and each $\ell_i$ is the line value for pair $i$.*
+
+</div>
 
 ### API design
 
