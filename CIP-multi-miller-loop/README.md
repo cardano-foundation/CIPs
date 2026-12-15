@@ -153,9 +153,17 @@ The builtin receives a new identifier and becomes available at a protocol versio
 
 Since $f^2g^2=(fg)^2$ the fused loop can square the product of the accumulators once per doubling step. In Groth16 this cuts four squarings to one but the loop still updates four points and evaluates four lines.
 
-### Returning an intermediate result
+### API design
 
-Returning `bls12_381_MlResult` lets a verifier combine a batch with other Miller loop results or reuse it in several equations. The empty product lets the verifier put all pairs on one side of `finalVerify` and the identity on the other.
+There are two API design decisions worth discussing here, the following recommendations are based on consistency with existing Plutus builtins but both are open to discussion.
+
+**Why return `MlResult` instead of `Bool`?**
+
+A `multiPairingCheck` builtin returning `Bool` would simplify some verification equations but [CIP-0381](../CIP-0381/README.md) already separates Miller loops from final verification and it makes sense to preserve that flexibility. Returning `MlResult` allows developers to combine or reuse intermediate results before calling `finalVerify`.
+
+**Why two parallel lists instead of a list of pairs?**
+
+A list of pairs is arguably more intuitive and rules out mismatched input lengths but two parallel lists follow the convention established by [CIP-0133](../CIP-0133/README.md) for multi-scalar multiplication and avoid the need for additional support in Plutus Core for constructing pairs of curve points.
 
 ### Implementation effort
 
@@ -174,6 +182,8 @@ Both Aiken and Plinth already have optimization passes where a rewrite rule coul
 The author(s) of this CIP volunteer to explicitly scope and collaborate on these changes in both compilers.
 
 ### Cost of the empty product
+
+The empty product lets the verifier put all pairs on one side of `finalVerify` and the identity on the other.
 
 The break-even cost for both calls combined is 507,103,169 CPU steps for KZG and 1,019,110,343 for Groth16. Both validators use more memory units to build the lists.
 
