@@ -108,6 +108,10 @@ Cardano already uses `blst` which implements this optimization in C as [`blst_mi
 
 The binding can skip pairs containing a point at infinity and return the identity if no pairs remain.
 
+### Compiler and library support
+
+Developers could use the builtin directly or through cryptographic libraries. Ideally compilers such as Aiken would recognize eligible products of Miller loops and automatically replace them with a single call to `bls12_381_multiMillerLoop` at compile time. Existing contracts could then benefit without source code changes but would still need to be recompiled and redeployed.
+
 ### Cost of the empty product
 
 The break-even cost for both calls combined is 507,103,169 CPU steps for KZG and 1,019,110,343 for Groth16. Both validators use more memory units to build the lists.
