@@ -39,6 +39,8 @@ The benchmark source code, recorded results and instructions for reproducing the
 
 The native benchmark compares separate Miller loops with a single-threaded call to `blst_miller_loop_n` for BLS aggregate verification.
 
+<div align="center">
+
 | Pairs | Existing composition | Fused computation | Time saved |
 |------:|---------------------:|------------------:|-----------:|
 | 2 | 868 µs | 778 µs | 10.5% |
@@ -47,6 +49,8 @@ The native benchmark compares separate Miller loops with a single-threaded call 
 | 16 | 4,557 µs | 3,169 µs | 30.2% |
 | 17 | 4,807 µs | 3,419 µs | 28.9% |
 | 32 | 8,772 µs | 6,054 µs | 31.4% |
+
+</div>
 
 The benchmark ran for 21 rounds on an Apple M5 using `blst` 0.3.17. The table gives the median time for each implementation and the median percentage saved per round. The prototype used about 15.5 KiB of stack compared with 8.4 KiB for the existing composition. It also allocated 288 bytes per pair for the affine points.
 
@@ -59,12 +63,16 @@ The benchmark ran for 21 rounds on an Apple M5 using `blst` 0.3.17. The table gi
 
 The Plutus V3 timings come from a modified Aiken evaluator. CPU savings and extra memory units are estimates based on the [illustrative cost model](#complexity-and-costing).
 
+<div align="center">
+
 | Validator | Pairs | Existing | Fused | Time saved | CPU steps saved | Extra memory units |
 |:----------|------:|---------:|------:|-----------:|----------------:|-------------------:|
 | KZG opening | 2 | 1,413 µs | 1,324 µs | 6.1% | 5.6% | 2,418 |
 | Groth16 with one public input | 4 | 2,110 µs | 1,858 µs | 12.3% | 12.3% | 2,730 |
 | BLS aggregate over 7 messages | 8 | 4,313 µs | 3,697 µs | 14.1% | 14.6% | 3,354 |
 | BLS aggregate over 15 messages | 16 | 8,164 µs | 6,870 µs | 15.3% | 16.3% | 4,602 |
+
+</div>
 
 <div align="center">
   <img src="images/bls-verification-capacity.svg" width="90%" alt="The 10 billion CPU step budget fits 19 BLS signatures with existing Plutus or an estimated 23 under the illustrative model and 22 if the proposed builtin costs 5% more.">
@@ -81,12 +89,16 @@ The [Cardano Foundation’s Aiken implementation](https://github.com/cardano-fou
 
 Benchmarking distinct proofs generated for the same circuit yielded the following results under the illustrative cost model.
 
+<div align="center">
+
 | Proofs | Current CPU steps | Proposed CPU steps |
 |------:|------------------:|-------------------:|
 | 4 | 5.07 billion | 4.57 billion |
 | 9 | 9.81 billion | 8.88 billion |
 | 10 | 10.75 billion | 9.74 billion |
 | 11 | 11.70 billion | 10.60 billion |
+
+</div>
 
 So for the case of 11 proofs, this would be 1.1B fewer CPU steps.
 
