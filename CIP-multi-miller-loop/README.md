@@ -8,7 +8,7 @@ Authors:
 Implementors:
     - Julius Tranquilli <jtranqs@gmail.com>
 Discussions:
-    - Original PR: https://github.com/cardano-foundation/CIPs/pull/?
+    - Original PR: https://github.com/cardano-foundation/CIPs/pull/1364
 Created: 2026-12-15
 License: CC-BY-4.0
 ---
