@@ -260,6 +260,9 @@ Both Aiken and Plinth must pass the following tests without changes to the sourc
 1. A direct product of two `bls12_381_millerLoop` calls using `bls12_381_mulMlResult` compiles to one call to `bls12_381_multiMillerLoop` with two pairs.
 2. The same rewrite applies when each Miller loop result is bound to a local variable used once.
 3. In the [Groth16 verifier](https://github.com/jtranq/plutus-bls12-381-benchmarks/blob/9aa98a74e4c08a5de7799bb093ad1676af6c6cf2/src/validators.rs#L144-L165) `bls12_381_finalVerify` compares one Miller loop with a product of three. The compiler must combine all four pairs in one batch. The [benchmark](https://github.com/jtranq/plutus-bls12-381-benchmarks/blob/9aa98a74e4c08a5de7799bb093ad1676af6c6cf2/src/validators.rs#L42-L60) negates the first `G1` point and compares the result with the empty product.
+4. Two independent calls to `bls12_381_finalVerify` must remain separate. Use inputs where both checks fail individually but multiplying the equations together would make the combined check pass.
+
+Every rewrite must preserve operand evaluation order, sharing and failure behavior.
 
 The tests do not require optimization across function boundaries or through recursion or folds. Combining both sides of a two-pair KZG check is optional because the [cost of the empty product](#cost-of-the-empty-product) can outweigh the savings.
 
