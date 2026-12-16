@@ -231,7 +231,15 @@ Solana limits each call to eight pairs and performs the final exponentiation int
 
 ### Implementation effort
 
-Cardano already uses `blst` which implements this optimization in C as [`blst_miller_loop_n`](https://github.com/supranational/blst/blob/54e6e55674722fc2797ebb4bbb71b26d881eb4b8/src/pairing.c#L412-L466). The builtin requires a new Haskell binding in [`cardano-base`](https://github.com/IntersectMBO/cardano-base/blob/0e09588551fc519720cba17d1016c2f25666aff6/cardano-crypto-class/src/Cardano/Crypto/EllipticCurve/BLS12_381/Internal.hs) but no new cryptographic primitives, algorithms or dependencies.
+The builtin requires a new Haskell binding to `blst_miller_loop_n` in [`cardano-base`](https://github.com/IntersectMBO/cardano-base/blob/0e09588551fc519720cba17d1016c2f25666aff6/cardano-crypto-class/src/Cardano/Crypto/EllipticCurve/BLS12_381/Internal.hs) but no new cryptographic primitives, algorithms or dependencies.
+
+### Implementation safety and resource bounds
+
+[CIP-0035](../CIP-0035/README.md#additions-to-the-plutus-core-builtins) expressly requires the rationale for a new builtin to address the external implementation’s trustworthiness, termination, exception behavior, predictable resource use, and the derivation of its resource measures and costing functions. These requirements apply when moving to Proposed status.
+
+Plutus already uses `blst` for the pairing operations introduced by [CIP-0381](../CIP-0381/README.md). [NCC Group audited an earlier version of the library](https://static1.squarespace.com/static/5eb0c72a0914c75f344e55db/t/5fd3f2a0c22572489c5ca171/1607725730065/NCC%2BGroup%2BAudit%2B-%2Bblst.pdf#page=2). The proposed builtin accepts the same `G1` and `G2` point types which already guarantee subgroup membership.
+
+The [C implementation](https://github.com/supranational/blst/blob/54e6e55674722fc2797ebb4bbb71b26d881eb4b8/src/pairing.c#L412-L459) processes up to 16 pairs at a time by default. Each batch follows a fixed sequence of Miller loop steps. List traversal and affine conversion take bounded time per point so the builtin terminates in linear time. The [prototype](https://github.com/jtranq/plutus-bls12-381-benchmarks/blob/9aa98a74e4c08a5de7799bb093ad1676af6c6cf2/benchmarks/native/README.md) allocates 288 bytes of temporary affine storage per input pair.
 
 The binding can skip pairs containing a point at infinity and return the identity if no pairs remain.
 
