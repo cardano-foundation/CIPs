@@ -192,6 +192,10 @@
     "description": "fida.finance transaction metadata"
   },
   {
+    "transaction_metadatum_label": 16940,
+    "description": "1694.io - app transaction attribution for Cardano governance"
+  },
+  {
     "transaction_metadatum_label": 18300,
     "description": "selfdriven Achievement"
   },
