@@ -179,14 +179,12 @@ The builtin performs no final exponentiation. The result remains opaque. Substit
 
 The prototype uses $O(n)$ time and temporary space. Costing must account for the original lengths of both lists even if they differ or contain points at infinity.
 
-For two lists of length $n$ the benchmarks use the following illustrative charges per call.
+For two lists of length $n$ the benchmarks use the following [illustrative charges](#how-were-the-illustrative-costs-determined) per call.
 
 ```text
 CPU steps    = 2,000,000 + 170,000,000 × n + 90,000,000 × ceil(n / 16)
 Memory units = 72 + 36 × n
 ```
-
-The model assumes 90 million CPU steps per batch of up to 16 pairs to reflect the default batch size in `blst`. The final charges require calibration on the Plutus costing machines.
 
 ### Versioning
 
@@ -254,6 +252,14 @@ Developers could use the builtin directly or through cryptographic libraries. El
 Both Aiken and Plinth already have optimization passes where a rewrite rule could recognize eligible products of Miller loops and replace them with a single call to `bls12_381_multiMillerLoop`. Capturing the full benchmarked savings also requires recognizing pairing equations across both arguments of `bls12_381_finalVerify`. Aiken additionally requires support for the new builtin in its evaluator and cost model.
 
 The author(s) of this CIP volunteer to explicitly scope and collaborate on these changes in both compilers.
+
+### How were the illustrative costs determined?
+
+Scaling the current CPU charge for a product of Miller loops by the [ratio of fused to separate native execution times](https://github.com/jtranq/plutus-bls12-381-benchmarks/blob/9aa98a74e4c08a5de7799bb093ad1676af6c6cf2/docs/methods.md#cpu-and-memory) gives roughly 415 million steps for two pairs and 746 million for four. The illustrative model assumes slightly higher charges of 432 million and 772 million respectively.
+
+The model assigns 90 million steps per batch to the work shared by up to 16 pairs in `blst`. It allows 72 memory units for the result and 36 per pair for affine storage.
+
+Calibration on the Plutus costing machines must include the Haskell binding, list traversal and allocation. Benchmarks must cover empty and unequal lists, points at infinity and batch sizes just below and above multiples of 16.
 
 ### Cost of the empty product
 
