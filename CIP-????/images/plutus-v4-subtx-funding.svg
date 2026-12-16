@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="176" viewBox="0 0 800 176" role="img" aria-labelledby="title desc">
+  <title id="title">Two ways to fund the same net allocation</title>
+  <desc id="desc">The new deposit is 2 ADA, and the inputs release 1.6 ADA. The SubTx declares an allocation of 0.4 ADA. Local funding fails a policy that requires a TopTx funding request. Requesting those 0.4 ADA from TopTx passes.</desc>
+  <style>
+    text { font-family: Barlow, "Helvetica Neue", Arial, sans-serif; fill: #20303b; }
+    .label { font-size: 17px; }
+    .amount { font-size: 21px; font-weight: 600; text-anchor: end; }
+    .net { font-size: 22px; font-weight: 600; fill: #8d3d32; }
+    .choice { font-size: 19px; font-weight: 600; }
+    .note { font-size: 16px; fill: #485f6e; }
+  </style>
+  <rect width="800" height="176" fill="#fff"/>
+  <text x="14" y="35" class="label">New deposit</text>
+  <text x="327" y="35" class="amount">2 ADA</text>
+  <text x="14" y="68" class="label">Reserve released by inputs</text>
+  <text x="327" y="68" class="amount">− 1.6 ADA</text>
+  <path d="M14 81h313" stroke="#bfccd2"/>
+  <rect x="10" y="98" width="322" height="51" rx="4" fill="#fbefec"/>
+  <text x="24" y="131" class="net">Allocate</text>
+  <text x="316" y="131" class="net" text-anchor="end">0.4 ADA</text>
+
+  <!-- Both signed declarations carry the same allocation. -->
+  <g fill="none" stroke="#788d99" stroke-width="1.6">
+    <path d="M332 123h45V44h38 M377 123h38"/>
+    <path d="m409 39 6 5-6 5m0 69 6 5-6 5"/>
+  </g>
+  <text x="434" y="42" class="choice">Fund in this SubTx</text>
+  <text x="434" y="67" class="note">Fails the sponsorship check</text>
+  <text x="434" y="121" class="choice">Request funding from TopTx</text>
+  <text x="434" y="146" class="note">Passes the sponsorship check</text>
+</svg>

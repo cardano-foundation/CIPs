@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="276" viewBox="0 0 500 276" role="img" aria-labelledby="title desc">
+  <title id="title">Alice wants to pay Bob 0.5 ADA</title>
+  <desc id="desc">Assume either output requires 2 ADA of backing. The minimum-ADA output puts 2 ADA in Bob’s Value. The deposit-backed output puts exactly 0.5 ADA in his Value and commits a separate 2 ADA deposit, for 2.5 ADA in total. The bars use the same scale. Fees are paid separately.</desc>
+  <style>
+    text { font-family: Barlow, "Helvetica Neue", Arial, sans-serif; fill: #20303b; }
+    .heading { font-size: 22px; font-weight: 600; }
+    .total { font-size: 19px; fill: #526774; }
+    .amount { font-size: 20px; font-weight: 600; }
+    .label { font-size: 18px; }
+    .deposit { fill: #99372f; }
+  </style>
+  <rect width="500" height="276" fill="#fff"/>
+  <text x="18" y="30" font-size="21">Alice intends to pay Bob <tspan font-weight="600">0.5 ADA</tspan>.</text>
+
+  <g transform="translate(18 66)">
+    <text class="heading">Minimum-ADA output</text>
+    <text class="total" x="462" text-anchor="end">2 ADA total</text>
+    <rect y="10" width="368" height="50" rx="5" fill="#eaf0f3"/>
+    <text class="label" x="184" y="41" text-anchor="middle"><tspan class="amount">2 ADA</tspan> in Value</text>
+  </g>
+
+  <g transform="translate(18 170)">
+    <text class="heading">Deposit-backed output</text>
+    <text class="total" x="462" text-anchor="end">2.5 ADA total</text>
+    <rect y="10" width="92" height="61" rx="5" fill="#eaf0f3"/>
+    <text class="amount" x="46" y="36" text-anchor="middle">0.5 ADA</text>
+    <text class="label" x="46" y="59" text-anchor="middle">in Value</text>
+    <rect x="95" y="10" width="368" height="61" rx="5" fill="#fbefec"/>
+    <text class="amount deposit" x="279" y="36" text-anchor="middle">2 ADA</text>
+    <text class="label deposit" x="279" y="59" text-anchor="middle">separate deposit</text>
+  </g>
+  <text x="18" y="266" class="total">Transaction fees are paid separately.</text>
+</svg>

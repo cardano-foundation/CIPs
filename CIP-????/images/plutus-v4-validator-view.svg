@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="198" viewBox="0 0 800 198" role="img" aria-labelledby="title desc">
+  <title id="title">Reading the same payment in the two output forms</title>
+  <desc id="desc">Both outputs carry 8 ADA and 1 token B. The first bar contains the 2 ADA reserve within the 8 ADA. The second has the same 8 ADA bar plus a separate 2 ADA deposit. The proposed txOutDeposit reports each amount as embedded or external.</desc>
+  <defs>
+    <pattern id="reserve" width="7" height="7" patternUnits="userSpaceOnUse">
+      <rect width="7" height="7" fill="#f8e4df"/>
+      <path d="m-1 1 2-2m-1 8 7-7m-1 8 2-2" stroke="#cd9186" stroke-width="1.35"/>
+    </pattern>
+  </defs>
+  <style>
+    text { font-family: Barlow, "Helvetica Neue", Arial, sans-serif; fill: #20303b; }
+    .form { font-size: 19px; font-weight: 600; }
+    .field { font-family: "SFMono-Regular", Consolas, monospace; font-size: 16px; fill: #405966; }
+    .value { font-size: 23px; font-weight: 600; }
+    .reserve { font-size: 20px; font-weight: 600; fill: #8d3d32; }
+    .note { font-size: 16px; fill: #485f6e; }
+  </style>
+  <rect width="800" height="198" fill="#fff"/>
+  <text x="198" y="24" class="form">Minimum-ADA output</text>
+  <text x="510" y="24" class="form">Deposit-backed output</text>
+  <path d="M10 37h780" stroke="#bfccd2"/>
+  <text x="12" y="76" class="field">txOutValue</text>
+  <text x="198" y="76" class="value">8 ADA + 1 token B</text>
+  <text x="510" y="76" class="value">8 ADA + 1 token B</text>
+
+  <!-- Equal widths represent equal quantities of ADA. Hatching identifies the reserve. -->
+  <rect x="198" y="91" width="144" height="16" fill="#a9c4d0"/>
+  <rect x="342" y="91" width="48" height="16" fill="url(#reserve)"/>
+  <rect x="198" y="91" width="192" height="16" fill="none" stroke="#597789"/>
+  <rect x="510" y="91" width="192" height="16" fill="#a9c4d0" stroke="#597789"/>
+  <rect x="711" y="91" width="48" height="16" fill="url(#reserve)" stroke="#b57165"/>
+  <path d="M366 110v14h-94v9 M735 110v14H582v9" fill="none" stroke="#b57165" stroke-width="1.3"/>
+
+  <text x="12" y="155" class="field">txOutDeposit</text>
+  <text x="12" y="180" class="note">Proposed field</text>
+  <text x="198" y="155" class="reserve">Embedded · 2 ADA</text>
+  <text x="198" y="180" class="note">Included in the 8 ADA</text>
+  <text x="510" y="155" class="reserve">External · 2 ADA</text>
+  <text x="510" y="180" class="note">Held separately from the 8 ADA</text>
+</svg>
