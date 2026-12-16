@@ -5,7 +5,9 @@ Category: Wallets
 Status: Proposed
 Authors:
     - Nathaniel "decimalist" Minton (Flux Point Studios) <nathanielminton@fluxpointstudios.com>
-Implementors: []
+Implementors:
+    - Eternl <https://eternl.io/>
+    - GeroWallet <https://www.gerowallet.io/>
 Discussions:
     - Forum thread: https://forum.cardano.org/t/cip-proposal-mobile-deep-link-signing-for-native-dapps-cip-30-extension/154561
     - Original PR: https://github.com/cardano-foundation/CIPs/pull/1189
