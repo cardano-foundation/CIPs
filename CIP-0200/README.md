@@ -1266,7 +1266,7 @@ The mechanism has been implemented end to end in a prototype based on the linear
 
 It implements an earlier version of this design: settlement refunds the excess above the inclusion quote and sends the premium to the treasury, and the mempool requires one update of headroom at admission and checks an urgent transaction against both quotes.
 
-The prototype runs a three-node Dijkstra devnet with a live dashboard and generated senders that select lanes using the published quotes. It therefore complements the discrete-event simulator with implementation evidence from a running multi-node protocol. The code, launcher, change sets, design notes, and the mapping between the prototype terminology and this CIP are available in the [prototype repository](https://github.com/nhenin/dynamic-pricing).
+The prototype runs a three-node Dijkstra devnet with a live dashboard and generated senders that select lanes using the published quotes. It therefore complements the discrete-event simulator with implementation evidence from a running multi-node protocol. The code, launcher, change sets, design notes, and the mapping between the prototype terminology and this CIP are available in the [tiered-pricing prototype directory](https://github.com/input-output-hk/tiered-pricing/tree/main/cardano-prototype).
 
 The prototype exercises the following transaction lifecycle:
 
