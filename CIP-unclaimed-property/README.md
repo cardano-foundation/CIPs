@@ -21,7 +21,7 @@ The Legacy Signature Retirement CIP (the retirement CIP) leaves value that was n
 
 This CIP specifies Unclaimed Property, a rule that a future hard fork may adopt to end that state. During a period fixed in advance, storage rent reduces the remaining legacy value linearly, and owners can still recover what is left with a recovery proof. At the close of the period, what has not been recovered moves to the legacy escrow, which releases it to the reserves over five years. The period cannot begin sooner than five years after the migration window closes, and its start must be announced at least one year ahead, so that every owner has final notice.
 
-This CIP does not activate the rule and does not authorize any hard fork.
+This CIP does not activate the rule and does not authorize any hard fork. The authors regard it as later work: it cannot take effect sooner than five years after Rekeyed Recovery begins, and its transfer of native assets to the Treasury depends on a multi-asset treasury that does not yet exist (see Open Questions).
 
 ## Motivation: Why is this CIP necessary?
 
@@ -53,7 +53,7 @@ The key words "must", "must not", "should", and "may" in this document are to be
 
 ### Definitions
 
-The terms legacy credential, legacy output, script-locked output, legacy reward balance, rekeyed state, recovery proof, legacy escrow and PQ address have the meanings given in the retirement CIP and in the Post-Quantum Credential Migration CIP (the credential CIP), on which the retirement CIP depends. `eR` is the retirement epoch, which is the first epoch of Rekeyed Recovery, and `escrowDurationEpochs` is its protocol parameter.
+The terms legacy key-hash credential, legacy output, script-locked output, legacy reward balance, rekeyed state, recovery proof, legacy escrow and PQ address have the meanings given in the retirement CIP and in the Post-Quantum Credential Migration CIP (the credential CIP), on which the retirement CIP depends. `eR` is the retirement epoch, which is the first epoch of Rekeyed Recovery, and `escrowDurationEpochs` is its protocol parameter.
 
 - **Unclaimed Property period.** The epochs in which storage rent accrues, from epoch `u` for `D` epochs.
 - **Storage rent.** The part of a legacy balance that the ledger withholds when the balance is recovered during the period.
@@ -85,9 +85,9 @@ The Unclaimed Property period consists of the epochs `e` with `u ≤ e < u + D`.
 
 **Recovery during the period.** The rekeyed state continues, so a spend or withdrawal still requires a recovery proof. When a transaction in epoch `e` spends a legacy output that holds `v` lovelace, the output contributes `v` less the rent to the value the transaction consumes, and the rent moves to the legacy escrow. A withdrawal from a legacy reward account is treated in the same way. Native assets in the output are not subject to rent.
 
-**No per-epoch accounting.** The ledger does no work on a rekeyed output until the output is spent or the period ends. The value of a legacy output cannot change after the governance cutover of the credential CIP and every output is charged from the same epoch at the same rate, so the rent is a function of the output's value and the epoch number.
+**No per-epoch accounting.** The ledger does no work on a rekeyed output until the output is spent or the period ends. No legacy output can be created once the retirement CIP's Retirement Countdown has begun, the value of a legacy output cannot change, and every output is charged from the same epoch at the same rate, so the rent is a function of the output's value and the epoch number.
 
-**Who is not charged.** Rent applies only to legacy outputs and legacy reward balances. An output at a PQ address, or at an address whose credentials have a PQ authorization, is not a legacy output, and this CIP does not apply to it.
+**Who is not charged.** Rent applies only to legacy outputs and legacy reward balances. An output at a PQ address is not a legacy output, and this CIP does not apply to it.
 
 ### Close of the period
 
@@ -152,7 +152,7 @@ All rent goes to the legacy escrow and then to the reserves. Returning a part of
 
 Rent that accrues on each output every epoch, with running totals, is too complicated for the ledger to track. It would need a recorded starting value for every legacy output and an update at every epoch boundary.
 
-The Unclaimed Property design avoids this. The set of legacy outputs is fixed from the governance cutover of the credential CIP, no legacy output can gain value afterwards, and every output is charged from the same epoch at the same rate. The rent on an output is therefore a function of its value and the epoch number, and the ledger computes it only when the output is spent. Computing a charge at the moment of use, from a recorded value and the time elapsed, is the method Ethereum's withdrawn storage rent proposal specified for accounts ([EIP-1682][EIP-1682]). The remaining cost is one pass over the legacy outputs that are left when the period closes.
+The Unclaimed Property design avoids this. The set of legacy outputs is fixed from the start of the retirement CIP's Retirement Countdown, no legacy output can gain value afterwards, and every output is charged from the same epoch at the same rate. The rent on an output is therefore a function of its value and the epoch number, and the ledger computes it only when the output is spent. Computing a charge at the moment of use, from a recorded value and the time elapsed, is the method Ethereum's withdrawn storage rent proposal specified for accounts ([EIP-1682][EIP-1682]). The remaining cost is one pass over the legacy outputs that are left when the period closes.
 
 The alternative is to sweep legacy outputs into reward accounts when the period begins. Charging rent in place avoids that sweep, and with it the transfer of control from payment key to stake key, the creation of reward accounts for unregistered stake keys, and the need for a separate rule for addresses that have no stake credential.
 
@@ -173,13 +173,13 @@ The name is borrowed from unclaimed property law, under which dormant property i
 
 ### Backward compatibility
 
-Until a hard fork adopts it, this CIP changes nothing. If adopted, it reduces and then removes legacy value that has not been recovered. The schedule is announced on chain at least one year ahead, and no rent accrues during that final notice period. Outputs at PQ addresses and at addresses with PQ authorizations are not affected.
+Until a hard fork adopts it, this CIP changes nothing. If adopted, it reduces and then removes legacy value that has not been recovered. The schedule is announced on chain at least one year ahead, and no rent accrues during that final notice period. Outputs at PQ addresses are not affected.
 
 ### Open Questions
 
 1. **Rent in the transaction balance.** Under this CIP a legacy output contributes less than its face value to the transaction that spends it. The ledger team should confirm that this change to the value-preservation rule is acceptable, and how it interacts with fees and minimum ada when the output also carries native assets.
 2. **Cost of the close.** The close of an Unclaimed Property period visits every remaining legacy output. The ledger team should confirm whether it can be computed within one epoch or must be staged over several.
-3. **Outputs locked by scripts.** This draft charges no rent on script-locked outputs and does not remove them at the close of an Unclaimed Property period. The credential CIP does not treat script-locked outputs as legacy outputs, and neither does this CIP.
+3. **Outputs locked by scripts.** This draft charges no rent on script-locked outputs and does not remove them at the close of an Unclaimed Property period. The retirement CIP does not treat script-locked outputs as legacy outputs, and neither does this CIP.
 4. **Deposits held against legacy credentials.** Stake key, pool and DRep deposits held against legacy credentials need a rule for the close of an Unclaimed Property period.
 5. **Native assets in the Treasury.** This draft transfers the native assets of unrecovered outputs to the Treasury. The retirement CIP burns the native assets of classes with no possible proof and asks whether they should go to the Treasury instead. The two CIPs should settle on one treatment and one mechanism.
 6. **Native scripts whose time limit has passed.** An output locked by a native script that had to be spent before a slot now in the past can never be spent. It is a script-locked output, so this draft charges it no rent and does not remove it at the close, and the ledger cannot identify it, because an output records only the hash of the script. The question is whether a transaction that presents such a script, and so shows that it can no longer be satisfied, should be able to move the lovelace of its outputs to the legacy escrow. The amount is small. A scan by the authors of the 172,051 native scripts that had been revealed on chain at epoch 672 (6 December 2026), using the Koios API, found 16 such outputs holding about 84 ada in total. That figure is a lower bound, because a script that has never been revealed on chain cannot be examined.
