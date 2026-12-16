@@ -255,7 +255,9 @@ The author(s) of this CIP volunteer to explicitly scope and collaborate on these
 
 ### Minimum compiler requirements
 
-Both Aiken and Plinth must pass the following tests without changes to the source programs.
+Both Aiken and Plinth must enable the optimization by default in optimized builds when the target Plutus ledger language and protocol version support `bls12_381_multiMillerLoop`. For earlier targets both compilers must retain the existing builtins.
+
+On supported targets both compilers must pass the following tests without changes to the source programs.
 
 1. A direct product of two `bls12_381_millerLoop` calls using `bls12_381_mulMlResult` compiles to one call to `bls12_381_multiMillerLoop` with two pairs.
 2. The same rewrite applies when each Miller loop result is bound to a local variable used once.
