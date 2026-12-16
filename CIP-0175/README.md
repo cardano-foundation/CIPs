@@ -9,6 +9,7 @@ Implementors: []
 Discussions:
     - Original PR: https://github.com/cardano-foundation/CIPs/pull/1140
     - CIP-0151 PR: https://github.com/cardano-foundation/CIPs/pull/999
+    - Post-Quantum Credential Migration (this CIP is a companion underneath it): https://github.com/cardano-foundation/CIPs/pull/1346
 Created: 2026-01-22
 License: CC-BY-4.0
 ---
@@ -31,6 +32,13 @@ script hash), so native and Plutus script voting paths are supported. For each
 whether it was cast as `Cold` or `Hot`. The proposal requires a future hard
 fork for activation.
 
+This CIP is also a companion CIP underneath the Post-Quantum Credential
+Migration CIP ([CIP PR #1346][pq-migration]). For post-quantum readiness it lets a hot
+credential be of any signature algorithm the ledger accepts for the pool hot
+role, and lets a pool rotate its cold credential while keeping its Pool ID.
+As an optional extension, it proposes a pool update certificate that changes
+only the pool parameters it names.
+
 ## Motivation: Why is this CIP necessary?
 
 CIP-1694 gave SPOs an on-chain voting role, but cold-key-only operation is
@@ -48,12 +56,30 @@ credentials while preserving cold-key voting. It does so with explicit voter
 contents rather than by inferring authorization mode indirectly during witness
 validation.
 
+The same certificates are the natural place for a pool to move its keys to
+post-quantum algorithms. Today a pool cannot replace its cold key without
+registering a new pool, and every delegator would have to redelegate. A pool
+that wants to protect its governance vote and its pool certificates against a
+key-recovery attack on Ed25519 needs a hot credential under a post-quantum
+algorithm and a way to rotate its cold credential under the same Pool ID. The
+Post-Quantum Credential Migration CIP, #1346, relies on this CIP for both and defines no pool
+certificate of its own. Cold-credential rotation also fixes a long-standing
+problem with pool sales, where a buyer has to keep trusting the seller's cold
+key.
+
 ## Specification
 
 ### Terminology
 
 - **Pool cold key**: The Ed25519 key whose hash defines the Pool ID.
-- **Pool ID**: The blake2b-224 hash of the pool cold verification key.
+- **Pool ID**: The blake2b-224 hash of the pool cold verification key at
+  registration. It does not change when the cold credential is rotated.
+- **Cold credential**: The key hash credential whose witness authorizes pool
+  certificates and cold votes for a pool. It is the pool cold key's hash until
+  the pool rotates it (see Post-Quantum Readiness).
+- **Accepted algorithm**: A signature algorithm whose status for a role is
+  active or deprecated in the `acceptedAlgorithms` protocol parameter of
+  #1346. The roles used here are pool hot and pool cold.
 - **Hot credential**: A governance `Credential` authorized for a pool's
   governance voting role. It may be either a key hash credential or script hash
   credential.
@@ -200,6 +226,119 @@ enactment. The same restriction applies to vote changes by DReps and
 Constitutional Committee members.
 
 
+### Post-Quantum Readiness
+
+This section applies from the hard fork that introduces the accepted-algorithm
+set of [#1346][pq-migration]. Technical detail on post-quantum
+pool identities and operational certificates is in the companion CIP
+[#1371][pq-foundations], section 2.1.
+
+#### Hot credentials of any accepted algorithm
+
+A hot credential is a `Credential` as before. A key hash credential may be the
+hash of a key of any algorithm accepted for the pool hot role, computed under
+the credential-hashing rule of #1346, so post-quantum key hashes are
+28 bytes and the certificate CDDL is unchanged. A hot vote is satisfied by a
+witness whose key hash matches `hotCred` and whose algorithm is accepted for
+the pool hot role. A script hot credential may require post-quantum
+signatures through native-script key hashes or Plutus verification.
+
+#### Cold-credential rotation
+
+Ledger state gains:
+
+```
+poolColdCreds : Map PoolId Credential
+```
+
+A pool with no entry uses the hash of its original cold key. A cold credential
+MUST be a key hash credential, because operational certificates need a
+signature from a key, and its algorithm MUST be accepted for the pool cold
+role.
+
+Wherever this CIP or existing rules require a witness by the pool cold key for
+`poolId` (pool certificates, `AssignStakePoolHotCredential`, cold votes), the
+ledger requires a witness that satisfies the pool's current cold credential
+instead.
+
+A rotation names the new cold credential and MUST be witnessed by the current
+cold credential and by the new one, which proves possession of the new key.
+Pool owners do not sign a rotation. A rotation may move to any accepted
+algorithm and can be repeated; there is no one-way rule. A rotation is made
+either:
+
+- by pool re-registration with a new optional `cold_credential` field, in
+  which case it takes effect at the next epoch boundary with the other staged
+  pool parameters; or
+- by the pool update certificate below, if adopted, in which case it takes
+  effect immediately.
+
+Rotation does not change the Pool ID, delegations, rewards or the pool's
+`poolGovHotCreds` entry. A rotation counts as an authorization-state change for
+the purposes of Authorization-Change Vote Invalidation, so current `Hot` votes
+are excluded and can be recast. Operational certificates are checked against
+the current cold credential under the consensus-layer CIP, with the issue
+counter kept per Pool ID ([#1371][pq-foundations], section 2.1).
+
+#### Retirement of Ed25519 for pool roles
+
+When governance retires an algorithm for the pool hot role under #1346, a hot
+vote witnessed under that algorithm is invalid, and a pool whose hot
+credential is under it has no hot vote until it assigns a new one. When an
+algorithm is retired for the pool cold role, pool certificates and cold votes
+witnessed under it are invalid, except that the current cold credential may
+still authorize a rotation to an accepted algorithm, together with a witness
+by the new credential. #1346 specifies how such pools are paused in
+the stake distributions. The rule that a `Cold` vote locks out later `Hot`
+votes is unchanged: a cold vote counts only if it is witnessed under an
+accepted algorithm.
+
+#### Optional extension: pool update certificate
+
+This extension can be adopted or dropped on its own. Nothing else in this CIP,
+or in #1346, depends on it: without it, pools change parameters and
+rotate their cold credential by re-registration.
+
+Re-registration repeats every pool parameter exactly and needs every owner to
+sign, which turns a key change into a coordination problem. A pool update
+certificate names the pool and carries only the fields being changed. A field
+that is absent is unchanged, as in a protocol-parameter update.
+
+```cddl
+; Numeric certificate tag allocation is TBD in Ledger CDDL integration.
+update_stake_pool_tag = uint
+
+update_stake_pool_cert = [
+  update_stake_pool_tag,
+  pool_id : pool_keyhash,
+  pool_update
+]
+
+pool_update = {
+  ? 0 : credential          ; cold_credential
+  , ? 1 : vrf_update        ; VRF key(s), as defined by the consensus-layer CIP
+  , ? 2 : [* relay]         ; relays
+  , ? 3 : pool_metadata / null
+  , ? 4 : coin              ; pledge
+  , ? 5 : coin              ; cost
+  , ? 6 : unit_interval     ; margin
+  , ? 7 : reward_account
+  , ? 8 : set<addr_keyhash> ; owners
+}
+```
+
+The fields present decide who signs and when the change takes effect:
+
+| Field | Witnesses required | Takes effect |
+| --- | --- | --- |
+| Cold credential | Current cold credential and the new one | Immediately |
+| VRF keys, relays, metadata | Cold credential | VRF at the next epoch boundary; relays and metadata immediately |
+| Pledge, cost, margin, reward account, owners | Cold credential and the owners | Next epoch boundary, as staged pool parameters today |
+
+When owners change, both the current and the new owners sign. The registration
+certificate goes back to doing only registration; re-registration remains
+valid for compatibility, and tooling should move to the update certificate.
+
 ## Rationale: How does this CIP achieve its goals?
 
 - **Certificates, not metadata**: Governance authorization must be explicit
@@ -218,6 +357,15 @@ Constitutional Committee members.
 - **Simplicity**: A single certificate with nullable payload reduces complexity
   in specification, validation, and tooling, and the ledger only needs the
   latest vote and its type.
+- **Post-quantum readiness without new identities**: Letting hot credentials
+  be of any accepted algorithm, and letting the cold credential rotate under
+  the same Pool ID, moves a pool to post-quantum keys without asking any
+  delegator to act. Algorithm choice and retirement stay with #1346's
+  accepted-algorithm set, so this CIP does not need revising when a new
+  algorithm is added or an old one retired.
+- **Owners sign only economic changes**: The optional update certificate lets
+  the operator change keys, relays and metadata alone, and keeps owner
+  signatures for the fields that affect owners.
 
 ### Backward Compatibility
 
@@ -255,6 +403,15 @@ Constitutional Committee members.
   undesirable, pool operators can revoke/replace the hot credential or replace
   the vote by hot credential for the current governance action with a 
   coldkey-authorized vote.
+- **Compromised cold key and rotation**:
+  The ledger accepts a rotation witnessed by the current cold credential. It
+  cannot tell whether that witness was made by the operator or by someone who
+  forged the key, so whoever rotates first holds the pool. Operators should
+  rotate to a post-quantum cold credential while Ed25519 is still believed
+  secure. Rotations are public, and delegators can move if they see one the
+  operator did not make. The security argument for permanent cold-key
+  rotation is to be covered by the consensus-layer CIP's review
+  ([#1371][pq-foundations], section 2.1.4).
 
 ## Path to Active
 
@@ -268,6 +425,9 @@ Constitutional Committee members.
       plus authorization-change invalidation behavior.
 - [ ] Compatible tooling available to create/submit new certificates and submit
       SPO votes using either cold authorization or key/script hot credentials.
+- [ ] Post-quantum readiness: hot credentials of any accepted algorithm,
+      `poolColdCreds` and cold-credential rotation, and (if adopted) the pool
+      update certificate.
 - [ ] Integrated in a hard fork release.
 - [ ] Implementation present within block producing nodes used by 80%+ of stake.
 
@@ -282,14 +442,25 @@ Constitutional Committee members.
   hot-vote invalidation on authorization-state changes.
 - Update tooling and documentation for certificate flows and hot credential
   voting.
-- Deploy in a future hard fork.
+- Add `poolColdCreds`, cold-credential rotation by re-registration, and
+  checks of pool certificates and cold votes against the current cold
+  credential; coordinate operational-certificate checks with the
+  consensus-layer CIP.
+- If adopted, add the pool update certificate and its witness rules.
+- Deploy in a future hard fork, ideally the one that introduces #1346's
+  accepted-algorithm set.
 
 ## References
 
 - [CIP-1694: On-chain decentralized governance](https://github.com/cardano-foundation/CIPs/tree/master/CIP-1694)
 - [CIP-0151: On-chain registration for stake pools (Calidus keys)](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0151)
 - [Cardano CLI governance vote submission](https://developers.cardano.org/docs/get-started/cardano-cli/governance/submit-votes/)
+- [Post-Quantum Credential Migration (#1346)][pq-migration]
+- [Post-quantum migration: technical foundations and transition mechanisms][pq-foundations]
 
 ## Copyright
 
 This CIP is licensed under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/legalcode).
+
+[pq-migration]: https://github.com/cardano-foundation/CIPs/pull/1346
+[pq-foundations]: https://github.com/cardano-foundation/CIPs/pull/1371
