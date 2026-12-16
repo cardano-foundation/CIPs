@@ -245,13 +245,23 @@ The builtin must check and charge for both original list lengths before filterin
 
 ### Compiler and library support
 
-Developers could use the builtin directly or through cryptographic libraries. Eligible contracts could benefit from automatic compiler optimization without source code changes but would still need to be recompiled and redeployed.
+Developers could use the builtin directly or through cryptographic libraries. Contracts that use the [patterns below](#minimum-compiler-requirements) could benefit without source code changes once recompiled and redeployed.
 
 ### What changes are required in ecosystem compilers?
 
-Both Aiken and Plinth already have optimization passes where a rewrite rule could recognize eligible products of Miller loops and replace them with a single call to `bls12_381_multiMillerLoop`. Capturing the full benchmarked savings also requires recognizing pairing equations across both arguments of `bls12_381_finalVerify`. Aiken additionally requires support for the new builtin in its evaluator and cost model.
+Both Aiken and Plinth can implement these rewrites in their existing optimization passes. Aiken also needs support for the builtin in its evaluator and cost model.
 
 The author(s) of this CIP volunteer to explicitly scope and collaborate on these changes in both compilers.
+
+### Minimum compiler requirements
+
+Both Aiken and Plinth must pass the following tests without changes to the source programs.
+
+1. A direct product of two `bls12_381_millerLoop` calls using `bls12_381_mulMlResult` compiles to one call to `bls12_381_multiMillerLoop` with two pairs.
+2. The same rewrite applies when each Miller loop result is bound to a local variable used once.
+3. In the [Groth16 verifier](https://github.com/jtranq/plutus-bls12-381-benchmarks/blob/9aa98a74e4c08a5de7799bb093ad1676af6c6cf2/src/validators.rs#L144-L165) `bls12_381_finalVerify` compares one Miller loop with a product of three. The compiler must combine all four pairs in one batch. The [benchmark](https://github.com/jtranq/plutus-bls12-381-benchmarks/blob/9aa98a74e4c08a5de7799bb093ad1676af6c6cf2/src/validators.rs#L42-L60) negates the first `G1` point and compares the result with the empty product.
+
+The tests do not require optimization across function boundaries or through recursion or folds. Combining both sides of a two-pair KZG check is optional because the [cost of the empty product](#cost-of-the-empty-product) can outweigh the savings.
 
 ### How were the illustrative costs determined?
 
