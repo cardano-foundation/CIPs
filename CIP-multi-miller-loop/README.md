@@ -293,7 +293,7 @@ Multi-Miller loops are an optimization specific to elliptic curve pairings. No d
 ### Acceptance Criteria
 
 - [ ] `cardano-base` exposes `blst_miller_loop_n`, `plutus` specifies and implements the builtin and the ledger includes its costing parameters. The builtin is enabled on mainnet and supported by block producers representing at least 80% of stake.
-- [ ] Aiken and Plinth automatically replace eligible products of Miller loops with a single call to `bls12_381_multiMillerLoop` at compile time.
+- [ ] Released versions of Aiken and Plinth meet the [minimum compiler requirements](#minimum-compiler-requirements). Published results for both compilers include the four test cases, generated Untyped Plutus Core and execution costs under the calibrated model.
 - [ ] A benchmark using the calibrated Plutus cost model demonstrates a reduction in CPU steps for an existing pairing-based verifier.
 
 ### Implementation Plan
