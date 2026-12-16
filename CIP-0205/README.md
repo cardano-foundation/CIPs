@@ -278,7 +278,7 @@ all (reference) scripts used. This can eventually be reflected in lower fees.
 
 ### Alternatives considered
 
-### Retaining the scope check
+#### Retaining the scope check
 
 Retaining the scope check follows the tradition of Plutus' conservative design
 philosopy. That is, preferring a smaller, restrictive language which rejects
