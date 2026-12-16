@@ -56,7 +56,7 @@ block_transaction =
   [transaction_body, transaction_witness_set, auxiliary_data/ nil, bool]
 ```
 
-The in-block format is specified by CIP-0176; it is shown here only to clarify the relationship between the two formats.
+The in-block format is specified by CIP-0176. The Node-to-Client `LocalTxMonitor` mini-protocol also uses it: each transaction in `MsgReplyNextTx` carries the `is_valid` flag resulting from the node's own phase-2 validation of that transaction.
 
 ## Rationale: How does this CIP achieve its goals?
 
@@ -65,6 +65,8 @@ Removing the `isValid` flag from standalone transaction serialization simplifies
 The trusted local client submission use case might be better expressed in a different way (for example, as a Node-to-Client submit parameter), rather than embedded in the transaction bytes.
 
 Keeping the block-producer-supplied `is_valid` flag as the trailing element of the in-block transaction (rather than as a block-level index list) keeps the author-supplied fields as a contiguous prefix and provides a natural position for future block-producer-supplied fields, such as the proposed `feeChangeAmount`.
+
+`LocalTxMonitor` keeps the `is_valid` flag because, over that protocol, it is not a value supplied by the transaction author but the result of the node's own validation, which its local clients trust and need. Reusing `block_transaction` avoids introducing a third format.
 
 ## Path to Active
 
@@ -75,7 +77,7 @@ Keeping the block-producer-supplied `is_valid` flag as the trailing element of t
 
 ### Implementation Plan
 
-The implementation of this CIP should not proceed without an assessment of the potential impact on all the components that deserialise standalone transactions.
+The implementation of this CIP should not proceed without an assessment of the potential impact on all the components that deserialise standalone transactions, keeping in mind that `LocalTxMonitor` clients decode `block_transaction` rather than `mempool_transaction`.
 
 ## Copyright
 
