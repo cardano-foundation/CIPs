@@ -241,7 +241,9 @@ Plutus already uses `blst` for the pairing operations introduced by [CIP-0381](.
 
 The [C implementation](https://github.com/supranational/blst/blob/54e6e55674722fc2797ebb4bbb71b26d881eb4b8/src/pairing.c#L412-L459) processes up to 16 pairs at a time by default. Each batch follows a fixed sequence of Miller loop steps. List traversal and affine conversion take bounded time per point so the builtin terminates in linear time. The [prototype](https://github.com/jtranq/plutus-bls12-381-benchmarks/blob/9aa98a74e4c08a5de7799bb093ad1676af6c6cf2/benchmarks/native/README.md) allocates 288 bytes of temporary affine storage per input pair.
 
-The binding can skip pairs containing a point at infinity and return the identity if no pairs remain.
+The builtin must check and charge for both original list lengths before filtering. Unequal lengths must cause ordinary builtin failure. The Haskell binding must check allocation sizes and integer conversions for overflow and keep all buffers valid throughout the C call. No input may cause a host exception.
+
+`blst_miller_loop_n` leaves the output untouched for an empty batch and does not handle points at infinity. As in the [benchmark prototype](https://github.com/jtranq/plutus-bls12-381-benchmarks/blob/9aa98a74e4c08a5de7799bb093ad1676af6c6cf2/src/multi.rs#L18-L45) the binding must skip any pair containing a point at infinity. If no pairs remain it must return the multiplicative identity without calling `blst_miller_loop_n`.
 
 ### Compiler and library support
 
