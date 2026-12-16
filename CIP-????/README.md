@@ -7,7 +7,7 @@ Authors:
     - Dudi Edri <https://github.com/edridudi>
 Implementors: []
 Discussions:
-    - Original PR: (to be opened)
+    - Original PR: https://github.com/cardano-foundation/CIPs/pull/1372
 Created: 2026-12-16
 License: CC-BY-4.0
 ---
