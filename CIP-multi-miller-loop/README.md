@@ -300,6 +300,8 @@ Multi-Miller loops are an optimization specific to elliptic curve pairings. No d
 
 Add the `cardano-base` binding and implement the Plutus builtin. Test equivalence with separate Miller loops, calibrate CPU and memory costs and rerun the verifier benchmarks. Activation requires a hard fork under [CIP-0035](../CIP-0035/README.md).
 
+Implement the rewrites in Aiken and Plinth and update Aiken’s evaluator and cost model. Run the four tests in both compilers with and without the rewrites. Compare the generated builtin calls, verification results, failures and execution costs. Check that earlier targets never emit the new builtin. Release both compilers and publish the results with the compiler versions and build settings.
+
 ## Copyright
 
 This CIP is licensed under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/legalcode).
