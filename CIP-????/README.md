@@ -11,6 +11,7 @@ Authors:
   - Raphael Toledo <raphael.toledo@iog.io>
 Implementors: []
 Discussions:
+  - Original PR: https://github.com/cardano-foundation/CIPs/pull/1371
 Solution To:
   - CPS-0030: https://github.com/cardano-foundation/CIPs/tree/master/CPS-0030
 Created: 2026-11-16
@@ -361,7 +362,8 @@ payload than ML-DSA-44, but its statefulness makes wallet use challenging.
 Users must ensure that one-time signing keys are never reused, which
 makes them difficult to manage safely. XMSS-based constructions could
 still be useful for KES, where pool
-operators already manage evolving signing keys and erase obsolete secrets.
+operators already manage evolving signing keys and erase obsolete secrets
+(see more details in [Section 4.2.3](#423-slot-indexed-xmss-and-signer-state)).
 
 Different Cardano components have their own security and operational requirements, which affect the suitability of the schemes discussed above.
 Section 4 discusses these requirements and the corresponding migration
