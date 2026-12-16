@@ -14,6 +14,19 @@
   },
   {
     "scheme": 0,
+    "id": 66,
+    "name": "Tonic",
+    "status": "active",
+    "maintainers": ["mmahut"],
+    "repository": "http://github.com/mmahut/tonic",
+    "payload_documentation": "https://github.com/mmahut/tonic/blob/104bfcfbc23a117a4e66e109bad24a99bf695262/docs/cip-0203.md",
+    "payload_definition": "https://raw.githubusercontent.com/mmahut/tonic/104bfcfbc23a117a4e66e109bad24a99bf695262/docs/cip-0203-payload-definition.json",
+    "registered": "2026-12-13",
+    "retired": null,
+    "description": "Independent Cardano full node implementation written in Elixir, producing blocks on Cardano mainnet."
+  },
+  {
+    "scheme": 0,
     "id": 67,
     "name": "Bean",
     "status": "active",
