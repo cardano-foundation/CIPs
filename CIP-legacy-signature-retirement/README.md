@@ -233,7 +233,7 @@ transaction_witness_set = {
 
 Under the credential CIP, a DRep or pool that did not move before its algorithm was retired is inactive, and its retired key can sign nothing. This CIP gives its owner a way back that a forger cannot use. A recovery proof for the legacy key hash it is registered under takes the place of the old credential's witness in a credential migration, together with a witness under the new credential.
 
-**What recovery does.** The migration follows the rules of the credential CIP. It is scheduled with the same notice, the DRep or pool receives a new identifier, and its delegations, deposit and metadata move to it. An owner who does not use this route can register again and ask delegators to delegate to the new identifier.
+**What recovery does.** The migration follows the rules of the credential CIP. It takes effect with the same timing, the DRep or pool receives a new identifier, and its delegations, deposit and metadata move to it. An owner who does not use this route can register again and ask delegators to delegate to the new identifier.
 
 **A migration made with a forged key.** While a migration is pending, a recovery proof for the old key hash replaces it with the migration the owner chooses. Once a migration has taken effect, the old identifier is no longer in the ledger and the proof has nothing to act on. The owner must then register again and tell delegators.
 
