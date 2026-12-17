@@ -200,11 +200,11 @@ The PQ Readiness hard fork must introduce the following. It introduces PQ paymen
 
 **Credential migration.** A DRep or pool may replace the credential it is registered under with a key of any algorithm accepted for the role. A DRep may also move to a script; a pool's cold credential must be a key, because operational certificates need one. The certificate names the new credential and is witnessed by both the current credential and the new one, so the holder of each consents and the new one is shown to be usable. The DRep ID or pool ID is derived from the new credential, so it changes.
 
-**Scheduling a migration.** The certificate names the epoch in which the migration takes effect. For a certificate accepted in epoch `n`, that epoch must be no earlier than `n + 2`, which gives at least five days of notice, and no more than `eMax` epochs ahead, the limit that already applies to pool retirement. Until then the old credential and identifier stay in use, and the pending migration is public ledger state. Wallets and explorers should show it, so that delegators who do not trust the change can move first.
+**Timing.** A migration takes effect at the end of the epoch after the one in which its certificate is accepted. A certificate accepted in epoch `n` is included in the snapshot the ledger takes at the start of epoch `n + 1` and processes during that epoch, and the change takes effect at the boundary that begins epoch `n + 2`. The certificate does not name an epoch. This gives at least one full epoch, about five days, of notice. Until then the old credential and identifier stay in use, and the pending migration is public ledger state. Wallets and explorers should show it, so that delegators who do not trust the change can move first.
 
-**Changing a pending migration.** A DRep or pool has at most one pending migration. Until it takes effect, a certificate witnessed by the current credential may withdraw it, and a new migration certificate, witnessed by the current credential and the new one it names, may replace it. The notice period starts again for a replacement.
+**Changing a pending migration.** A DRep or pool has at most one pending migration. Until it takes effect, a certificate witnessed by the current credential may withdraw it, and a new migration certificate, witnessed by the current credential and the new one it names, may replace it. The timing of a replacement is counted from its own certificate.
 
-**When a migration takes effect.** At the boundary that begins the named epoch, the ledger:
+**When a migration takes effect.** At the boundary that begins epoch `n + 2`, the ledger:
 
 - replaces the old identifier with the new one in every delegation that points to it;
 - carries the registration, its deposit, its metadata and, for a pool, its hot credential over to the new identifier;
@@ -221,12 +221,12 @@ The ledger links the old identifier to the new one only while the migration is p
 
 **Limits of the rule against returning to a classical key.** The rule covers keys only. A script credential shows the ledger a script hash and not the algorithms the script checks, so the ledger cannot stop a holder from moving from a quantum-resistant key to a script that accepts Ed25519 signatures. Anyone relying on a script credential must read the script to know whether it is quantum-resistant. The rule also does not reach pool credentials through this CIP alone, because CIP-0175 defines their certificates. It applies to pools only if CIP-0175 adopts the same rule.
 
-**DRep credentials.** DReps may register with a PQ credential. An existing DRep migrates with the DRep update certificate, which gains an optional field for the new credential and the epoch. An update without the field leaves a pending migration unchanged.
+**DRep credentials.** DReps may register with a PQ credential. An existing DRep migrates with the DRep update certificate, which gains an optional field for the new credential. An update without the field leaves a pending migration unchanged.
 
 ```cddl
 ; DRep update certificate gains an optional migration.
 update_drep_cert = (18, drep_credential, anchor / null, ? migration)
-migration = [new_credential : credential, effective_epoch : epoch]
+migration = credential          ; the new credential
           / null                ; null withdraws a pending migration
 ```
 
@@ -306,7 +306,7 @@ PQ Enabled is reached for a governance role when a parameter update sets the sta
 
 **Witnesses.** A witness under Ed25519 or Ed448 no longer satisfies a requirement for the role. A vote, certificate or proposal that needs such a witness is invalid. A retired key cannot authorize a credential migration either.
 
-**Inactive registrations.** Every registration under a credential whose algorithm is retired for its role becomes inactive, unless a migration to an accepted credential was accepted before the retirement took effect. A migration still pending at that point completes on schedule. An inactive DRep or pool returns by registering again under an accepted credential, and its delegators must delegate to the new identifier. The retirement CIP adds a second route, in which an owner who holds the wallet seed proves it. If governance finds that a retirement was a mistake, it can set the status of the algorithm back to active or deprecated, and registrations under it work again.
+**Inactive registrations.** Every registration under a credential whose algorithm is retired for its role becomes inactive, unless a migration to an accepted credential was accepted before the retirement took effect. A migration still pending at that point takes effect on schedule. An inactive DRep or pool returns by registering again under an accepted credential, and its delegators must delegate to the new identifier. The retirement CIP adds a second route, in which an owner who holds the wallet seed proves it. If governance finds that a retirement was a mistake, it can set the status of the algorithm back to active or deprecated, and registrations under it work again.
 
 **Pending governance actions.** When a retirement takes effect, the ledger removes every governance action that has not been enacted, together with the votes cast on it, and returns its deposit as if it had expired. Anyone who still wants the action must submit it again, and it is then decided only under accepted algorithms.
 
@@ -378,7 +378,7 @@ The identities that matter most for governance already have certificates that ca
 
 A DRep ID or pool ID is the hash of its credential. If the identifier stayed the same after the credential changed, it would remain the hash of a key that no longer signs anything. The ledger would have to keep a map from old identifiers to current credentials for as long as the chain runs, and the owner could no longer derive the identifier from the key they hold. With a new identifier, the map is needed only while a migration is pending, and every identifier again matches a key or script in use.
 
-A new identifier also makes a change of control visible. If the identifier stayed the same, a pool or a DRep's voting power could pass to another party with nothing for delegators to see. With a scheduled change, delegators who do nothing are carried across, and those who object can move first.
+A new identifier also makes a change of control visible. If the identifier stayed the same, a pool or a DRep's voting power could pass to another party with nothing for delegators to see. With a new identifier, the change is public, delegators who do nothing are carried across, and those who object have at least one full epoch to delegate elsewhere.
 
 The cost is that a DRep or pool has to publish its new identifier, and that explorers, wallets and voting records have to follow the change. The ledger also has to rewrite delegations at an epoch boundary. It already finds and clears every delegation to a retiring pool at that point, and a migration would redirect those delegations in the same way. Because each DRep or pool has at most one pending migration, a delegation is rewritten at most once in an epoch for each role. The ledger team needs to confirm the cost when many DReps or pools migrate at once (see Open Questions). [Dean (2026)][dean-rotation] makes the full case for this design.
 
@@ -429,7 +429,7 @@ The ledger accepts a migration signed by the current credential of a DRep or poo
 For a governance credential the loss is wide: the adversary would hold that DRep's or pool's delegations under a new identifier. This CIP relies on the following, and none of them is a ledger rule that tells a rightful migration from a forged one:
 
 - Governance participants are expected to move while Ed25519 is still believed secure, and readiness should be checked before any role is retired.
-- Migrations are public and take effect at least five days after they are submitted. A DRep or pool operator who sees a migration they did not make can withdraw it, although a forger can submit it again, and can warn delegators, who can move their stake before it takes effect.
+- Migrations are public and take effect at least one full epoch, about five days, after they are submitted. A DRep or pool operator who sees a migration they did not make can withdraw it, although a forger can submit it again, and can warn delegators, who can delegate elsewhere before it takes effect.
 - The retirement CIP adds a recovery route for owners who hold the wallet seed (#1371).
 - Checkpoints of chain history should anchor the migrations made while classical signatures were trusted, so that a later forged history cannot replace them (#1371).
 
@@ -471,7 +471,7 @@ The Specification states one choice on each point, so that reviewers have a comp
 **Questions for implementation**
 
 11. **Details of credential migration.** The ledger team should confirm two points. Can delegations be redirected through the steps that pool retirement already uses, without delaying the epoch boundary when many DReps or pools migrate at once? And what does a Plutus V3 script see when an update certificate carries the new field, given that a script which approves a metadata change might approve a migration without knowing it?
-12. **Stricter protection for governance.** A migration cannot tell a rightful owner from an adversary who has already forged the key (see What this CIP does not fix). This draft gives delegators at least five days to react. Candidates for more are a longer minimum notice, or a second factor that a forger cannot reproduce. Each makes migration slower or more demanding.
+12. **Stricter protection for governance.** A migration cannot tell a rightful owner from an adversary who has already forged the key (see What this CIP does not fix). This draft gives delegators at least one full epoch, about five days, to react. Candidates for more are a longer minimum notice, or a second factor that a forger cannot reproduce. Each makes migration slower or more demanding.
 13. **CIP-0175 and pool identifiers.** The open revision of CIP-0175 ([PR #1373][CIP-PR-1373]) carries the pool hot credential, cold-credential rotation and a pool update certificate with optional fields. Its rotation keeps the pool ID and needs to be aligned with the rule in this CIP. The ledger team should confirm that it can ship in or before the PQ Readiness hard fork, how its rule that a cold vote overrides a hot vote applies after the pool roles are retired, and how pool votes are protected in the period before the consensus layer accepts quantum-resistant cold keys.
 14. **Address encoding and domain tag.** The value of the domain-separation tag must be fixed with the ledger team. The header value and byte layout for tagged addresses need agreement with the CIP-0019 maintainers, and the Plutus script context needs a representation of the tag.
 15. **Outputs locked by scripts.** A Plutus script cannot be classified by signature algorithm. Classical-signature checks inside Plutus scripts are not addressed by this CIP, and script authors must migrate their contracts using post-quantum Plutus builtins (#1371). Native minting policies under legacy keys need a separate mechanism if their policy IDs are to be kept (#1371).
