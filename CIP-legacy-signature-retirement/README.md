@@ -4,7 +4,7 @@ Title: Legacy Signature Retirement
 Category: Ledger
 Status: Proposed
 Authors:
-    - Adam P. Rusch <adam.rusch@intersectmbo.org>
+    - Adam P. Rusch <adam@rusch.me>
     - Ryan Wiley <rian222@gmail.com>
     - Samuel Leathers <sam@nixedge.com>
     - Adam Dean <adam@crypto2099.io>
@@ -19,9 +19,9 @@ License: CC-BY-4.0
 
 ## Abstract
 
-The Post-Quantum Credential Migration CIP (the credential CIP) makes quantum-resistant credentials available to everyone at its PQ Readiness hard fork, and lets governance retire Ed25519 for governance roles by parameter update, which it calls PQ Enabled. It forces nothing on payment or stake credentials and takes nothing away from anyone. This CIP carries the rules that do: deadlines, forced migration of stake credentials, an end to payments into legacy addresses, the retirement of Ed25519 for payments and staking, and what happens to value that has not moved by then.
+The Post-Quantum Credential Migration CIP (the credential CIP) makes quantum-resistant credentials available to everyone at its PQ Readiness hard fork, and lets governance retire Ed25519 for governance roles by parameter update, which it calls PQ Enabled. It forces nothing on payment or stake credentials and takes no value from anyone. This CIP carries the rules that do: deadlines, forced migration of stake credentials, an end to payments into legacy addresses, the retirement of Ed25519 for payments and staking, and what happens to value that has not moved by then.
 
-It adds security-relevant protocol parameters, each set by governance with a guaranteed minimum notice. `governanceRotationDeadline` closes the window in which a DRep, pool or committee member whose key was retired can still rotate under it. `stakeCutoverEpoch` removes stake under legacy stake credentials from the stake distribution. `retirementEpoch` starts a Retirement Countdown of at least one year, during which legacy addresses can no longer receive funds and at the end of which legacy keys are rekeyed. `emergencyRekey` imposes the rekeyed state within one to two epochs if the scheme is found to be compromised. In the rekeyed state, called Rekeyed Recovery, unmigrated value stays where it is and can be moved only by an owner who proves knowledge of the wallet's seed phrase with a quantum-resistant zero-knowledge proof.
+It adds security-relevant protocol parameters, each set by governance with a guaranteed minimum notice. `stakeCutoverEpoch` removes stake under legacy stake credentials from the stake distribution. `legacyReceivingDeadline` stops legacy addresses from receiving funds while they can still be spent from. `retirementEpoch` starts a Retirement Countdown of at least one year, at the end of which legacy keys are rekeyed. `emergencyRekey` imposes the rekeyed state at short notice if the scheme is found to be compromised. In the rekeyed state, called Rekeyed Recovery, unmigrated value stays where it is and can be moved only by an owner who proves knowledge of the wallet's seed phrase with a quantum-resistant zero-knowledge proof.
 
 This CIP does not choose the recovery proof system, does not set a date for any of its stages, and does not itself authorize any hard fork. The authors expect it to follow the credential CIP's PQ Readiness hard fork rather than ship with it, although it can ship in the same hard fork if it is ready.
 
@@ -37,19 +37,19 @@ Once the old keys can be broken, the value left behind them will be taken unless
 
 This CIP takes the first option and is written to prevent the second. It leaves the third to a separate proposal, Unclaimed Property, which only a later hard fork could adopt. The Rationale gives the reasons.
 
-The same question arises, in smaller form, for delegated stake and for governance identities. An adversary who can forge stake keys can redirect delegation without taking a coin, and an adversary who can forge a late DRep's or pool's legacy key can take over its identity by rotating it first. The credential CIP accepts both risks so that it can ship first. This CIP closes them.
+The same question arises, in smaller form, for delegated stake and for governance identities. An adversary who can forge stake keys can redirect delegation without taking a coin, and a DRep or pool that did not move before its algorithm was retired is left inactive with no way to recover its registration. The credential CIP accepts both so that it can ship first. This CIP addresses them.
 
 ### Prior work
 
 **BIP-361.** This proposal was inspired by [BIP-361][BIP-361], "Post Quantum Migration and Legacy Signature Sunset", by Jameson Lopp, Christian Papathanasiou, Ian Smith, Joe Ross, Steve Vaile and Pierre-Luc Dallaire-Demers. BIP-361 argues that a migration of this kind needs a pre-announced, protocol-enforced deadline in order to finish, and that the fate of coins whose owners never migrate is a policy choice a community has to make rather than avoid. Three elements of this CIP come from it:
 
-- the order of the restrictions, in which vulnerable addresses first stop receiving funds and only later lose anything else (the rule that begins with the Retirement Countdown corresponds to BIP-361's Phase A);
+- the order of the restrictions, in which vulnerable addresses first stop receiving funds and only later lose anything else (the legacy receiving deadline corresponds to BIP-361's Phase A);
 - the deadline, after which a legacy signature alone no longer spends (the end of the Retirement Countdown corresponds to the start of BIP-361's Phase B);
 - the rescue protocol, under which the authentic owner can still recover after the deadline by proving knowledge that a quantum attacker lacks, such as the seed from which a hierarchical wallet derives its keys (Rekeyed Recovery in this CIP).
 
 This CIP adapts that design to fit Cardano's ledger and CIP-1694 governance. No deadline is a date fixed in advance. Governance sets each one, with a guaranteed minimum of notice.
 
-**Technical foundations.** [#1371][CIP-PR-1371], a companion CIP underneath the credential CIP, sets out the technical foundations of the wider migration. Its section 2.4 describes the transition steps for payment and stake credentials that this CIP carries out, its section 2.7 the recovery of unmigrated credentials by a zero-knowledge proof of seed knowledge, and its section 2.8 checkpoints of chain history.
+**Technical foundations.** [#1371][CIP-PR-1371], a companion CIP, sets out the technical foundations of the wider migration. It describes the transition steps for payment and stake credentials that this CIP carries out, the recovery of unmigrated credentials by a zero-knowledge proof of seed knowledge, and checkpoints of chain history.
 
 **Recovery by proof of seed.** Vitalik Buterin proposed the same recovery mechanism for Ethereum in 2024, as an emergency hard fork with a STARK proof of seed knowledge ([Buterin, 2024][buterin-quantum]). The Rationale describes it. The [ZKPoSP research][zkposp] and the related [CIP-0197 draft][cip197-draft] develop the approach for hierarchical deterministic wallets.
 
@@ -59,14 +59,14 @@ This CIP adapts that design to fit Cardano's ledger and CIP-1694 governance. No 
 
 ### Relationship to the credential CIP
 
-This CIP depends on the credential CIP and changes nothing in it. The credential CIP defines PQ credentials, tagged addresses, authorized keys for DReps, committee members and pools, and the accepted-algorithm set with a status for each role. It lets governance retire Ed25519 for governance roles, and it lets a DRep, pool or committee member whose key was retired still rotate under it, so that a late participant is paused rather than removed. It can be accepted, implemented and completed without this CIP.
+This CIP depends on the credential CIP and changes nothing in it. The credential CIP defines PQ credentials, tagged addresses, credential migration for DReps and pools, and the accepted-algorithm set with a status for each role. It lets governance retire Ed25519 for governance roles, and it makes a DRep, pool or committee member that did not move beforehand inactive, with a retired key that can sign nothing. It can be accepted, implemented and completed without this CIP.
 
 This CIP supplies what the credential CIP deliberately leaves out:
 
-- a deadline after which a retired governance key can no longer rotate, so that a forger cannot take over a late participant's identity indefinitely;
+- a way for a late DRep or pool to recover its registration by proving knowledge of the seed;
 - the stake cutover, which removes stake under legacy stake credentials from the stake distribution;
 - a rule that stops legacy addresses from receiving funds;
-- the retirement of Ed25519 for the payment and stake roles, which the credential CIP reserves to this CIP;
+- the retirement of Ed25519, and of Ed448 with it, for the payment and stake roles, which the credential CIP reserves to this CIP;
 - the condition under which value left under a legacy key can still be moved afterwards.
 
 The credential CIP's tagged addresses are what make these rules possible: an address shows the algorithm of each key-hash part, so the ledger can tell legacy value from value already protected, without waiting for it to be spent.
@@ -86,7 +86,7 @@ The relevant event is any method of recovering a private key from a public key, 
 ### Stakeholders
 
 - **Ada holders**, who need advance notice, a clear rule for what happens if they do not move, and a way back if they miss the deadline.
-- **Constitutional Committee members, DReps and SPOs**, who decide when each deadline is set and whether an emergency exists, and whose own identities are subject to the rotation deadline.
+- **Constitutional Committee members, DReps and SPOs**, who decide when each deadline is set and whether an emergency exists, and who need to move their own credentials before any of them can be set.
 - **Delegators and staking services**, whose stake stops counting at the stake cutover unless it is under a PQ stake credential.
 - **Wallet, exchange and custody providers**, who carry most of the migration work for end users and who will build the recovery software.
 - **Cryptographers and ledger, consensus and node implementors**, who must build the recovery proof system and implement identical acceptance rules.
@@ -98,17 +98,17 @@ The key words "must", "must not", "should", and "may" in this document are to be
 
 ### Definitions
 
-The terms algorithm identifier, role, accepted-algorithm set, PQ key hash, PQ credential, PQ witness, authorized key, legacy key, tagged address, PQ Readiness and PQ Enabled have the meanings given in the credential CIP. This CIP adds the following.
+The terms algorithm identifier, role, accepted-algorithm set, PQ key hash, PQ credential, PQ witness, credential migration, inactive registration, legacy key, tagged address, PQ Readiness and PQ Enabled have the meanings given in the credential CIP. This CIP adds the following.
 
-- **Legacy key-hash credential.** A key-hash credential whose algorithm is Ed25519.
-- **Legacy address.** An address that contains a legacy key-hash credential in either position: an untagged CIP-0019 address with a key-hash part, a tagged address whose key-hash part is tagged Ed25519, or a bootstrap (Byron) address.
+- **Legacy key-hash credential.** A key-hash credential whose algorithm is classical, which is Ed25519 or Ed448.
+- **Legacy address.** An address that contains a legacy key-hash credential in either position: an untagged CIP-0019 address with a key-hash part, a tagged address with a key-hash part tagged Ed25519 or Ed448, or a bootstrap (Byron) address.
 - **PQ address.** An address none of whose key-hash parts is a legacy key-hash credential and at least one of whose parts is a PQ credential.
 - **Legacy output.** An unspent transaction output whose payment credential is a legacy key-hash credential. Every output at a bootstrap address is a legacy output.
 - **Script-locked output.** An output whose payment credential is a script hash. It is not a legacy output, whatever the script checks, because the ledger cannot tell from a script hash which signatures the script requires.
 - **Legacy stake credential.** A registered stake credential that is a legacy key-hash credential. The ledger records the algorithm of each key-hash stake credential from the witness of its registration; a stake credential registered before the PQ Readiness hard fork is a legacy stake credential.
 - **Legacy reward account.** The reward account of a legacy stake credential. Its balance is a legacy reward balance.
-- **Late governance identity.** A DRep, Constitutional Committee member or pool whose current signing credential is under an algorithm the credential CIP has retired for its role.
-- **Governance PQ Enabled.** The state in which Ed25519 is retired, under the credential CIP, for every governance role: DRep, Constitutional Committee cold, Constitutional Committee hot, pool cold and pool hot.
+- **Late DRep or pool.** A DRep or pool whose registration is inactive because its credential is under an algorithm the credential CIP has retired for its role.
+- **Governance PQ Enabled.** The state in which Ed25519, and Ed448 with it, is retired, under the credential CIP, for every governance role: DRep, Constitutional Committee cold, Constitutional Committee hot, pool cold and pool hot.
 - **Recovery-proof CIP.** A companion CIP on which this one depends. It specifies each recovery proof system and the derivation schemes it supports.
 - **Retirement hard fork.** The hard fork that adds the rules of this CIP to the ledger.
 - **Retirement epoch.** The value of the protocol parameter `retirementEpoch`, written `eR`. It is the first epoch of Rekeyed Recovery.
@@ -118,37 +118,25 @@ The terms algorithm identifier, role, accepted-algorithm set, PQ key hash, PQ cr
 - **Rekeyed state.** The state in which a legacy key signature is no longer sufficient and a recovery proof is required in its place.
 - **Legacy escrow.** A ledger pot, controlled by no key, that receives value that cannot be recovered and releases it to the reserves on a fixed schedule.
 
+**Ed448 keys.** The credential CIP accepts Ed448 alongside Ed25519 and retires the two together, because a quantum computer would break both. Every rule of this CIP therefore applies to keys, addresses, stake credentials and registrations under Ed448 as it does to those under Ed25519. Where this CIP speaks of retiring Ed25519, it means both.
+
 ### Stages
 
 | Stage | Begins when | Ledger behavior | Ends when |
 |---|---|---|---|
-| Governance rotation deadline | `governanceRotationDeadline`, set at least `governanceRotationNoticeEpochs` ahead. | A late governance identity can no longer rotate under its retired key. It can rotate only with a recovery proof. | Indefinite. |
 | Stake Cutover | `stakeCutoverEpoch`, set at least `stakeCutoverNoticeEpochs` ahead. | Legacy stake credentials are outside the stake distribution, cannot delegate, and earn no rewards. Legacy reward accounts can still be withdrawn from. | Indefinite. |
-| Retirement Countdown | A parameter update that sets `retirementEpoch`, at least `retirementMinEpochs` ahead, is enacted. | Legacy addresses can no longer receive funds. Legacy outputs remain spendable and legacy reward accounts withdrawable under legacy keys. Owners have the countdown in which to migrate. | `retirementEpoch`, unless governance moves or cancels it first. |
-| Rekeyed Recovery | `retirementEpoch`. | Ed25519 is retired for the payment and stake roles. Legacy value stays in place in the rekeyed state. It can be moved only with a recovery proof. | Indefinite. This CIP sets no end to it. |
+| Legacy receiving deadline | `legacyReceivingDeadline`, set at least `legacyReceivingNoticeEpochs` ahead. | Legacy addresses can no longer receive funds. Legacy outputs remain spendable and legacy reward accounts withdrawable under legacy keys. | Indefinite. |
+| Retirement Countdown | A parameter update that sets `retirementEpoch`, at least `retirementMinEpochs` ahead, is enacted. | Legacy addresses can no longer receive funds, if the receiving deadline has not already passed. Legacy outputs remain spendable and legacy reward accounts withdrawable under legacy keys. Owners have the countdown in which to migrate. | `retirementEpoch`, unless governance moves or cancels it first. |
+| Rekeyed Recovery | `retirementEpoch`. | Ed25519 and Ed448 are retired for the payment and stake roles. Legacy value stays in place in the rekeyed state. It can be moved only with a recovery proof. | Indefinite. This CIP sets no end to it. |
 | Emergency Rekey (contingent) | A parameter update sets `emergencyRekey` to true. | Legacy credentials are in the rekeyed state: a recovery proof is required in place of a legacy signature. Legacy addresses can no longer receive funds. The countdown, if one is running, is unchanged. | A later parameter update sets it to false, or Rekeyed Recovery continues the state. |
 
-**Retirement hard fork.** The rules of this CIP are added by one hard fork. It may be the PQ Readiness hard fork of the credential CIP or a later one. It adds the rotation deadline, the stake cutover, the rule against new legacy outputs, the rekey rule, the recovery proof witness, recovery of governance identities by proof, the legacy escrow, and the protocol parameters below. Until one of the parameters is set, the hard fork changes nothing for any holder.
+**Retirement hard fork.** The rules of this CIP are added by one hard fork. It may be the PQ Readiness hard fork of the credential CIP or a later one. It adds the stake cutover, the receiving deadline and its rule against new legacy outputs, the rekey rule, the recovery proof witness, recovery of DRep and pool registrations by proof, the legacy escrow, and the protocol parameters below. Until one of the parameters is set, its only effect is to let a late DRep or pool recover its registration, and it changes nothing for any holder.
 
 **Triggers.** Each parameter is set by a parameter-update governance action. Rekeyed Recovery follows the Retirement Countdown without a further action. None is a hard fork, and this CIP adds no new type of governance action. The stages are independent: governance may set them in any order, or not at all, except as stated below.
 
-**Who decides.** Every parameter of this CIP that starts a stage is a security-relevant parameter in the sense of CIP-1694, so a change to it requires the approval of SPOs as well as the Constitutional Committee and DReps. A parameter update that changes one is invalid before Governance PQ Enabled, so that only votes under accepted algorithms count toward it.
+**Who decides.** Every parameter of this CIP that starts a stage is a security-relevant parameter in the sense of CIP-1694, so a change to it requires the approval of SPOs as well as the Constitutional Committee and DReps. A parameter update that changes one is invalid before Governance PQ Enabled, so that only votes under accepted algorithms count toward it. The one exception is an Emergency Rekey set in the same action that brings about Governance PQ Enabled (see Emergency Rekey).
 
-**Without any parameter.** Legacy outputs remain spendable, legacy stake credentials delegate and earn rewards, and late governance identities can rotate, unless the Constitutional Committee, DReps and SPOs set one of the parameters and its epoch arrives. None of this may ever occur. No other event, including evidence of a cryptographic break, changes what a legacy key can do.
-
-### Governance rotation deadline
-
-The credential CIP lets a late governance identity rotate under its retired key to a key of an accepted algorithm, so that a DRep, pool or committee member who moved late is paused rather than removed. It also means that anyone who can forge that key can rotate it first and take over the identity. This deadline closes that window.
-
-`governanceRotationDeadline` is a protocol parameter that is initially unset. A parameter update may set it to an epoch at least `governanceRotationNoticeEpochs` (18 epochs, about three months) after the epoch in which the action is ratified, and may move it later or unset it until it is reached, under the same notice. Once it is reached it cannot be changed.
-
-From `governanceRotationDeadline`:
-
-- a credential under an algorithm retired for its role can no longer authorize a rotation, and a late governance identity can rotate only with a recovery proof for the legacy key hash it was registered with (see Recovery of governance identities);
-- a late DRep that does not do so stays inactive. Its operator can register a new DRep under a PQ credential, and its delegators must delegate to the new DRep. Its deposit is returned when it retires;
-- a late pool keeps producing blocks only as far as the consensus-layer rules allow, and has no governance vote. It can regain one by recovery proof, or its operator can register a new pool and ask delegators to move.
-
-Committee members are replaced by Update Committee actions as before.
+**Without any parameter.** Legacy outputs remain spendable, and legacy stake credentials delegate and earn rewards, unless the Constitutional Committee, DReps and SPOs set one of the parameters and its epoch arrives. None of this may ever occur. No other event, including evidence of a cryptographic break, changes what a legacy key can do.
 
 ### Stake Cutover
 
@@ -172,6 +160,22 @@ From `stakeCutoverEpoch`, the following rules apply.
 
 **Example (informative).** A base address with a legacy payment key and a legacy stake key holds 10,000 ada, delegated to a pool, when the stake cutover takes effect. The 10,000 ada stops counting toward the pool and the owner's DRep, and it stops earning rewards. Nothing else changes: the owner can spend the 10,000 ada and withdraw the rewards already earned. A year later the owner restores the wallet in software that supports PQ credentials, sends the 10,000 ada and the reward balance to a PQ address, and delegates from the new stake credential. Rewards resume under the usual snapshot schedule.
 
+### Legacy receiving deadline
+
+`legacyReceivingDeadline` is a protocol parameter that is initially unset. It lets governance stop payments into legacy addresses before it decides to retire Ed25519 for payments. A parameter update may set it to an epoch at least `legacyReceivingNoticeEpochs` (36 epochs, about six months) after the epoch in which the action is ratified, and may move it or unset it until it is reached, under the same notice. Once it is reached it cannot be changed.
+
+**When the rules apply.** The rules below apply from the earlier of `legacyReceivingDeadline` and the epoch in which an action that sets `retirementEpoch` is enacted. They also apply while `emergencyRekey` is true. If a countdown is cancelled, or an Emergency Rekey is switched off, the rules lapse unless `legacyReceivingDeadline` has been reached or another of these conditions still holds.
+
+**No new legacy outputs.** A transaction must not create an output (including a collateral return output) to a legacy address. If a transaction spends legacy outputs, it must send every output (including change) to an address that is not a legacy address.
+
+**No new legacy accounts.** A transaction must not register a legacy stake credential, and a Treasury withdrawal must not name a legacy reward account.
+
+**No new legacy governance credentials.** A transaction must not register a DRep under a legacy key-hash credential, and an Update Committee action must not name a legacy key-hash credential as a member's cold credential.
+
+**What does not change.** Legacy outputs remain spendable and legacy reward accounts remain withdrawable, under legacy keys and at full value, until the rekeyed state. Existing legacy stake credentials can still delegate and earn rewards until the stake cutover.
+
+Tagged addresses make these rules exact: the ledger can tell from an address alone whether it is a legacy address. While the rules apply, the set of legacy outputs can only shrink, and every spend from a legacy output is a migration.
+
 ### Retirement Countdown
 
 `retirementEpoch` is a protocol parameter that is initially unset. While it is unset, Ed25519 is not scheduled for retirement for the payment and stake roles.
@@ -186,31 +190,19 @@ From `stakeCutoverEpoch`, the following rules apply.
 
 No holder therefore ever has less than `retirementMinEpochs` of notice of a scheduled retirement. Once `retirementEpoch` is reached it cannot be changed.
 
-**During the countdown.** Nothing changes in what a legacy key can spend. The countdown is the period in which owners finish migrating, by spending legacy outputs and withdrawing legacy reward balances to PQ addresses. Wallets should show the retirement epoch to every user who holds value under a legacy key.
+**During the countdown.** The rules of the legacy receiving deadline apply from the start of the countdown, if they do not apply already. Nothing changes in what a legacy key can spend. The countdown is the period in which owners finish migrating, by spending legacy outputs and withdrawing legacy reward balances to PQ addresses. Wallets should show the retirement epoch to every user who holds value under a legacy key.
 
 **A faster response.** If Ed25519 is found to be compromised and the countdown is too slow, the Emergency Rekey applies. It is a separate parameter and a separate decision.
 
-### No new legacy outputs
-
-From the epoch in which an action that sets `retirementEpoch` is enacted, and while `emergencyRekey` is true, the following rules apply. If the countdown is cancelled and `emergencyRekey` is false, they lapse.
-
-**No new legacy outputs.** A transaction must not create an output (including a collateral return output) to a legacy address. If a transaction spends legacy outputs, it must send every output (including change) to an address that is not a legacy address.
-
-**No new legacy accounts.** A transaction must not register a legacy stake credential, and a Treasury withdrawal must not name a legacy reward account.
-
-**No new legacy governance credentials.** A transaction must not register a DRep under a legacy key-hash credential, and an Update Committee action must not name a legacy key-hash credential as a member's cold credential.
-
-Tagged addresses make these rules exact: the ledger can tell from an address alone whether it is a legacy address. The rule fixes the set of legacy outputs, which can only shrink from that point, and makes every spend from a legacy output a migration.
-
 ### Rekeying and recovery proofs
 
-Rekeying replaces the condition under which legacy value can be moved. In the rekeyed state a signature under a legacy key is no longer sufficient, because the capability the procedure guards against is the ability to forge that signature. The owner must instead prove knowledge of the seed from which the key was derived. A wallet seed sits behind hash functions that a quantum computer is not expected to invert, so an adversary who recovers a signing key from a verification key still cannot produce the proof (#1371, section 2.7).
+Rekeying replaces the condition under which legacy value can be moved. In the rekeyed state a signature under a legacy key is no longer sufficient, because the capability the procedure guards against is the ability to forge that signature. The owner must instead prove knowledge of the seed from which the key was derived. A wallet seed sits behind hash functions that a quantum computer is not expected to invert, so an adversary who recovers a signing key from a verification key still cannot produce the proof (#1371).
 
 **Recovery proof.** A recovery proof for a legacy key hash `h` in a transaction is a zero-knowledge proof, under a proof system marked active in `recoveryProofSystems`, that the prover knows a recovery secret `s` and a derivation path such that a supported derivation scheme applied to `s` yields a verification key whose Blake2b-224 hash is `h`. For a bootstrap (Byron) address, `h` is the address root, and the statement is that the derived key, with the attributes of the address, yields that root. The proof must be bound to the hash of the transaction body, so that it cannot be copied into another transaction. It reveals neither `s` nor the verification key.
 
 **Requirements for a proof system.** The recovery-proof CIP must specify each proof system and its verifier. Governance should mark a proof system active only if its soundness rests on assumptions believed to be quantum-resistant, such as the security of hash functions; if the secret it proves lies above the hardened derivation boundary of the wallet, so that it cannot be computed from any verification key or any child signing key; and if verification fits within transaction and block limits. Adding a proof system the ledger does not yet implement requires a hard fork.
 
-**Supported derivation schemes.** This procedure preserves an owner's ability to recover wherever a recovery proof can exist. The recovery-proof CIP must cover wallets that follow CIP-1852 with the master key generation methods of CIP-0003, including wallets that add a passphrase to the seed phrase. It should cover Byron-era derivation schemes, multi-signature wallets under CIP-1854, and any other scheme in which a key is derived from a seed through hash functions.
+**Supported derivation schemes.** This procedure preserves an owner's ability to recover wherever a recovery proof can exist. The recovery-proof CIP must cover wallets that follow CIP-1852 with the master key generation methods of CIP-0003, including wallets that add a passphrase to the seed phrase. It should cover Byron-era derivation schemes, multi-signature wallets under CIP-1854, and any other scheme in which a key is derived from a seed through hash functions. It must cover the derivation the algorithm CIP defines for Ed448 keys.
 
 **Rekeyed state.** While legacy credentials are in the rekeyed state:
 
@@ -237,25 +229,29 @@ transaction_witness_set = {
 }
 ```
 
-### Recovery of governance identities
+### Recovery of DRep and pool registrations
 
-A DRep, Constitutional Committee member with a key-hash credential, or pool keeps the identifier it registered with when it rotates under the credential CIP. That identifier is the hash of a legacy key for every identity registered before the PQ Readiness hard fork. This CIP lets a recovery proof for that legacy key hash authorize a rotation of the identity to an authorized key of an accepted algorithm, together with a witness under the new key.
+Under the credential CIP, a DRep or pool that did not move before its algorithm was retired is inactive, and its retired key can sign nothing. This CIP gives its owner a way back that a forger cannot use. A recovery proof for the legacy key hash it is registered under takes the place of the old credential's witness in a credential migration, together with a witness under the new credential.
 
-**At any time.** A rotation by recovery proof is valid at any time, before or after `governanceRotationDeadline`, and whether or not the identity already has an authorized key. Knowledge of the seed is the root of ownership of every key derived from it, so it takes precedence over an authorized key. An owner who finds a rotation they did not make, or who has lost their authorized key, recovers control in this way. It is the way back for a DRep or pool that missed the rotation deadline, and it is the remedy for a rotation that was made with a forged key.
+**What recovery does.** The migration follows the rules of the credential CIP. It is scheduled with the same notice, the DRep or pool receives a new identifier, and its delegations, deposit and metadata move to it. An owner who does not use this route can register again and ask delegators to delegate to the new identifier.
 
-**Pools.** For a pool, the legacy key hash is the Pool ID. A rotation by recovery proof sets the pool's cold credential under CIP-0175.
+**A migration made with a forged key.** While a migration is pending, a recovery proof for the old key hash replaces it with the migration the owner chooses. Once a migration has taken effect, the old identifier is no longer in the ledger and the proof has nothing to act on. The owner must then register again and tell delegators.
 
-**Stake credentials.** The credential CIP has no authorized key for stake credentials, so a legacy stake credential regains stake rights only by moving the value, which in the rekeyed state needs a recovery proof for the payment key.
+**Pools.** For a pool, the legacy key hash is the pool ID. A recovery proof sets a new cold credential under CIP-0175, subject to the same dependency on the consensus layer as any migration of a pool cold credential.
+
+**Committee members.** A committee member with a retired cold credential is seated again by an Update Committee action and does not use a recovery proof.
+
+**Stake credentials.** The credential CIP has no migration in place for stake credentials, so a legacy stake credential regains stake rights only by moving the value, which in the rekeyed state needs a recovery proof for the payment key.
 
 ### Rekeyed Recovery
 
 From `eR` the ledger leaves unmigrated value where it is and changes only the condition for moving it. There is no forced migration, legacy value is not reduced, and this CIP sets no end to the state.
 
-**Scheduled rekey.** At the epoch boundary that begins `eR`, legacy credentials enter the rekeyed state for an indefinite period, and Ed25519 is marked retired for the payment and stake roles in `acceptedAlgorithms`. Setting `emergencyRekey` to false does not clear a scheduled rekey.
+**Scheduled rekey.** At the epoch boundary that begins `eR`, legacy credentials enter the rekeyed state for an indefinite period, and Ed25519 and Ed448 are marked retired for the payment and stake roles in `acceptedAlgorithms`. Setting `emergencyRekey` to false does not clear a scheduled rekey.
 
 **Value stays in place.** Legacy outputs, with their native assets, datums and reference scripts, and legacy reward balances remain in the ledger at full value. An owner can move them with a recovery proof for as long as Rekeyed Recovery continues.
 
-**A bounded set.** No transaction can create a legacy output once the Retirement Countdown has begun, so the set of legacy outputs can only shrink. Script-locked outputs are not part of that set.
+**A bounded set.** No transaction can create a legacy output from the legacy receiving deadline, or from the start of the Retirement Countdown if that is earlier, so the set of legacy outputs can only shrink. Script-locked outputs are not part of that set.
 
 **Stake distribution.** If the stake cutover has not taken effect by `eR`, its rules apply from `eR`.
 
@@ -279,7 +275,7 @@ The legacy escrow is a new ledger pot that is alongside the reserves, the Treasu
 
 ### Emergency Rekey
 
-This CIP adds a boolean protocol parameter, `emergencyRekey`, which is initially false. While it is true, legacy credentials are in the rekeyed state and the rules under No new legacy outputs apply.
+This CIP adds a boolean protocol parameter, `emergencyRekey`, which is initially false. While it is true, legacy credentials are in the rekeyed state and the rules under Legacy receiving deadline apply.
 
 **A parameter, not a hard fork.** The rule ships in the retirement hard fork. Switching it on or off is an ordinary parameter-update governance action and needs no node upgrade.
 
@@ -287,29 +283,31 @@ This CIP adds a boolean protocol parameter, `emergencyRekey`, which is initially
 
 **Timing.** A governance action that meets its voting thresholds is ratified at one epoch boundary and enacted at the next. An Emergency Rekey can therefore be ratified and take effect within one to two epochs of its submission, which is about five to ten days.
 
+**Before Governance PQ Enabled.** One parameter update can change several parameters. An action that retires Ed25519 for every governance role that still accepts it may therefore set `emergencyRekey` to true at the same time, and both take effect at the same epoch boundary. An emergency needs one action and one vote even if governance has not prepared for it. That vote can still be cast under legacy keys, but so would a vote on retiring Ed25519 alone, so a second action would add delay and little protection. Under the credential CIP, the retirement also removes every governance action still pending. Switching the rekey off again takes votes under accepted algorithms. The exception covers only `emergencyRekey`, because the other parameters carry notice periods and do not answer an emergency.
+
 **No active proof system.** If no recovery proof system is active when the rekeyed state begins, whether by an Emergency Rekey or at `eR`, the rekeyed state has the effect of a freeze until one is activated.
 
-**Limits.** The Emergency Rekey protects value on the ledger. It does not protect block production, which is governed by the consensus-layer CIP and the block-production parameter it defines (#1371, sections 2.1 to 2.3). It is also unavailable before Governance PQ Enabled, because until then it could be forged or blocked with the capability it exists to stop.
+**Limits.** The Emergency Rekey protects value on the ledger. It does not protect block production, which is governed by the consensus-layer CIP and the block-production parameter it defines (#1371). If it is adopted together with the retirement of Ed25519 for governance, the vote is exposed to the capability it exists to stop, because a forger could try to block or distort it. This is a reason to reach Governance PQ Enabled early, and not to wait for an attack.
 
 ### Protocol parameters
 
 | Parameter | Type | Initial value | Changeable by |
 |---|---|---|---|
 | `recoveryProofSystems` | map | The proof systems and derivation schemes of the recovery-proof CIP | Parameter update (status); hard fork (new proof systems) |
-| `governanceRotationDeadline` | epoch | unset | Parameter update (security-relevant), only after Governance PQ Enabled, at least `governanceRotationNoticeEpochs` ahead |
 | `stakeCutoverEpoch` | epoch | unset | Parameter update (security-relevant), only after Governance PQ Enabled, at least `stakeCutoverNoticeEpochs` ahead |
+| `legacyReceivingDeadline` | epoch | unset | Parameter update (security-relevant), only after Governance PQ Enabled, at least `legacyReceivingNoticeEpochs` ahead |
 | `retirementEpoch` | epoch | unset | Parameter update (security-relevant), only after Governance PQ Enabled, at least `retirementMinEpochs` ahead |
-| `emergencyRekey` | boolean | false | Parameter update (security-relevant), only after Governance PQ Enabled |
+| `emergencyRekey` | boolean | false | Parameter update (security-relevant), only after Governance PQ Enabled or in the action that brings it about |
 | `escrowDurationEpochs` | epochs | 365 | Parameter update, except while the escrow holds a balance |
-| `governanceRotationNoticeEpochs` | epochs | 18 | Superseding CIP only |
 | `stakeCutoverNoticeEpochs` | epochs | 36 | Superseding CIP only |
+| `legacyReceivingNoticeEpochs` | epochs | 36 | Superseding CIP only |
 | `retirementMinEpochs` | epochs | 73 | Superseding CIP only |
 
 The three minimums are listed for completeness. They are constants of this CIP, not ledger parameters.
 
 ### Versioning
 
-Changes to the parameters above within their limits are made by CIP-1694 parameter-update actions and do not require a new CIP. Adding a recovery proof system requires a companion CIP and a hard fork but no change to this CIP. Retiring any future algorithm for the payment and stake roles reuses the Retirement Countdown and the rekeyed state as written, applied to credentials under that algorithm; tagged addresses let the ledger find them. Any change to the rotation deadline, the stake cutover, the rule against new legacy outputs, the rekey rule, the escrow release rule, the minimum notice periods, or the treatment of native assets requires a CIP that supersedes this one.
+Changes to the parameters above within their limits are made by CIP-1694 parameter-update actions and do not require a new CIP. Adding a recovery proof system requires a companion CIP and a hard fork but no change to this CIP. Retiring any future algorithm for the payment and stake roles reuses the Retirement Countdown and the rekeyed state as written, applied to credentials under that algorithm; tagged addresses let the ledger find them. Any change to the stake cutover, the receiving deadline and its rule against new legacy outputs, the rekey rule, the escrow release rule, the minimum notice periods, or the treatment of native assets requires a CIP that supersedes this one.
 
 ## Rationale: How does this CIP achieve its goals?
 
@@ -327,11 +325,11 @@ It also keeps the migration of payment and stake keys voluntary for as long as t
 
 The decision belongs to all three governance bodies. Making each parameter security-relevant means the Constitutional Committee, DReps and SPOs must all agree, and restricting it to after Governance PQ Enabled means the vote is cast under keys that cannot be forged.
 
-### Why late governance identities have a deadline
+### Why late DReps and pools return by proof
 
-The credential CIP lets a DRep, pool or committee member whose key has been retired still rotate under it, so that one who moved late resumes where it left off and its delegators keep their delegation. That is the right default while keys are believed secure. It also means that an adversary who can forge the legacy key can rotate the identity first and inherit its identifier, voting record and delegations.
+A retired key can sign nothing, because the ledger can no longer tell its owner from a forger. That rule also shuts out an owner who was late. A recovery proof separates the two: the owner knows the seed and a forger of the key does not. It returns the registration and its delegations to the owner without trusting a legacy signature again.
 
-The rotation deadline ends that. After it, a legacy key is no longer trusted to name the key that will vote in its place, and the only way back is a recovery proof, which a forger cannot produce. The notice is shorter than for stake or payments because the population is small, identifiable and active in governance: a DRep that neither votes nor updates its registration for `dRepActivity` epochs is already treated as inactive.
+The proof cannot undo a migration that has already taken effect, because the credential CIP keeps no permanent record linking an old identifier to a new one. DReps and pools should therefore move before retirement, and watch for a migration they did not make.
 
 ### Why stake credentials have a deadline
 
@@ -345,13 +343,15 @@ The deadline costs the owner of a legacy stake key the rewards from the cutover 
 
 A legacy stake credential cannot regain stake rights in place. If a legacy key could name a PQ key for its stake credential after the deadline, whoever can forge the legacy key could do the same and then delegate the stake. A legacy key is not secure enough to decide where stake goes, and that includes deciding which PQ key speaks for it.
 
-Moving the value to an address with a PQ stake credential has no such weakness. The stake then sits under a credential that was quantum-resistant from the start. An adversary who can forge the owner's payment key could move the value too, but that is theft of the value, which the rekeyed state addresses (#1371, section 2.4, notes the same dependency).
+Moving the value to an address with a PQ stake credential has no such weakness. The stake then sits under a credential that was quantum-resistant from the start. An adversary who can forge the owner's payment key could move the value too, but that is theft of the value, which the rekeyed state addresses (#1371 notes the same dependency).
 
-### Why legacy addresses stop receiving with the countdown
+### Why legacy addresses can stop receiving before the countdown
 
 If legacy addresses can still receive funds, the legacy set does not shrink. Wallets and exchanges keep paying to old addresses, and each payment creates another output to migrate. Blocking new legacy outputs makes every spend a migration: the change has to go to an address that is not a legacy address, so an active wallet moves through ordinary use. Nothing is taken from anyone by this rule, since every legacy output stays spendable until the rekeyed state.
 
-The rule begins with the Retirement Countdown because that is the point at which governance has declared Ed25519 too risky to keep for payments. It would be inconsistent to keep creating new value under a scheme the ledger has scheduled for retirement. It applies under an Emergency Rekey for the same reason. The rule depends on the credential CIP's tagged addresses: without them, the ledger could not tell from an address whether it is protected.
+The rule has a parameter of its own so that governance can apply it well before it decides to retire Ed25519 for payments. The two decisions differ in what they ask of holders. Stopping payments into legacy addresses costs an owner only a new address, while retirement changes how the value can be spent. Taking the first step early means that fewer outputs are left when the countdown begins. The notice of at least 36 epochs gives wallets and exchanges time to support PQ addresses before payments to the old ones are refused.
+
+If governance has not used the parameter, the rule begins with the Retirement Countdown, because at that point governance has declared Ed25519 too risky to keep for payments. It would be inconsistent to keep creating new value under a scheme the ledger has scheduled for retirement. The rule applies under an Emergency Rekey for the same reason. The rule depends on the credential CIP's tagged addresses: without them, the ledger could not tell from an address whether it is protected.
 
 ### Why the countdown is at least one year
 
@@ -361,7 +361,7 @@ The floor does not leave the network exposed if there is less than a year. That 
 
 ### Why there are separate parameters
 
-The deadlines and the emergency are different decisions made on different evidence and affecting different people. The rotation deadline concerns a few hundred governance participants; the stake cutover concerns every delegator; the Retirement Countdown concerns every holder. Setting `retirementEpoch` is a judgment that the risk is rising: it gives notice, it can be postponed or cancelled, and once the epoch arrives it cannot be undone. Setting `emergencyRekey` is a finding that keys are being broken or are about to be: it takes effect in days, with no notice, and it can be switched off again if the finding was wrong. One parameter could not serve all of these without giving up either the guaranteed notice or the fast response.
+The deadlines and the emergency are different decisions made on different evidence and affecting different people. The stake cutover concerns every delegator; the receiving deadline concerns everyone who pays to an old address; the Retirement Countdown concerns every holder. Setting `retirementEpoch` is a judgment that the risk is rising: it gives notice, it can be postponed or cancelled, and once the epoch arrives it cannot be undone. Setting `emergencyRekey` is a finding that keys are being broken or are about to be: it takes effect in days, with no notice, and it can be switched off again if the finding was wrong. One parameter could not serve all of these without giving up either the guaranteed notice or the fast response.
 
 ### Why Rekeyed Recovery is the default
 
@@ -378,7 +378,7 @@ Rekeyed Recovery has costs:
 
 ### Where the proof system requirements come from
 
-The Specification sets three requirements for a recovery proof system. The first two follow [BIP-361][BIP-361], whose rescue protocol is to be quantum-safe and has the owner prove knowledge of a parent key above a hardened derivation step, which a quantum attacker would be very unlikely to know. Buterin's proposal uses a STARK for the same purpose ([Buterin, 2024][buterin-quantum]). Hoskinson's [proof-zk-recovery][proof-zk-recovery] meets the second requirement for a different reason: signing keys had leaked, so its proof rests on the master key above them. The [proof-tool][proof-tool] of Anastasia Labs binds each proof to the address that receives the recovered funds, and its contract recomputes that binding from the transaction. The rule that a recovery proof is bound to the transaction body extends that design. Both implementations verify their proofs on chain in a Plutus V3 contract, which is evidence that the third requirement can be met for this statement, although a quantum-resistant proof is expected to be much larger. #1371 (section 2.7) notes that performance constraints can be looser for an occasional recovery than for routine transactions.
+The Specification sets three requirements for a recovery proof system. The first two follow [BIP-361][BIP-361], whose rescue protocol is to be quantum-safe and has the owner prove knowledge of a parent key above a hardened derivation step, which a quantum attacker would be very unlikely to know. Buterin's proposal uses a STARK for the same purpose ([Buterin, 2024][buterin-quantum]). Hoskinson's [proof-zk-recovery][proof-zk-recovery] meets the second requirement for a different reason: signing keys had leaked, so its proof rests on the master key above them. The [proof-tool][proof-tool] of Anastasia Labs binds each proof to the address that receives the recovered funds, and its contract recomputes that binding from the transaction. The rule that a recovery proof is bound to the transaction body extends that design. Both implementations verify their proofs on chain in a Plutus V3 contract, which is evidence that the third requirement can be met for this statement, although a quantum-resistant proof is expected to be much larger. #1371 notes that performance constraints can be looser for an occasional recovery than for routine transactions.
 
 The implementations described under Prior work prove the recovery statement for CIP-1852 payment and stake keys with a Groth16 proof over BLS12-381. The soundness of Groth16 rests on the hardness of discrete logarithms in elliptic-curve groups, so an adversary with a quantum computer could forge such a proof without knowing any seed. Those implementations do not meet the first requirement. The recovery-proof CIP can reuse their statement and circuit design under a proof system that does.
 
@@ -398,7 +398,7 @@ A protocol-level trigger would need an on-chain detector for a cryptographic bre
 
 It is a parameter and not a hard fork because of speed. A hard fork needs a new node release and time for stake pool operators and exchanges to upgrade, which takes weeks. The Emergency Rekey exists for a scenario in which keys are already being broken. With the rule shipped in advance, a parameter update that meets the voting thresholds is ratified and enacted within one to two epochs, which switches the rekey on in five to ten days, and it can be switched off again in the same way. A hard fork remains available to governance for any response this CIP did not foresee.
 
-It is a parameter and not a new type of governance action because of cost. A new action type needs its own ratification rules, changes to the transaction format in every node implementation, and support in every wallet, explorer and governance tool. A parameter update uses machinery that already exists. Making the parameter security-relevant means the Constitutional Committee, DReps and SPOs must all agree, so no single party can impose it. Restricting it to after Governance PQ Enabled, when only votes under accepted algorithms count, prevents the rekey from being forged or blocked with the capability it exists to stop.
+It is a parameter and not a new type of governance action because of cost. A new action type needs its own ratification rules, changes to the transaction format in every node implementation, and support in every wallet, explorer and governance tool. A parameter update uses machinery that already exists. Making the parameter security-relevant means the Constitutional Committee, DReps and SPOs must all agree, so no single party can impose it. Once Governance PQ Enabled has been reached, only votes under accepted algorithms count, which prevents the rekey from being forged or blocked with the capability it exists to stop. The exception for a single combined action gives up that protection for one vote, in exchange for a response in one action and not two.
 
 ### Why seed phrases are entered into software
 
@@ -416,13 +416,13 @@ Each epoch's staking rewards are drawn as a fixed fraction of the reserves. Addi
 
 ### History preservation
 
-The rekeyed state does not alter the historical record. Complementary to this CIP is separate work to anchor the chain's history, including the rotations of governance identities made while classical signatures were trusted, under checkpoints that remain verifiable after classical signatures become forgeable (#1371, section 2.8). This CIP takes no dependency on any particular design.
+The rekeyed state does not alter the historical record. Complementary to this CIP is separate work to anchor the chain's history, including the migrations of DReps and pools made while classical signatures were trusted, under checkpoints that remain verifiable after classical signatures become forgeable (#1371). This CIP takes no dependency on any particular design.
 
 ### Alternatives considered
 
 - **Deadlines fixed in this CIP.** Rejected for the reasons given above. Nobody can forecast the date, and parameters let each decision follow the evidence.
 - **No scheduled retirement, only the emergency switch.** Rejected because an emergency measure gives no notice. If the risk can be seen coming, owners should have a year to act on it.
-- **No rotation deadline for governance identities.** Rejected because a forger of a late participant's legacy key could take over its identity at any time.
+- **A period after retirement in which a retired governance key can still authorize a move.** Rejected because a forger of a late participant's legacy key could take its registration and delegations. A recovery proof serves the owner without that risk.
 - **Stopping rewards but leaving legacy stake in the stake distribution.** Rejected because the stake would still count toward pools and DReps, which is the risk the stake cutover exists to remove.
 - **Locking legacy reward accounts at the stake cutover.** Rejected because it takes from the owner more than the risk requires. The risk is in delegation, not in withdrawal.
 - **Permanent freeze of unmigrated outputs.** Rejected because it removes owner recourse. Rekeyed Recovery differs in that the owner keeps a means of recovery.
@@ -431,7 +431,7 @@ The rekeyed state does not alter the historical record. Complementary to this CI
 
 ### Backward compatibility
 
-The retirement hard fork changes nothing until a parameter is set. After the rotation deadline, late governance identities can return only by recovery proof. The stake cutover removes legacy stake credentials from the stake distribution, which affects every delegator, pool operator and staking service that has not moved. From the start of a Retirement Countdown, legacy addresses can no longer receive funds, which affects every wallet, exchange and dApp that still pays to them. From `retirementEpoch` a recovery proof is required to move legacy value, and an Emergency Rekey imposes that requirement earlier. Each scheduled stage is announced with at least its minimum notice, with the epoch visible in ledger state. The Emergency Rekey takes effect when it is enacted.
+The retirement hard fork changes nothing for holders until a parameter is set. It lets a late DRep or pool recover its registration with a recovery proof, once a proof system is active. The stake cutover removes legacy stake credentials from the stake distribution, which affects every delegator, pool operator and staking service that has not moved. From the legacy receiving deadline, or from the start of a Retirement Countdown if that is earlier, legacy addresses can no longer receive funds, which affects every wallet, exchange and dApp that still pays to them. From `retirementEpoch` a recovery proof is required to move legacy value, and an Emergency Rekey imposes that requirement earlier. Each scheduled stage is announced with at least its minimum notice, with the epoch visible in ledger state. The exception is the rule against new legacy outputs when a Retirement Countdown starts before any receiving deadline: it then applies as soon as the countdown is enacted. The Emergency Rekey takes effect when it is enacted.
 
 ### Open Questions
 
@@ -441,12 +441,14 @@ The design decisions in this CIP are made in the Specification. The questions be
 2. **Readiness before the countdown.** This draft lets governance set `retirementEpoch` when no recovery proof system is active, in which case the rekeyed state has the effect of a freeze until one is. The question is whether the ledger should refuse to set `retirementEpoch` until a proof system is active, leaving the Emergency Rekey as the only route to a freeze.
 3. **Coverage of derivation schemes.** The aim is to preserve recovery wherever a proof can exist. The recovery-proof CIP needs a complete list of the derivation schemes in use on Cardano, including Byron-era schemes, hardware-wallet master key generation and passphrase wallets, and a decision for each on whether a proof is feasible.
 4. **Keys with no seed phrase.** No recovery proof can exist for a key that was generated directly, and the ledger cannot identify such keys from a key hash. They stay locked in the rekeyed state unless their owners migrate first. The recovery-proof CIP needs to say which classes of output, if any, the ledger can identify as having no possible proof and so move to the escrow.
-5. **Outputs locked by scripts and minting policies.** In the rekeyed state a key-hash condition in a native script is met by a recovery proof for that key hash. A Plutus script cannot be classified by signature algorithm, and a script that verifies an Ed25519 signature itself is not reached by the rekey. Script authors must migrate such contracts using post-quantum Plutus builtins. Native minting policies under legacy keys can mint and burn only with recovery proofs once rekeyed, and keeping a policy ID while moving it to PQ keys needs a mechanism of its own (#1371, section 2.6.1).
+5. **Outputs locked by scripts and minting policies.** In the rekeyed state a key-hash condition in a native script is met by a recovery proof for that key hash. A Plutus script cannot be classified by signature algorithm, and a script that verifies an Ed25519 signature itself is not reached by the rekey. Script authors must migrate such contracts using post-quantum Plutus builtins. Native minting policies under legacy keys can mint and burn only with recovery proofs once rekeyed, and keeping a policy ID while moving it to PQ keys needs a mechanism of its own (#1371).
 6. **Native assets in the Treasury.** This draft burns the native assets of classes with no possible proof, which removes them from the ledger permanently. The question is whether they should be transferred to the Treasury instead. The Treasury holds only lovelace today, and this CIP would have to specify how the Treasury holds and releases them. A candidate problem statement on a multi-asset treasury, numbered CPS-0023 in its pull request ([PR #1103][cps-0023-pr]) and not yet merged, covers that gap, and [CIP-0159][CIP-0159] describes some of the groundwork. If the assets go to the Treasury, this CIP should adopt whatever mechanism that work produces and should not define a second one. A further alternative is to return the assets to their minting policies where a policy permits. Burning raises a question of its own: the ledger would remove tokens without running their minting policies, and the ledger team should confirm that this is acceptable.
 7. **Deposits held against legacy credentials.** Stake key, pool and DRep deposits held against legacy credentials need a rule for the rekeyed state.
-8. **The parameters.** This draft makes every stage parameter security-relevant, so that the Constitutional Committee, DReps and SPOs must all agree to change them. The ledger team should confirm the group and its thresholds, that a parameter can be made unchangeable until Governance PQ Enabled, and that the limits on changing each epoch parameter can be enforced in the ratification rules.
-9. **Order of the stages.** The stages are independent in this draft. In the interval before the stake cutover, votes are cast under accepted algorithms but the stake that weighs them can still be redelegated with legacy stake keys. The question is whether `retirementEpoch` should wait for the stake cutover, and whether the rotation deadline should come first. The Emergency Rekey should not wait, because it has to be available as early as possible.
+8. **The parameters.** This draft makes every stage parameter security-relevant, so that the Constitutional Committee, DReps and SPOs must all agree to change them. The ledger team should confirm the group and its thresholds, that a parameter can be made unchangeable until Governance PQ Enabled, with the exception for an Emergency Rekey in the same action, and that the limits on changing each epoch parameter can be enforced in the ratification rules.
+9. **Order of the stages.** The stages are independent in this draft. In the interval before the stake cutover, votes are cast under accepted algorithms but the stake that weighs them can still be redelegated with legacy stake keys. The question is whether `retirementEpoch` should wait for the stake cutover. The Emergency Rekey should not wait, because it has to be available as early as possible.
 10. **Algorithm of registered stake credentials.** This draft has the ledger record the algorithm of each key-hash stake credential from the witness of its registration. The ledger team should confirm that every registration is witnessed, and how stake credentials registered without a witness under earlier eras are treated.
+11. **The pool cold role and Governance PQ Enabled.** Every parameter of this CIP waits until Ed25519 is retired for all five governance roles, including pool cold. Under the credential CIP, a pool whose cold key is retired leaves the leader schedule, and it cannot move to a quantum-resistant cold key until the consensus layer accepts one. As drafted, no parameter of this CIP, including the Emergency Rekey, could be used safely before then, because retiring the pool cold role would stop block production. One answer is to leave pool cold out of the definition of Governance PQ Enabled, provided that SPO votes no longer depend on a classical cold key. The ledger and consensus teams should settle this before the Specification is final.
+12. **Late DReps and pools.** This draft follows the credential CIP, under which a retired key can sign nothing and a late DRep or pool returns by recovery proof. The credential CIP asks whether a retired key should instead be able to authorize one last move. If it can, this CIP would need a deadline for that move, set by governance with notice, after which only a recovery proof is accepted.
 
 ## Path to Active
 
@@ -464,12 +466,12 @@ This CIP will become Active when the criteria above are met. Setting any of its 
 
 This proposal requires one hard fork, which may be the PQ Readiness hard fork of the credential CIP or a later one. The rules activate afterwards from protocol parameters.
 
-- [ ] Enlist core developers of the ledger for the rotation deadline, the stake cutover, the rule against new legacy outputs, the rekey rule, the recovery witness, the escrow and the parameter changes.
+- [ ] Enlist core developers of the ledger for the stake cutover, the receiving deadline and its rule against new legacy outputs, the rekey rule, the recovery witness, the escrow and the parameter changes.
 - [ ] Enlist each active node implementation team, so that these rules and recovery proof verification behave identically in every node.
 - [ ] Enlist cryptographers, the authors of #1371 and the authors of the existing proof-of-seed implementations, for the recovery proof system, its on-chain verifier, and provers for each supported derivation scheme.
 - [ ] Coordinate with the authors of CPS-0027 and of any Plutus builtin CIP on primitives the recovery verifier can share.
 - [ ] Enlist wallet vendors for recovery software, for combined payment and stake migration, and for showing each deadline to users.
-- [ ] Prepare a public notice campaign to run for the whole of each notice period with wallet vendors, exchanges, Intersect and community groups. It must tell every DRep, pool operator and committee member to rotate before the rotation deadline; every delegator that stake under a legacy stake key stops counting at the stake cutover and how to move it; and every holder to spend legacy outputs and withdraw legacy reward balances to a PQ address before the retirement epoch.
+- [ ] Prepare a public notice campaign to run for the whole of each notice period with wallet vendors, exchanges, Intersect and community groups. It must tell every DRep, pool operator and committee member to move before Ed25519 is retired for their role; every delegator that stake under a legacy stake key stops counting at the stake cutover and how to move it; everyone who publishes or pays to a legacy address to replace it before the receiving deadline; and every holder to spend legacy outputs and withdraw legacy reward balances to a PQ address before the retirement epoch.
 
 ## References
 
