@@ -4,7 +4,7 @@ Title: Unclaimed Property for Unrecovered Legacy Value
 Category: Ledger
 Status: Proposed
 Authors:
-    - Adam P. Rusch <adam.rusch@intersectmbo.org>
+    - Adam P. Rusch <adam@rusch.me>
     - Ryan Wiley <rian222@gmail.com>
     - Samuel Leathers <sam@nixedge.com>
     - Adam Dean <adam@crypto2099.io>
@@ -19,7 +19,7 @@ License: CC-BY-4.0
 
 The Legacy Signature Retirement CIP (the retirement CIP) leaves value that was never migrated in place, in a rekeyed state, where only an owner who proves knowledge of the wallet's seed phrase can move it. It sets no end to that state. Some of that value will never be recovered, and the ledger would carry it for good.
 
-This CIP specifies Unclaimed Property, a rule that a future hard fork may adopt to end that state. During a period fixed in advance, storage rent reduces the remaining legacy value linearly, and owners can still recover what is left with a recovery proof. At the close of the period, what has not been recovered moves to the legacy escrow, which releases it to the reserves over five years. The period cannot begin sooner than five years after the migration window closes, and its start must be announced at least one year ahead, so that every owner has final notice.
+This CIP specifies Unclaimed Property, a rule that a future hard fork may adopt to end that state. During a period fixed in advance, storage rent reduces the remaining legacy value linearly, and owners can still recover what is left with a recovery proof. At the close of the period, what has not been recovered moves to the legacy escrow, which releases it to the reserves over five years. The period cannot begin sooner than five years after Rekeyed Recovery begins, and its start must be announced at least one year ahead, so that every owner has final notice.
 
 This CIP does not activate the rule and does not authorize any hard fork. The authors regard it as later work: it cannot take effect sooner than five years after Rekeyed Recovery begins, and its transfer of native assets to the Treasury depends on a multi-asset treasury that does not yet exist (see Open Questions).
 
@@ -126,7 +126,7 @@ Any change to the rent rule, the conditions on the hard fork, the close of the p
 
 ### Why a separate CIP and a future hard fork
 
-This CIP does not decide that unrecovered value returns to the reserves. It specifies the mechanism, so that the decision can be taken later without a new design, and it sets conditions on the decision: the period cannot begin sooner than five years after the window closes, it needs a hard fork, it gives at least one further year of notice, and it runs for at least one year, during which owners can still recover what remains. Most value that has not moved after a migration window and five further years is unlikely ever to move.
+This CIP does not decide that unrecovered value returns to the reserves. It specifies the mechanism, so that the decision can be taken later without a new design, and it sets conditions on the decision: the period cannot begin sooner than five years after Rekeyed Recovery begins, it needs a hard fork, it gives at least one further year of notice, and it runs for at least one year, during which owners can still recover what remains. Most value that has not moved after the Retirement Countdown and five further years is unlikely ever to move.
 
 A hard fork is required, and not a governance action built into the ledger now, for two reasons. The rent rules are then absent from the ledger until the community adopts them, so no rent rule hangs over holders in the meantime. And a hard fork needs the Constitutional Committee, DReps and SPOs to ratify it and node operators to upgrade, which is the widest consent the network can give.
 
@@ -152,7 +152,7 @@ All rent goes to the legacy escrow and then to the reserves. Returning a part of
 
 Rent that accrues on each output every epoch, with running totals, is too complicated for the ledger to track. It would need a recorded starting value for every legacy output and an update at every epoch boundary.
 
-The Unclaimed Property design avoids this. The set of legacy outputs is fixed from the start of the retirement CIP's Retirement Countdown, no legacy output can gain value afterwards, and every output is charged from the same epoch at the same rate. The rent on an output is therefore a function of its value and the epoch number, and the ledger computes it only when the output is spent. Computing a charge at the moment of use, from a recorded value and the time elapsed, is the method Ethereum's withdrawn storage rent proposal specified for accounts ([EIP-1682][EIP-1682]). The remaining cost is one pass over the legacy outputs that are left when the period closes.
+The Unclaimed Property design avoids this. No legacy output can be created once the retirement CIP's Retirement Countdown has begun, no legacy output can gain value afterwards, and every output is charged from the same epoch at the same rate. The rent on an output is therefore a function of its value and the epoch number, and the ledger computes it only when the output is spent. Computing a charge at the moment of use, from a recorded value and the time elapsed, is the method Ethereum's withdrawn storage rent proposal specified for accounts ([EIP-1682][EIP-1682]). The remaining cost is one pass over the legacy outputs that are left when the period closes.
 
 The alternative is to sweep legacy outputs into reward accounts when the period begins. Charging rent in place avoids that sweep, and with it the transfer of control from payment key to stake key, the creation of reward accounts for unregistered stake keys, and the need for a separate rule for addresses that have no stake credential.
 
