@@ -196,7 +196,7 @@ Their issuers cannot register. Class 0 rules depend only on the script, so consu
 ### Acceptance Criteria
 
 - [ ] Token issuers from at least two unrelated organisations publish supply declarations on mainnet, at least one of them using a class 0 entry.
-- [ ] At least three consumers from unrelated organisations read declarations and show circulating supply as specified, including at least one explorer or data aggregator and at least two wallets, of which at most one is maintained by the author's organisation.
+- [ ] At least two consumers from unrelated organisations read declarations and show circulating supply as specified: at least one wallet and at least one explorer or data aggregator, of which at most one is maintained by the author's organisation.
 - [ ] A reference verifier for class 0 rules is published with test vectors, including the GERO example, and at least one other implementation agrees with it on every vector.
 
 ### Implementation Plan
