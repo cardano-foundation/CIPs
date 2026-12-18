@@ -1,13 +1,13 @@
 ---
 CIP: "?"
-Title: Native Token Black Hole
+Title: Native Asset Black Hole
 Category: Ledger
 Status: Proposed
 Authors:
     - Adam Dean <adam@crypto2099.io>
 Implementors: []
 Discussions:
-    - Original PR: https://github.com/cardano-foundation/CIPs/pull/?
+    - Original PR: https://github.com/cardano-foundation/CIPs/pull/1374
     - Closed CPS (Properly burning NFTs / tokens): https://github.com/cardano-foundation/CIPs/pull/392
 Created: 2026-12-16
 License: CC-BY-4.0
@@ -15,11 +15,11 @@ License: CC-BY-4.0
 
 ## Abstract
 
-Since the Mary Era, every native token on Cardano has lived in a transaction
+Since the Mary Era, every native asset on Cardano has lived in a transaction
 output that must also hold a minimum amount of ada (minUTxO). A holder can burn
 an unwanted token only if its minting policy allows; otherwise the token keeps
 ada locked in whatever output carries it. This CIP adds a transaction body field
-through which a holder "relinquishes" native tokens without any minting policy,
+through which a holder "relinquishes" native assets without any minting policy,
 address, or issuer.
 
 ## Motivation: Why is this CIP necessary?
@@ -98,14 +98,14 @@ Figures" in the Appendices describes the method and its limits.
 | Measure                                                                          | Value                                           |
 |----------------------------------------------------------------------------------|-------------------------------------------------|
 | Unspent outputs                                                                  | 10,748,337                                      |
-| Unspent outputs carrying at least one native token                               | 4,260,069 (39.6 percent)                        |
+| Unspent outputs carrying at least one native asset                               | 4,260,069 (39.6 percent)                        |
 | ada held in those outputs                                                        | 2,127,373,905                                   |
-| Outputs carrying native tokens with 10 ada or less                               | 4,083,329 (95.8 percent), holding 8,073,294 ada |
-| Median ada in an output carrying native tokens                                   | 1.5                                             |
-| Outputs carrying native tokens at a key credential                               | 3,280,203                                       |
+| Outputs carrying native assets with 10 ada or less                               | 4,083,329 (95.8 percent), holding 8,073,294 ada |
+| Median ada in an output carrying native assets                                   | 1.5                                             |
+| Outputs carrying native assets at a key credential                               | 3,280,203                                       |
 | Key-credential outputs holding 2 ada or less                                     | 2,319,128 (70.7 percent), holding 3,249,762 ada |
 | Key-credential outputs holding no more than the estimated minimum                | 1,318,209 (40.2 percent)                        |
-| Estimated minimum ada, summed over key-credential outputs carrying native tokens | about 5.62 million ada                          |
+| Estimated minimum ada, summed over key-credential outputs carrying native assets | about 5.62 million ada                          |
 | Distinct assets ever minted                                                      | 11,217,626                                      |
 | Assets burned to a net quantity of 0 (zero)                                      | 850,431                                         |
 | Distinct policy IDs                                                              | 233,951                                         |
@@ -129,14 +129,15 @@ shown here.
 
 ### Terminology
 
-* **Relinquish**: to remove native tokens from the ledger through the relinquish
+* **Relinquish**: to remove native assets from the ledger through the relinquish
   field. The ledger rules in this specification use no other name for the
   operation.
 * **Burn**: a negative quantity in the `mint` field, approved by the minting
   policy of the token. This CIP does not change burning.
 * **Black hole**: the name wallets give the feature in their user interface. It
   is not an address, a credential, or any other on-chain object.
-* **Asset**: a pair of a policy ID and an asset name.
+* **Native asset** (or asset): a pair of a policy ID and an asset name. Its
+  units are called tokens.
 * **Body**: a top-level transaction body or a sub-transaction body, as defined
   by [CIP-118][CIP-0118].
 * **Batch**: a top-level transaction together with its sub-transactions.
@@ -165,7 +166,7 @@ ledger language (LL).
 
 ***Type: Multi-asset Map | Required: No***
 
-The native tokens that the body removes from the ledger, as a map from policy ID
+The native assets that the body removes from the ledger, as a map from policy ID
 to a map from asset name to a positive quantity.
 
 The CDDL below adds the field to both body maps of the [Dijkstra CDDL] at
@@ -238,7 +239,7 @@ The following rules apply to the field:
   map. Decoders **MUST** reject either, as the Dijkstra decoder rejects an empty
   `mint` field ([Dijkstra mint decoder]).
 * Every quantity **MUST** be a `positive_coin`, from 1 (one) to `max_word64`,
-  the type that outputs use for native tokens, so one entry can relinquish the
+  the type that outputs use for native assets, so one entry can relinquish the
   whole content of any output. A body **MUST NOT** relinquish a zero or negative
   quantity, because a negative entry would create tokens without their policy.
 * The map **MUST NOT** contain a duplicate policy ID, or a duplicate asset name
@@ -525,7 +526,7 @@ This CIP defines no black hole address, credential, Bech32 prefix, URI, or other
 identifier.
 
 * A wallet that supports this CIP **SHOULD** offer a dedicated "black hole"
-  interface in which the user selects native tokens to relinquish. It **MUST**
+  interface in which the user selects native assets to relinquish. It **MUST**
   build the field only from that selection, and **MUST NOT** offer relinquishing
   through a send form, an address field, or an identifier of any kind.
 * Before signing, it **MUST** show every asset with its policy ID, asset name,
@@ -937,7 +938,7 @@ read at the last block of epoch 673, block 14333709, at 2026-12-15 21:44:47 UTC.
 
 An output counts as unspent if a transaction at or before the snapshot created
 it and no such transaction spent it, according to the `tx_in` table. Native
-tokens come from `ma_tx_out` joined to `multi_asset`, and an output is at a key
+assets come from `ma_tx_out` joined to `multi_asset`, and an output is at a key
 credential when `address_has_script` is false.
 
 The minimum ada of each output is estimated as (160 + size) × 4310 Lovelace,
