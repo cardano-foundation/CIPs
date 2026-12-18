@@ -66,9 +66,28 @@ Each case changes one thing in the vector above.
 | `O` is empty, and the return account is a different key | Unverified: neither an author update nor a deposit-account update |
 | `O` is empty, and the return account has a script credential | Unverified: no fallback in this version |
 | `O` contains only another key, and the return account is the one above | Unverified: the fallback does not apply when there are signed authors |
+| `O` is empty, the return account is the one above, and the document also carries a valid witness by another key | Unverified: every witness must be by the deposit return account |
 | The original metadata is unavailable, and the return account is the one above | Warning: signed by the deposit return account, authors unknown |
 | `O` contains a second key that did not sign | Verified author update, not author-complete |
 | `@context` is `[cip-0185, cip-0100]` | CIP-0185 body fields are not covered by signatures: warn |
+| `@context` is a URL that the tooling cannot resolve | Witnesses could not be checked; not reported as invalid |
 | The same anchor is submitted again in a later transaction | One update, no sequence conflict |
 | The anchor's URI serves different bytes, and a later anchor with the same `dataHash` points to a copy of the file | Verified update; a hash failure is shown for the first URI only |
 | A later anchor with the same `dataHash` has a URI that does not resolve | The update stays verified; a fetch failure is shown for that URI only |
+| The file is reformatted without changing `body`, and anchored with its own `dataHash` | Same canonicalized body: one update, no sequence conflict |
+| The anchor is submitted after the action was ratified | Verified and author-complete, marked as published after the terminal state |
+
+## Cases with several updates
+
+These cases describe expected behaviour only; no signed documents are provided for them. Update 1 is the example above, and all updates are for the same action. "Complete" means author-complete, and "partial" means signed by some but not all keys in `O`.
+
+| Updates | Expected result |
+| --- | --- |
+| Two complete updates have `sequenceNumber` 1 and different bodies | Conflict: both shown and flagged, neither eligible for authoritative treatment |
+| As above, then a complete update 2 has `supersedes` 1 | Both updates numbered 1 are superseded, and the conflict is resolved |
+| A complete and a partial update have `sequenceNumber` 1 and different bodies | Conflict flagged; the complete update stays eligible |
+| A partial update 2 has `supersedes` 1, and update 1 is complete | Update 1 is not displaced: warn on update 2 |
+| Update 2 has `supersedes` 2, or `supersedes` 7 where no update 7 is known | The reference has no effect: warn on update 2, which stays verified |
+| Update 2 is a complete `Withdrawal`, then a complete `Clarification` 3 has `supersedes` 2 | Reinstated; the withdrawal stays visible |
+| Update 2 is a complete `Withdrawal`, then a complete `Withdrawal` 3 has `supersedes` 2 | Still withdrawn |
+| The original metadata is unavailable, and an update signed by the return account has the same `sequenceNumber` as another | No conflict: updates with unknown authors take no part in numbering |
