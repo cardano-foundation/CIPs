@@ -111,11 +111,13 @@ These are claims by the policy's key holders. Consumers MAY subtract them from c
 For an asset class `a` at slot `t`:
 
 ```
-total(a)        = minted(a) − burned(a)
+total(a)        = minted(a) − burned(a) − relinquished(a)
 locked(a, t)    = Σ balance(a, c, t)   over verified class 0 credentials c
 declared(a, t)  = Σ balance(a, c, t)   over class 1–5 credentials c (class 3 only before its unlock slot)
 circulating(a, t) = total(a) − locked(a, t) − declared(a, t)
 ```
+
+`relinquished(a)` is the quantity holders removed through a ledger mechanism that takes tokens out of the UTxO set without the minting policy, such as the relinquish field proposed in [PR #1374](https://github.com/cardano-foundation/CIPs/pull/1374). Until such a mechanism is in force, it is zero.
 
 A consumer SHOULD show the parts separately ("total", "provably locked", "held by issuer as declared", "circulating"), so a reader can see what was verified and what was taken on the issuer's word. A declaration applies to every asset name under the policy unless the CIP-88 scope says otherwise.
 
@@ -190,6 +192,15 @@ Someone holding the keys could declare false treasury entries and distort the re
 ### Policies with lost keys
 
 Their issuers cannot register. Class 0 rules depend only on the script, so consumers MAY apply them to well-known unspendable credentials for any policy, declared or not.
+
+### Related Work
+
+[PR #1374](https://github.com/cardano-foundation/CIPs/pull/1374), "Native Asset Black Hole", proposes a ledger change that lets any holder remove native assets from the ledger without the minting policy, and defines total supply as minted minus burned minus relinquished. The two proposals complement each other:
+
+- That CIP removes tokens; this CIP describes where tokens that remain sit and whether they circulate. The supply formula above already subtracts relinquished quantities, so a declaration stays correct if that field is adopted.
+- That CIP needs a hard fork; this CIP needs no ledger change and works with the registrations CIP-88 already defines.
+- Class 0 entries stay useful with relinquishing in place: they cover tokens already held at unspendable credentials, which nobody can spend in order to relinquish them, including everything sent to such credentials before the hard fork.
+- Classes 1 to 5 describe tokens their holders intend to keep, which relinquishing does not address.
 
 ## Path to Active
 
