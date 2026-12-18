@@ -1,5 +1,5 @@
 ---
-CIP: ?
+CIP: "?"
 Title: Token Supply Declarations
 Category: Tokens
 Status: Proposed
@@ -18,12 +18,20 @@ The ledger defines a native token's total supply as the quantity minted minus th
 
 This CIP adds a **supply declaration** to the token policy registration of [CIP-88](https://cips.cardano.org/cip/CIP-88). Signed by the policy's own keys, it names the payment credentials whose holdings of the policy's tokens are not in circulation, and why. One class, *provably unspendable*, carries a proof that any consumer can check on its own. The other classes are issuer statements, authenticated by the policy keys. Consumers compute circulating supply from the chain at the moment they are asked: the declaration names credentials, never amounts.
 
-## Motivation: why is this CIP necessary?
+## Motivation: Why is this CIP necessary?
 
-1. **Supply that cannot shrink.** A policy whose time lock has expired can never burn again. Tokens sent to an unspendable address leave circulation, but the ledger still counts them in total supply, and no standard tells a consumer which addresses are unspendable.
-2. **Fragmented, manual reporting.** Issuers submit burn and treasury addresses separately to each aggregator through web forms. The lists drift, are not verifiable, and are not visible on chain.
-3. **No issuer-authenticated channel for supply.** CIP-26 and CIP-88 carry name, ticker, decimals and links, but nothing about supply. Holders and dApps cannot tell which large holders the issuer controls.
-4. **Trust.** A holder should be able to verify a "we burned X" claim without trusting the issuer, and should be able to see which addresses the issuer says it controls.
+### Supply that cannot shrink
+
+A policy whose time lock has expired can never burn again. Tokens sent to an unspendable address leave circulation, but the ledger still counts them in total supply, and no standard tells a consumer which addresses are unspendable.
+### Fragmented, manual reporting
+
+Issuers submit burn and treasury addresses separately to each aggregator through web forms. The lists drift, are not verifiable, and are not visible on chain.
+### No issuer-authenticated channel for supply
+
+CIP-26 and CIP-88 carry name, ticker, decimals and links, but nothing about supply. Holders and dApps cannot tell which large holders the issuer controls.
+### Verifiable claims
+
+A holder should be able to verify a "we burned X" claim without trusting the issuer, and should be able to see which addresses the issuer says it controls.
 
 ## Specification
 
@@ -65,10 +73,18 @@ class = 0   ; provably unspendable (verifiable)
 
 ### Semantics
 
-1. **Credential, not address.** A declaration covers every UTxO whose payment credential matches, whatever its stake part. That covers base, enterprise and pointer addresses alike, and stops a holder escaping the declaration by changing stake key.
-2. **No amounts.** A declaration never states a quantity. Consumers read balances from the chain when they compute supply, so a declaration never goes stale.
-3. **Supersession.** Only the registration with the highest valid nonce applies (CIP-88). It replaces the whole list: an entry left out is withdrawn.
-4. **Class 0 is permanent.** A class 0 entry that a consumer has verified SHOULD stay counted even if a later registration leaves it out, because nothing can leave an unspendable credential.
+#### Credential, not address
+
+A declaration covers every UTxO whose payment credential matches, whatever its stake part. That covers base, enterprise and pointer addresses alike, and stops a holder escaping the declaration by changing stake key.
+#### No amounts
+
+A declaration never states a quantity. Consumers read balances from the chain when they compute supply, so a declaration never goes stale.
+#### Supersession
+
+Only the registration with the highest valid nonce applies (CIP-88). It replaces the whole list: an entry left out is withdrawn.
+#### Class 0 is permanent
+
+A class 0 entry that a consumer has verified SHOULD stay counted even if a later registration leaves it out, because nothing can leave an unspendable credential.
 
 ### Verifying class 0 (provably unspendable)
 
@@ -151,28 +167,44 @@ An illustrative registration with one entry of each kind of statement: a provabl
 }
 ```
 
-## Rationale: how does this CIP achieve its goals?
+## Rationale: How does this CIP achieve its goals?
 
-- **Why build on CIP-88.** CIP-88 already gives an on-chain, policy-key-authenticated registration that explorers parse. A supply declaration is one more CIP-specific detail, so no new metadata label or witness scheme is needed.
-- **Why credentials and not amounts.** Amounts go stale with every transfer. The chain already knows the balances, so a declaration only needs to say where to look.
-- **Why a separate verifiable class.** "We burned X" is the claim holders care about most and the easiest to fake. Requiring the script and defining unsatisfiability makes it checkable by anyone, without trusting the issuer or the policy keys.
-- **Why issuer classes at all.** Aggregators already subtract treasury and team holdings on the issuer's word, by form. Putting those statements on chain, signed by the policy keys, makes them public and consistent across consumers. Labelling them as declared keeps them distinct from what was verified.
-- **Why native scripts only for class 0.** Unsatisfiability of a native script can be decided with a few lines of code. For Plutus it cannot.
-- **Compromised policy keys.** Someone holding the keys could declare false treasury entries and distort the reported circulating supply. They cannot fake a class 0 entry, and they could already rewrite the CIP-26 and CIP-88 name and logo today. Keeping the classes apart limits the damage to statements consumers already label as unverified.
-- **Policies with lost keys.** Their issuers cannot register. Class 0 rules depend only on the script, so consumers MAY apply them to well-known unspendable credentials for any policy, declared or not.
+### Why build on CIP-88
+
+CIP-88 already gives an on-chain, policy-key-authenticated registration that explorers parse. A supply declaration is one more CIP-specific detail, so no new metadata label or witness scheme is needed.
+### Why credentials and not amounts
+
+Amounts go stale with every transfer. The chain already knows the balances, so a declaration only needs to say where to look.
+### Why a separate verifiable class
+
+"We burned X" is the claim holders care about most and the easiest to fake. Requiring the script and defining unsatisfiability makes it checkable by anyone, without trusting the issuer or the policy keys.
+### Why issuer classes at all
+
+Aggregators already subtract treasury and team holdings on the issuer's word, by form. Putting those statements on chain, signed by the policy keys, makes them public and consistent across consumers. Labelling them as declared keeps them distinct from what was verified.
+### Why native scripts only for class 0
+
+Unsatisfiability of a native script can be decided with a few lines of code. For Plutus it cannot.
+### Compromised policy keys
+
+Someone holding the keys could declare false treasury entries and distort the reported circulating supply. They cannot fake a class 0 entry, and they could already rewrite the CIP-26 and CIP-88 name and logo today. Keeping the classes apart limits the damage to statements consumers already label as unverified.
+### Policies with lost keys
+
+Their issuers cannot register. Class 0 rules depend only on the script, so consumers MAY apply them to well-known unspendable credentials for any policy, declared or not.
 
 ## Path to Active
 
 ### Acceptance Criteria
 
-- [ ] At least one token issuer publishes a supply declaration on mainnet.
-- [ ] At least two consumers (explorers, data aggregators or wallets) read declarations and show circulating supply as specified.
-- [ ] A reference verifier for class 0 rules is published with test vectors, including the GERO example.
+- [ ] Token issuers from at least three unrelated organisations publish supply declarations on mainnet, at least one of them using a class 0 entry.
+- [ ] At least three consumers from unrelated organisations read declarations and show circulating supply as specified, including at least one explorer or data aggregator and at least two wallets, of which at most one is maintained by the author's organisation.
+- [ ] A reference verifier for class 0 rules is published with test vectors, including the GERO example, and at least one other implementation agrees with it on every vector.
 
 ### Implementation Plan
 
 - [ ] Gero publishes a CIP-88 registration with a supply declaration for GERO.
 - [ ] Gero Wallet shows total, locked, declared and circulating supply for tokens that publish a declaration.
+- [ ] Seek cooperation from at least one wallet maintained by an unrelated organisation to read and show declarations, to confirm interest beyond Gero.
+- [ ] Present the format to explorers and data aggregators that today collect burn and treasury addresses by hand, and invite them to read declarations.
 - [ ] A reference verifier (TypeScript) with test vectors for the unsatisfiability rules.
 
 ## Copyright
