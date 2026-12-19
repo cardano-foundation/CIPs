@@ -1302,7 +1302,8 @@ be usable.
   { "id": "lace",   "scheme": "cip30dl-lace",   "https": "https://lace.io/cip30dl/v1/" },
   { "id": "eternl", "scheme": "cip30dl-eternl", "https": "https://eternl.io/cip30dl/v1/" },
   { "id": "vespr",  "scheme": "cip30dl-vespr",  "https": "https://vespr.xyz/cip30dl/v1/" },
-  { "id": "yuti",   "scheme": "cip30dl-yuti",   "https": "https://yuti.fluxpointstudios.com/cip30dl/v1/" }
+  { "id": "yuti",   "scheme": "cip30dl-yuti",   "https": "https://yuti.fluxpointstudios.com/cip30dl/v1/" },
+  { "id": "gero",   "scheme": "cip30dl-gero",   "https": "https://cip30dl.gerowallet.io/cip30dl/v1/" }
 ]
 ```
 
