@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 532" width="960" height="532" role="img" aria-labelledby="title desc">
+<title id="title">Time saved by combining Miller loops</title>
+<desc id="desc">Median time saved across 21 rounds per size. At 64 pairs native verification saves 32.8% and the Plutus verifier saves 15.5%. Whiskers mark the middle half of the observations.</desc>
+<rect width="100%" height="100%" fill="#fff"/>
+<g font-family="'STIX Two Text', 'STIXGeneral', 'Times New Roman', 'Liberation Serif', Times, serif" fill="#1b1b1b">
+<text x="110.255" y="478" font-size="21" text-anchor="middle">2</text>
+<text x="269.825" y="478" font-size="21" text-anchor="middle">4</text>
+<text x="429.395" y="478" font-size="21" text-anchor="middle">8</text>
+<text x="588.965" y="478" font-size="21" text-anchor="middle">16</text>
+<text x="748.535" y="478" font-size="21" text-anchor="middle">32</text>
+<text x="908.105" y="478" font-size="21" text-anchor="middle">64</text>
+<text x="72" y="457" font-size="21" text-anchor="end">0</text>
+<text x="72" y="397.694" font-size="21" text-anchor="end">5</text>
+<text x="72" y="338.389" font-size="21" text-anchor="end">10</text>
+<text x="72" y="279.083" font-size="21" text-anchor="end">15</text>
+<text x="72" y="219.778" font-size="21" text-anchor="end">20</text>
+<text x="72" y="160.472" font-size="21" text-anchor="end">25</text>
+<text x="72" y="101.167" font-size="21" text-anchor="end">30</text>
+<text x="72" y="41.861" font-size="21" text-anchor="end">35</text>
+<path d="M110.255 23v7M110.255 450v-7M269.825 23v7M269.825 450v-7M429.395 23v7M429.395 450v-7M588.965 23v7M588.965 450v-7M748.535 23v7M748.535 450v-7M908.105 23v7M908.105 450v-7M86 390.694h7M932 390.694h-7M86 331.389h7M932 331.389h-7M86 272.083h7M932 272.083h-7M86 212.778h7M932 212.778h-7M86 153.472h7M932 153.472h-7M86 94.167h7M932 94.167h-7M86 34.861h7M932 34.861h-7" fill="none" stroke="#1b1b1b" stroke-width="1.15"/>
+<path d="M86 23H932V450H86Z" fill="none" stroke="#1b1b1b" stroke-width="1.35"/>
+<text x="-236.5" y="30" font-size="24" text-anchor="middle" transform="rotate(-90)">Verification time saved (%)</text>
+<text x="509" y="516" font-size="24" text-anchor="middle">Pairs in the BLS verification equation</text>
+<!-- jtranq/plutus-bls12-381-benchmarks@9aa98a74e4c08a5de7799bb093ad1676af6c6cf2, matched pair counts in native/results/timings.csv and validators/results/validator-times.csv -->
+<path d="M110.255 325.103L269.825 214.913L429.395 135.799L588.965 92.388L602.921 107.688L682.307 86.338L748.535 77.442L908.105 61.43" fill="none" stroke="#38689B" stroke-width="2.6"/>
+<path d="M110.255 345.504V304.701M105.755 345.504h9M105.755 304.701h9" fill="none" stroke="#38689B" stroke-width="1.4"/>
+<circle cx="110.255" cy="325.103" r="5.2" stroke="#38689B" stroke-width="2.2" fill="white"/>
+<path d="M269.825 222.029V198.544M265.325 222.029h9M265.325 198.544h9" fill="none" stroke="#38689B" stroke-width="1.4"/>
+<circle cx="269.825" cy="214.913" r="5.2" stroke="#38689B" stroke-width="2.2" fill="white"/>
+<path d="M429.395 143.39V123.464M424.895 143.39h9M424.895 123.464h9" fill="none" stroke="#38689B" stroke-width="1.4"/>
+<circle cx="429.395" cy="135.799" r="5.2" stroke="#38689B" stroke-width="2.2" fill="white"/>
+<path d="M588.965 114.924V86.931M584.465 114.924h9M584.465 86.931h9" fill="none" stroke="#38689B" stroke-width="1.4"/>
+<circle cx="588.965" cy="92.388" r="5.2" stroke="#38689B" stroke-width="2.2" fill="white"/>
+<path d="M602.921 111.721V101.046M598.421 111.721h9M598.421 101.046h9" fill="none" stroke="#38689B" stroke-width="1.4"/>
+<circle cx="602.921" cy="107.688" r="5.2" stroke="#38689B" stroke-width="2.2" fill="white"/>
+<path d="M682.307 102.944V81.712M677.807 102.944h9M677.807 81.712h9" fill="none" stroke="#38689B" stroke-width="1.4"/>
+<circle cx="682.307" cy="86.338" r="5.2" stroke="#38689B" stroke-width="2.2" fill="white"/>
+<path d="M748.535 99.979V67.361M744.035 99.979h9M744.035 67.361h9" fill="none" stroke="#38689B" stroke-width="1.4"/>
+<circle cx="748.535" cy="77.442" r="5.2" stroke="#38689B" stroke-width="2.2" fill="white"/>
+<path d="M908.105 88.118V43.876M903.605 88.118h9M903.605 43.876h9" fill="none" stroke="#38689B" stroke-width="1.4"/>
+<circle cx="908.105" cy="61.43" r="5.2" stroke="#38689B" stroke-width="2.2" fill="white"/>
+<path d="M109 53h52" fill="none" stroke="#38689B" stroke-width="2.6"/>
+<circle cx="135" cy="53" r="5.2" stroke="#38689B" stroke-width="2.2" fill="white"/>
+<text x="175" y="60" font-size="21" text-anchor="start">Native verification</text>
+<path d="M110.255 374.326L269.825 324.747L429.395 282.64L588.965 268.051L602.921 280.03L682.307 276.828L748.535 267.22L908.105 266.746" fill="none" stroke="#9B4049" stroke-width="2.6" stroke-dasharray="9 5"/>
+<path d="M110.255 384.289V361.635M105.755 384.289h9M105.755 361.635h9" fill="none" stroke="#9B4049" stroke-width="1.4"/>
+<rect x="105.355" y="369.426" width="9.8" height="9.8" stroke="#9B4049" stroke-width="2.2" fill="white"/>
+<path d="M269.825 333.168V309.802M265.325 333.168h9M265.325 309.802h9" fill="none" stroke="#9B4049" stroke-width="1.4"/>
+<rect x="264.925" y="319.847" width="9.8" height="9.8" stroke="#9B4049" stroke-width="2.2" fill="white"/>
+<path d="M429.395 288.689V275.286M424.895 288.689h9M424.895 275.286h9" fill="none" stroke="#9B4049" stroke-width="1.4"/>
+<rect x="424.495" y="277.74" width="9.8" height="9.8" stroke="#9B4049" stroke-width="2.2" fill="white"/>
+<path d="M588.965 273.032V260.222M584.465 273.032h9M584.465 260.222h9" fill="none" stroke="#9B4049" stroke-width="1.4"/>
+<rect x="584.065" y="263.151" width="9.8" height="9.8" stroke="#9B4049" stroke-width="2.2" fill="white"/>
+<path d="M602.921 281.928V273.388M598.421 281.928h9M598.421 273.388h9" fill="none" stroke="#9B4049" stroke-width="1.4"/>
+<rect x="598.021" y="275.13" width="9.8" height="9.8" stroke="#9B4049" stroke-width="2.2" fill="white"/>
+<path d="M682.307 283.589V270.541M677.807 283.589h9M677.807 270.541h9" fill="none" stroke="#9B4049" stroke-width="1.4"/>
+<rect x="677.407" y="271.928" width="9.8" height="9.8" stroke="#9B4049" stroke-width="2.2" fill="white"/>
+<path d="M748.535 275.404V256.427M744.035 275.404h9M744.035 256.427h9" fill="none" stroke="#9B4049" stroke-width="1.4"/>
+<rect x="743.635" y="262.32" width="9.8" height="9.8" stroke="#9B4049" stroke-width="2.2" fill="white"/>
+<path d="M908.105 273.151V260.697M903.605 273.151h9M903.605 260.697h9" fill="none" stroke="#9B4049" stroke-width="1.4"/>
+<rect x="903.205" y="261.846" width="9.8" height="9.8" stroke="#9B4049" stroke-width="2.2" fill="white"/>
+<path d="M109 87h52" fill="none" stroke="#9B4049" stroke-width="2.6" stroke-dasharray="9 5"/>
+<rect x="130.1" y="82.1" width="9.8" height="9.8" stroke="#9B4049" stroke-width="2.2" fill="white"/>
+<text x="175" y="94" font-size="21" text-anchor="start">Plutus V3 verifier</text>
+</g>
+</svg>

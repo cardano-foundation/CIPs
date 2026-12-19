@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 332" width="960" height="332" role="img" aria-labelledby="title desc">
+<title id="title">Contributions to combined CPU savings</title>
+<desc id="desc">Multi-Miller loops account for 78% of the combined savings in a ten-proof Groth16 batch and 3% in a ten-output Hydrozoa check. CIP-0133 accounts for the balance.</desc>
+<rect width="100%" height="100%" fill="#fff"/>
+<g font-family="'STIX Two Text', 'STIXGeneral', 'Times New Roman', 'Liberation Serif', Times, serif" fill="#1b1b1b">
+<!-- jtranq/plutus-bls12-381-benchmarks@9aa98a74e4c08a5de7799bb093ad1676af6c6cf2, groth16/results/budgets.csv and hydrozoa/results/eval.csv -->
+<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#eff1f4"/><path d="M-2 2l4-4M0 8l8-8M6 10l4-4" stroke="#adb3ba" stroke-width="1.2"/></pattern></defs>
+<rect x="227" y="15" width="34" height="18" fill="#38689B" stroke="#343739" stroke-width="1.2"/>
+<text x="273" y="32" font-size="22" text-anchor="start">Multi-Miller loops</text>
+<rect x="515" y="15" width="34" height="18" fill="url(#hatch)" stroke="#343739" stroke-width="1.2"/>
+<text x="561" y="32" font-size="22" text-anchor="start">CIP-0133</text>
+<text x="130" y="95" font-size="24" text-anchor="middle">Groth16</text>
+<text x="130" y="121" font-size="20" text-anchor="middle" font-style="italic">10 proofs</text>
+<rect x="218" y="69" width="549.955" height="58" fill="#38689B" stroke="#343739" stroke-width="1.2"/>
+<rect x="767.955" y="69" width="157.045" height="58" fill="url(#hatch)" stroke="#343739" stroke-width="1.2"/>
+<text x="492.978" y="106" font-size="23" text-anchor="middle" fill="white">77.8%</text>
+<rect x="808.478" width="76" height="29" y="83" fill="#eff1f4"/>
+<text x="846.478" y="106" font-size="23" text-anchor="middle">22.2%</text>
+<text x="130" y="207" font-size="24" text-anchor="middle">Hydrozoa</text>
+<text x="130" y="233" font-size="20" text-anchor="middle" font-style="italic">10 outputs</text>
+<rect x="218" y="181" width="22.735" height="58" fill="#38689B" stroke="#343739" stroke-width="1.2"/>
+<rect x="240.735" y="181" width="684.265" height="58" fill="url(#hatch)" stroke="#343739" stroke-width="1.2"/>
+<path d="M229.367 179v-16h18" fill="none" stroke="#1b1b1b" stroke-width="1.2"/>
+<text x="254.367" y="170" font-size="21" text-anchor="start">3.2%</text>
+<rect x="544.867" width="76" height="29" y="195" fill="#eff1f4"/>
+<text x="582.867" y="218" font-size="23" text-anchor="middle">96.8%</text>
+<path d="M218 255H925" fill="none" stroke="#1b1b1b" stroke-width="1.2"/>
+<path d="M218 255v6" fill="none" stroke="#1b1b1b" stroke-width="1.2"/>
+<text x="218" y="283" font-size="21" text-anchor="middle">0</text>
+<path d="M359.4 255v6" fill="none" stroke="#1b1b1b" stroke-width="1.2"/>
+<text x="359.4" y="283" font-size="21" text-anchor="middle">20</text>
+<path d="M500.8 255v6" fill="none" stroke="#1b1b1b" stroke-width="1.2"/>
+<text x="500.8" y="283" font-size="21" text-anchor="middle">40</text>
+<path d="M642.2 255v6" fill="none" stroke="#1b1b1b" stroke-width="1.2"/>
+<text x="642.2" y="283" font-size="21" text-anchor="middle">60</text>
+<path d="M783.6 255v6" fill="none" stroke="#1b1b1b" stroke-width="1.2"/>
+<text x="783.6" y="283" font-size="21" text-anchor="middle">80</text>
+<path d="M925 255v6" fill="none" stroke="#1b1b1b" stroke-width="1.2"/>
+<text x="925" y="283" font-size="21" text-anchor="middle">100</text>
+<text x="571.5" y="319" font-size="24" text-anchor="middle">Share of combined CPU savings (%)</text>
+</g>
+</svg>
