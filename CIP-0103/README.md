@@ -10,6 +10,7 @@ Implementors:
     - JPG Store <https://www.jpg.store>
     - Eternl <https://eternl.io/>
     - Typhon <https://typhonwallet.io/>
+    - Gero <https://gerowallet.io>
 Discussions:
     - CIP-???? | Wallet api.signTxs() method: https://github.com/cardano-foundation/CIPs/pull/443
     - Original PR: https://github.com/cardano-foundation/CIPs/pull/587
