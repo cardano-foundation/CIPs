@@ -7,6 +7,7 @@ Authors:
     - Julius Tranquilli <jtranqs@gmail.com>
 Proposed Solutions: []
 Discussions:
+    - Original PR: https://github.com/cardano-foundation/CIPs/pull/1377
     - Light Client Protocols (closed CPS draft): https://github.com/cardano-foundation/CIPs/pull/942
     - Merkle Root of Transactions in Block Header: https://github.com/cardano-foundation/CIPs/pull/964
     - Mithril stake distribution certification: https://github.com/IntersectMBO/mithril/issues/955
