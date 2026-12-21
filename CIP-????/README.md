@@ -1664,14 +1664,14 @@ For this strategic CIP, acceptance would mean agreement to use the
 document as a shared baseline for component specifications and migration
 planning. The proposed criteria are:
 
-- The migration approaches and their assumptions have been reviewed by
+- [ ] The migration approaches and their assumptions have been reviewed by
   relevant cryptography, consensus and ledger researchers and engineers,
   with input from ecosystem participants.
-- Major concerns raised during review have been addressed.
+- [*] Major concerns raised during initial CIP review have been addressed.
   Those that remain open are documented, with an explanation of how they
   affect the migration plan and what further work or decisions are needed
   to resolve them.
-- There is broad agreement among reviewers that the CIP provides a sound
+- [*] There is broad agreement among reviewers that the CIP provides a sound
   technical basis for further research, component specifications and
   migration planning.
 
