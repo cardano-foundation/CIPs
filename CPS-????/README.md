@@ -81,6 +81,6 @@ This CPS is licensed under [CC-BY-4.0](https://creativecommons.org/licenses/by/4
 [selection]: https://github.com/IntersectMBO/mithril/blob/ef6592f9ad395fc26a773f5ad1aeda8474377c2b/mithril-common/src/entities/signed_entity_config.rs#L51-L63
 [fallback]: https://mithril.network/doc/mithril/advanced/threat-model/#mithril-certificates
 [committee]: https://github.com/input-output-hk/partner-chains/blob/e514eb791422bc859866bbc4909492567e9f0d25/toolkit/committee-selection/selection/src/ariadne.rs#L6-L55
-[partner-node]: https://github.com/input-output-hk/partner-chains/blob/e514eb791422bc859866bbc4909492567e9f0d25/docs/intro.md#running-cardano-node
-[heuristic]: https://github.com/cardano-foundation/cardano-ibc-incubator/blob/8e2edb339ad1a257b194fd47e3a0d3b5013f9f19/docs/probabilistic-light-client.md#high-level-model
-[client]: https://github.com/cardano-foundation/cardano-ibc-incubator/blob/8e2edb339ad1a257b194fd47e3a0d3b5013f9f19/docs/probabilistic-light-client.md#mithril-certified-stake
+[partner-node]: https://github.com/midnightntwrk/midnight-node/blob/main/partner-chains/docs/intro.md#running-cardano-node
+[heuristic]: https://github.com/cardano-foundation/cardano-ibc-incubator/blob/main/docs/probabilistic-light-client.md#high-level-model
+[client]: https://github.com/cardano-foundation/cardano-ibc-incubator/blob/main/docs/probabilistic-light-client.md#mithril-certified-stake
