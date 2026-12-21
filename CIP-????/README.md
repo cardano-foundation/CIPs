@@ -1691,16 +1691,16 @@ broader effort, organizing work into phases and work packages with
 indicative timelines and readiness reviews. Here we outline the main steps
 at a high level:
 
-1. Gather technical and community feedback and refine this baseline.
-2. Resolve the open research questions needed for each component's
+- [] 1. Gather technical and community feedback and refine this baseline.
+- [] 2. Resolve the open research questions needed for each component's
    migration.
-3. Develop focused component CIPs with detailed specifications and security
+- [] 3. Develop focused component CIPs with detailed specifications and security
    arguments against quantum adversaries for the proposed changes.
-4. Implement, integrate and test the specified solutions, including security
+- [] 4. Implement, integrate and test the specified solutions, including security
    and readiness reviews.
-5. Agree transition timelines based on emerging threats, technical readiness and migration needs, with activation and retirement approved through governance.
-6. Deploy approved changes in mainnet software and coordinate adoption across the ecosystem.
-7. Communicate and support the PQ transition among affected participants,
+- [] 5. Agree transition timelines based on emerging threats, technical readiness and migration needs, with activation and retirement approved through governance.
+- [] 6. Deploy approved changes in mainnet software and coordinate adoption across the ecosystem.
+- [] 7. Communicate and support the PQ transition among affected participants,
    and monitor adoption to inform classical retirement.
 
 These activities can overlap. Component specifications and prototypes can advance while research continues, with ecosystem participants involved from the start. Timelines can be refined as implementation and testing provide
