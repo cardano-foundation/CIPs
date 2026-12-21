@@ -18,5 +18,10 @@
     "id": "yuti",
     "scheme": "cip30dl-yuti",
     "https": "https://yuti.fluxpointstudios.com/cip30dl/v1/"
+  },
+  {
+    "id": "gero",
+    "scheme": "cip30dl-gero",
+    "https": "https://cip30dl.gerowallet.io/cip30dl/v1/"
   }
 ]
