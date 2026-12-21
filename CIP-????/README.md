@@ -340,6 +340,7 @@ acceleration where applicable.
 with higher numbers indicating stronger security targets. For example,
 categories 1 and 5 correspond roughly to $2^{128}$ and $2^{256}$ guesses
 in a classical brute-force attack.
+##### Scheme and parameters
 
 | Scheme and parameters | Family / signing state | NIST category | Public key (bytes) | Signature (bytes) | **Total bytes** | Sign / verify (ms) | Standardization |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
