@@ -340,7 +340,8 @@ acceleration where applicable.
 with higher numbers indicating stronger security targets. For example,
 categories 1 and 5 correspond roughly to $2^{128}$ and $2^{256}$ guesses
 in a classical brute-force attack.
-##### Scheme and parameters
+
+##### Signature schemes and measurements
 
 | Scheme and parameters | Family / signing state | NIST category | Public key (bytes) | Signature (bytes) | **Total bytes** | Sign / verify (ms) | Standardization |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
@@ -583,8 +584,8 @@ The SPO issues a new OpCert before the KES key expires, at most
 roughly 90 days after its starting period, so the same certificate is
 repeated in every block produced by the pool throughout this period.
 Its cold public key and signature
-occupy 96 bytes today. A direct PQ replacement, for example with ML-DSA-44, would increase these
-two fields to 3,732 bytes.
+occupy 96 bytes today. A direct PQ replacement, for example with ML-DSA-44, would increase their
+combined size to 3,732 bytes: 1,312 bytes for the public key and 2,420 bytes for the signature.
 
 The cold public key also defines the pool identity used by delegators:
 `pool_id = hash(issuer_vkey)`. Registering under another key creates
@@ -1667,11 +1668,11 @@ planning. The proposed criteria are:
 - [ ] The migration approaches and their assumptions have been reviewed by
   relevant cryptography, consensus and ledger researchers and engineers,
   with input from ecosystem participants.
-- [*] Major concerns raised during initial CIP review have been addressed.
+- [x] Major concerns raised during initial CIP review have been addressed.
   Those that remain open are documented, with an explanation of how they
   affect the migration plan and what further work or decisions are needed
   to resolve them.
-- [*] There is broad agreement among reviewers that the CIP provides a sound
+- [x] There is broad agreement among reviewers that the CIP provides a sound
   technical basis for further research, component specifications and
   migration planning.
 
@@ -1691,17 +1692,17 @@ broader effort, organizing work into phases and work packages with
 indicative timelines and readiness reviews. Here we outline the main steps
 at a high level:
 
-- [] 1. Gather technical and community feedback and refine this baseline.
-- [] 2. Resolve the open research questions needed for each component's
-   migration.
-- [] 3. Develop focused component CIPs with detailed specifications and security
-   arguments against quantum adversaries for the proposed changes.
-- [] 4. Implement, integrate and test the specified solutions, including security
-   and readiness reviews.
-- [] 5. Agree transition timelines based on emerging threats, technical readiness and migration needs, with activation and retirement approved through governance.
-- [] 6. Deploy approved changes in mainnet software and coordinate adoption across the ecosystem.
-- [] 7. Communicate and support the PQ transition among affected participants,
-   and monitor adoption to inform classical retirement.
+- [ ] 1. Gather technical and community feedback and refine this baseline.
+- [ ] 2. Resolve the open research questions needed for each component's
+  migration.
+- [ ] 3. Develop focused component CIPs with detailed specifications and security
+  arguments against quantum adversaries for the proposed changes.
+- [ ] 4. Implement, integrate and test the specified solutions, including security
+  and readiness reviews.
+- [ ] 5. Agree transition timelines based on emerging threats, technical readiness and migration needs, with activation and retirement approved through governance.
+- [ ] 6. Deploy approved changes in mainnet software and coordinate adoption across the ecosystem.
+- [ ] 7. Communicate and support the PQ transition among affected participants,
+  and monitor adoption to inform classical retirement.
 
 These activities can overlap. Component specifications and prototypes can advance while research continues, with ecosystem participants involved from the start. Timelines can be refined as implementation and testing provide
 better evidence. Each component CIP would define its own implementation
