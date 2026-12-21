@@ -1,6 +1,6 @@
 ---
 CIP: "?"
-Title: "Post-quantum migration: technical foundations and transition mechanisms"
+Title: Post-quantum technical migration roadmap
 Category: Consensus
 Status: Proposed
 Authors:
