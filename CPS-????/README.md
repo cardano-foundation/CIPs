@@ -48,8 +48,9 @@ If a request to sign the stake distribution [expires][timeout], the aggregator [
 
 ## Goals
 
-1. Applications can verify the stake distribution Cardano consensus uses in each epoch without running the full ledger or trusting the data provider.
-2. Applications can rely on explicit security and availability guarantees without operating their own signer networks.
+Applications can verify the stake distribution Cardano consensus uses in each epoch without running the full ledger or trusting the data provider.
+
+Applications can rely on explicit security and availability guarantees without operating their own signer networks.
 
 ## Open Questions
 
