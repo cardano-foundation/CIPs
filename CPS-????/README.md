@@ -1,6 +1,6 @@
 ---
 CPS: "?"
-Title: Authenticated Access to Cardano Consensus State
+Title: Authenticated Access to Consensus State
 Category: Consensus
 Status: Open
 Authors:
