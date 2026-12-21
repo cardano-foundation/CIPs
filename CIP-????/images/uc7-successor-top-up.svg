@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="438" viewBox="0 0 560 438" role="img" aria-labelledby="title desc">
+  <title id="title">What a price change does to Bob’s 2 ADA deposit</title>
+  <desc id="desc">The deposit store holds 2 ADA for Bob’s output and owes 2 ADA when it is spent. Refunding at the new price would either pay out 0.4 ADA that was never deposited or withhold 0.4 ADA. If Bob creates an identical replacement, a 2.4 ADA deposit needs 0.4 ADA more and a 1.6 ADA deposit leaves 0.4 ADA of the original funds available.</desc>
+  <defs>
+    <pattern id="unfunded" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="8" height="8" fill="#ffeadf"/>
+      <path d="M-2 2l4-4M0 8l8-8M6 10l4-4" stroke="#ad513b" stroke-width="1.5"/>
+    </pattern>
+  </defs>
+  <style>
+    text { font-family: Barlow, "Helvetica Neue", Arial, sans-serif; fill: #20303b; }
+    .heading { font-size: 23px; font-weight: 700; }
+    .price { font-size: 21px; font-weight: 600; }
+    .label { font-size: 18px; font-weight: 600; }
+    .amount { font-size: 16px; font-weight: 600; text-anchor: middle; }
+    .note { font-size: 17px; }
+    .risk { fill: #923d2e; }
+  </style>
+  <rect width="560" height="438" rx="8" fill="#fff"/>
+
+  <text x="16" y="34" class="heading">Bob’s output was backed by 2 ADA</text>
+  <g class="price">
+    <text x="16" y="79">Price rises to 2.4 ADA</text>
+    <text x="298" y="79">Price falls to 1.6 ADA</text>
+  </g>
+
+  <rect x="4" y="96" width="552" height="129" rx="8" fill="#faf6f4"/>
+  <text x="16" y="124" class="label">If the old deposit were refunded at the new price</text>
+  <!-- All bars use a common scale of 100 pixels per ADA. -->
+  <g transform="translate(16 140)">
+    <rect width="200" height="32" fill="#e1e9ed"/>
+    <rect x="200" width="40" height="32" fill="url(#unfunded)"/>
+    <text x="100" y="22" class="amount">2 ADA deposited</text>
+    <text y="61" class="note risk">0.4 ADA was never deposited</text>
+  </g>
+  <g transform="translate(298 140)">
+    <rect width="160" height="32" fill="#e1e9ed"/>
+    <rect x="161" y="1" width="38" height="30" fill="#fff" stroke="#986658" stroke-dasharray="4 3"/>
+    <text x="80" y="22" class="amount">1.6 ADA returned</text>
+    <text y="61" class="note risk">0.4 ADA withheld</text>
+  </g>
+
+  <rect x="4" y="237" width="552" height="52" rx="8" fill="#e6efec"/>
+  <text x="280" y="269" text-anchor="middle" class="price">In both cases, the store holds 2 ADA and owes 2 ADA.</text>
+
+  <text x="16" y="326" class="label">If Bob also creates an identical replacement</text>
+  <g transform="translate(16 343)">
+    <rect width="200" height="34" fill="#e1e9ed"/>
+    <rect x="200" width="40" height="34" fill="#355b67"/>
+    <text x="100" y="23" class="amount">2 ADA reused</text>
+    <text x="220" y="23" class="amount" style="fill:#fff">+0.4</text>
+    <text y="64" class="note">Bob or a sponsor adds 0.4 ADA.</text>
+  </g>
+  <g transform="translate(298 343)">
+    <rect width="160" height="34" fill="#e1e9ed"/>
+    <rect x="160" width="40" height="34" fill="#c6e4d7"/>
+    <text x="80" y="23" class="amount">1.6 ADA reused</text>
+    <text x="180" y="23" class="amount">0.4</text>
+    <text y="64" class="note">Bob has 0.4 ADA left to use.</text>
+  </g>
+</svg>

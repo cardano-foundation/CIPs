@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="321" viewBox="0 0 460 321" role="img" aria-labelledby="title desc">
+  <title id="title">Writing the first minimum makes the change output four bytes larger</title>
+  <desc id="desc">A zero-lovelace placeholder uses one byte. The 63-byte output has a minimum of 961,130 lovelace. Writing that estimate takes five bytes and grows the output to 67 bytes. At 4,310 lovelace per byte, those four bytes raise the minimum by 17,240 lovelace to 978,370. With the companion formula, setting the ADA amount does not change its own requirement.</desc>
+  <style>
+    text { font-family: Barlow, "Helvetica Neue", Arial, sans-serif; fill: #20303b; }
+    .amount { font-size: 22px; font-weight: 600; }
+    .label { font-size: 19px; }
+    .note { font-size: 18px; fill: #475d6a; }
+    .delta { fill: #99372f; }
+  </style>
+  <rect width="460" height="321" fill="#fff"/>
+  <g transform="translate(12 12)">
+    <text x="10" y="23" class="amount">Draft with 0 lovelace</text>
+    <rect x="302" y="4" width="20" height="20" rx="2" fill="#526774"/>
+    <text x="302" y="47" class="note">1 byte for ADA</text>
+    <text x="10" y="57" class="label">63-byte output</text>
+    <text x="10" y="82" class="label">Minimum <tspan font-weight="600">961,130 lovelace</tspan></text>
+    <path d="M19 94v18m-6-6 6 6 6-6" fill="none" stroke="#526774" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <text x="10" y="142" class="amount">Insert 961,130 lovelace</text>
+    <g transform="translate(302 123)">
+      <rect width="20" height="20" rx="2" fill="#526774"/>
+      <g fill="#b44a3d">
+        <rect x="24" width="20" height="20" rx="2"/>
+        <rect x="48" width="20" height="20" rx="2"/>
+        <rect x="72" width="20" height="20" rx="2"/>
+        <rect x="96" width="20" height="20" rx="2"/>
+      </g>
+    </g>
+    <text x="302" y="166" class="note">5 bytes for ADA</text>
+    <text x="10" y="176" class="label">67-byte output</text>
+    <text x="10" y="201" class="label">Minimum <tspan font-weight="600">978,370 lovelace</tspan></text>
+
+    <rect y="220" width="436" height="39" rx="5" fill="#fbefec"/>
+    <text x="218" y="246" text-anchor="middle" class="label delta">4 more bytes × 4,310 = <tspan font-weight="600">17,240 lovelace</tspan></text>
+    <text x="10" y="281" class="note">With the companion formula, setting the ADA</text>
+    <text x="10" y="303" class="note">amount leaves the output’s requirement fixed.</text>
+  </g>
+</svg>
