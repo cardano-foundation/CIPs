@@ -20,6 +20,8 @@ License: CC-BY-4.0
 
 Cardano provides no general way to verify the consensus parameters like stake distribution without running the full ledger or trusting a third party, and this is massively hamstringing cross-chain interoperability.
 
+The minimum requirement is authenticated access to the epoch stake distribution used by Cardano consensus. More general access to consensus state is desirable but is not required to satisfy this initial use case.
+
 [Mithril's documentation][distribution] explicitly identifies bridges and sidechains as intended users of certified stake distributions. Yet Mithril [does not guarantee][fallback] that it will produce a certificate every epoch. Even when it does, the certificate can cover other data. Applications that need authenticated stake distributions for every epoch cannot use Mithril as their data source.
 
 ## Problem
@@ -46,12 +48,12 @@ If a request to sign the stake distribution [expires][timeout], the aggregator [
 
 ## Goals
 
-1. Applications can verify Cardano state without running the full ledger or trusting the data provider.
+1. Applications can verify the stake distribution Cardano consensus uses in each epoch without running the full ledger or trusting the data provider.
 2. Applications can rely on explicit security and availability guarantees without operating their own signer networks.
 
 ## Open Questions
 
-1. How can Cardano make its ledger state independently verifiable without relying on a separate signer network such as Mithril?
+1. How can Cardano make each epoch's stake distribution independently verifiable without relying on a separate signer network such as Mithril?
 2. If it cannot, how can Cardano interoperate with other blockchains without requiring them to trust a third party?
 
 ## Copyright
