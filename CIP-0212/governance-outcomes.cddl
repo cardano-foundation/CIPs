@@ -1,0 +1,17 @@
+; Insert this group into both the transaction_body and sub_transaction_body maps.
+; Key 30 is a placeholder pending assignment.
+governance_outcome_fields = (
+  ? 30 : required_governance_outcomes
+)
+
+; true = enacted, false = concluded without enactment.
+; Decoders must reject duplicate IDs within a body. Different bodies may share IDs.
+required_governance_outcomes = {+ gov_action_id => bool}
+
+; Existing ledger types, repeated here to make the fragment self-contained.
+gov_action_id = [
+  transaction_id : transaction_id,
+  gov_action_index : uint .size 2
+]
+
+transaction_id = bytes .size 32
