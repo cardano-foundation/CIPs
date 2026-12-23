@@ -977,6 +977,8 @@ operational_cert =
 
 `kes_scheme` identifies an approved construction and parameter set.
 Header validation can then use the corresponding KES verifier.
+For example, [CIP-0213][kes-leaf] identifies the leaf within Sum6KES.
+A full KES identifier would also fix the tree construction and its parameters.
 This supports crypto agility while keeping accepted schemes subject to protocol rules.
 
 ##### 2.2.5 Transition
@@ -1226,6 +1228,14 @@ The transition could follow these steps:
 | 4. Enforce PQ authorization | Governance sets an activation epoch. Hybrid spending and stake actions then require both signatures. Classical-only spending and stake actions are blocked. Any later recovery would depend on a special legacy mechanism (discussed in [Section 2.7](#27-recovery-mechanisms-for-unmigrated-credentials)). |
 
 *Table 7. Transition steps for payment and stake credentials.*
+
+Step 3 requires the ledger to identify each key's scheme when creating an
+output or registering a stake credential. [Credential migration][credential-migration]
+proposes tagged addresses for outputs and a status per algorithm and role.
+Its hybrids require both signatures from the outset. The deferred enforcement
+in this example is a different authorization rule and, if adopted, should use
+its own algorithm identifier with enforcement defined as an explicit rule for
+that identifier rather than a status change.
 
 The credential formats, scheme choices and deferred PQ enforcement
 discussed above apply to both payment and stake credentials. The following
@@ -1810,6 +1820,8 @@ This CIP is licensed under [CC-BY-4.0](https://creativecommons.org/licenses/by/4
 [quantum-outlook]: https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography
 [roadmap-paper]: https://github.com/input-output-hk/cardano-pq-explorations/blob/main/reports/pdf/D3.1-cardano-pq-roadmap.pdf
 [cps30]: https://github.com/cardano-foundation/CIPs/tree/master/CPS-0030
+[kes-leaf]: https://github.com/cardano-foundation/CIPs/pull/1341
+[credential-migration]: https://github.com/cardano-foundation/CIPs/pull/1346
 [zkposp]: https://eprint.iacr.org/2026/1508
 [cip197-draft]: https://github.com/cardano-foundation/CIPs/pull/1242
 [kes-leaf]: https://github.com/cardano-foundation/CIPs/pull/1341
