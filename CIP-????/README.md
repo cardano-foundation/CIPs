@@ -1,6 +1,6 @@
 ---
 CIP: "?"
-Title: Post-quantum technical migration roadmap
+Title: Post-Quantum Technical Migration Roadmap
 Category: Consensus
 Status: Proposed
 Authors:
