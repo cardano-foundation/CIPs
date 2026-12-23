@@ -748,6 +748,10 @@ Which approach works better should be assessed with ledger and consensus
 implementers, considering implementation complexity and the impact on
 existing infrastructure.
 
+It is worth noting that key rotation could make it easier to transfer
+ownership between parties (e.g., through a sale). The impact of this
+should be explored further.
+
 ##### 2.1.4 Reducing OpCert overhead
 
 With the full cold public key registered in pool state as described in
@@ -978,7 +982,8 @@ operational_cert =
 `kes_scheme` identifies an approved construction and parameter set.
 Header validation can then use the corresponding KES verifier.
 For example, [CIP-0213][kes-leaf] identifies the leaf within Sum6KES.
-A full KES identifier would also fix the tree construction and its parameters.
+`kes_scheme` would identify the complete KES construction, including
+the leaf signature scheme, tree structure and parameters.
 This supports crypto agility while keeping accepted schemes subject to protocol rules.
 
 ##### 2.2.5 Transition
@@ -1230,12 +1235,14 @@ The transition could follow these steps:
 *Table 7. Transition steps for payment and stake credentials.*
 
 Step 3 requires the ledger to identify each key's scheme when creating an
-output or registering a stake credential. [Credential migration][credential-migration]
+output or registering a stake credential. The
+[Credential migration CIP (PR #1346)][credential-migration]
 proposes tagged addresses for outputs and a status per algorithm and role.
-Its hybrids require both signatures from the outset. The deferred enforcement
-in this example is a different authorization rule and, if adopted, should use
-its own algorithm identifier with enforcement defined as an explicit rule for
-that identifier rather than a status change.
+Its hybrids require both signatures from the outset. If adopted, our
+deferred-enforcement option should have a separate algorithm identifier,
+with rules specifying when both signatures become required. Changing an
+algorithm's status controls whether it is accepted, not which signatures
+it requires.
 
 The credential formats, scheme choices and deferred PQ enforcement
 discussed above apply to both payment and stake credentials. The following
@@ -1337,6 +1344,10 @@ replacement credential and remap existing delegations to the new ID,
 carrying over the registration and deposit. As with pools, the choice between these approaches should be
 assessed with ledger implementers, considering implementation complexity
 and the impact on existing infrastructure.
+
+It is worth noting that key rotation could make it easier to transfer
+ownership between parties (e.g., through a sale). The impact of this
+should be explored further.
 
 DReps that use script-based credentials could use the extended update
 certificate to move to a new credential, provided their current script
@@ -1820,8 +1831,6 @@ This CIP is licensed under [CC-BY-4.0](https://creativecommons.org/licenses/by/4
 [quantum-outlook]: https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography
 [roadmap-paper]: https://github.com/input-output-hk/cardano-pq-explorations/blob/main/reports/pdf/D3.1-cardano-pq-roadmap.pdf
 [cps30]: https://github.com/cardano-foundation/CIPs/tree/master/CPS-0030
-[kes-leaf]: https://github.com/cardano-foundation/CIPs/pull/1341
-[credential-migration]: https://github.com/cardano-foundation/CIPs/pull/1346
 [zkposp]: https://eprint.iacr.org/2026/1508
 [cip197-draft]: https://github.com/cardano-foundation/CIPs/pull/1242
 [kes-leaf]: https://github.com/cardano-foundation/CIPs/pull/1341
