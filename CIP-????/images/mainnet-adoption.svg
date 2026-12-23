@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="430" viewBox="0 0 800 430" role="img" aria-labelledby="title desc">
+<title id="title">Mainnet block size and adoption time</title>
+<desc id="desc">Median per-block p50 and p95 adoption times from slot start, by body-size category. Empty: p50 158 ms, p95 461 ms; Up to 2 kB: p50 152 ms, p95 458 ms; 2–5 kB: p50 168 ms, p95 470 ms; 5–10 kB: p50 190 ms, p95 493 ms; 10–20 kB: p50 240 ms, p95 612 ms; 20–40 kB: p50 273 ms, p95 693 ms; 40–64 kB: p50 349 ms, p95 890 ms; 64–90 kB: p50 383 ms, p95 943 ms.</desc>
+<rect width="800" height="430" fill="white"/>
+<text x="96" y="25" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="16" fill="#243444">Adoption time from slot start (ms)</text>
+<polyline points="96,330.0 762,330.0" fill="none" stroke="#DCE2E7" stroke-width="1"/>
+<text x="85" y="335.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="14" fill="#243444">0 ms</text>
+<polyline points="96,278.0 762,278.0" fill="none" stroke="#DCE2E7" stroke-width="1"/>
+<text x="85" y="283.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="14" fill="#243444">200 ms</text>
+<polyline points="96,226.0 762,226.0" fill="none" stroke="#DCE2E7" stroke-width="1"/>
+<text x="85" y="231.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="14" fill="#243444">400 ms</text>
+<polyline points="96,174.0 762,174.0" fill="none" stroke="#DCE2E7" stroke-width="1"/>
+<text x="85" y="179.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="14" fill="#243444">600 ms</text>
+<polyline points="96,122.0 762,122.0" fill="none" stroke="#DCE2E7" stroke-width="1"/>
+<text x="85" y="127.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="14" fill="#243444">800 ms</text>
+<polyline points="96,70.0 762,70.0" fill="none" stroke="#DCE2E7" stroke-width="1"/>
+<text x="85" y="75.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="14" fill="#243444">1000 ms</text>
+<text x="108" y="355" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="13" fill="#243444">Empty</text>
+<text x="200" y="355" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="13" fill="#243444">Up to 2 kB</text>
+<text x="292" y="355" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="13" fill="#243444">2–5 kB</text>
+<text x="384" y="355" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="13" fill="#243444">5–10 kB</text>
+<text x="476" y="355" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="13" fill="#243444">10–20 kB</text>
+<text x="568" y="355" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="13" fill="#243444">20–40 kB</text>
+<text x="660" y="355" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="13" fill="#243444">40–64 kB</text>
+<text x="752" y="355" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="13" fill="#243444">64–90 kB</text>
+<text x="430" y="390" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" fill="#243444">Block body size range (kB)</text>
+<polyline points="108,288.92 200,290.48 292,286.32 384,280.6 476,267.6 568,259.02 660,239.26 752,230.42000000000002" fill="none" stroke="#315B7D" stroke-width="2.5"/>
+<circle cx="108" cy="288.92" r="4" fill="#315B7D"/>
+<circle cx="200" cy="290.48" r="4" fill="#315B7D"/>
+<circle cx="292" cy="286.32" r="4" fill="#315B7D"/>
+<circle cx="384" cy="280.6" r="4" fill="#315B7D"/>
+<circle cx="476" cy="267.6" r="4" fill="#315B7D"/>
+<circle cx="568" cy="259.02" r="4" fill="#315B7D"/>
+<circle cx="660" cy="239.26" r="4" fill="#315B7D"/>
+<circle cx="752" cy="230.42000000000002" r="4" fill="#315B7D"/>
+<polyline points="563,20 591,20" fill="none" stroke="#315B7D" stroke-width="2.5"/>
+<text x="599" y="25" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="15" fill="#315B7D">p50</text>
+<polyline points="108,210.14 200,210.92000000000002 292,207.8 384,201.82 476,170.88 568,149.82 660,98.6 752,84.82" fill="none" stroke="#B35A26" stroke-width="2.5" stroke-dasharray="7 4"/>
+<rect x="104" y="206.14" width="8" height="8" fill="#B35A26"/>
+<rect x="196" y="206.92000000000002" width="8" height="8" fill="#B35A26"/>
+<rect x="288" y="203.8" width="8" height="8" fill="#B35A26"/>
+<rect x="380" y="197.82" width="8" height="8" fill="#B35A26"/>
+<rect x="472" y="166.88" width="8" height="8" fill="#B35A26"/>
+<rect x="564" y="145.82" width="8" height="8" fill="#B35A26"/>
+<rect x="656" y="94.6" width="8" height="8" fill="#B35A26"/>
+<rect x="748" y="80.82" width="8" height="8" fill="#B35A26"/>
+<polyline points="677,20 705,20" fill="none" stroke="#B35A26" stroke-width="2.5" stroke-dasharray="7 4"/>
+<text x="713" y="25" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="15" fill="#B35A26">p95</text>
+</svg>
