@@ -1,6 +1,19 @@
 [
   {
     "scheme": 0,
+    "id": 16,
+    "name": "cardano-node",
+    "status": "active",
+    "maintainers": ["ch1bo", "disassembler", "johnalotoski"],
+    "repository": "https://github.com/IntersectMBO/cardano-node",
+    "payload_documentation": "https://github.com/IntersectMBO/cardano-node/blob/f2688d09bbb9078f9ea3d4c3afe6e52620a3833f/RELEASE.md#block-header-software-tag",
+    "payload_definition": "https://raw.githubusercontent.com/IntersectMBO/cardano-node/f2688d09bbb9078f9ea3d4c3afe6e52620a3833f/cardano-node/cip-0203-payload-definition.json",
+    "registered": "2026-12-23",
+    "retired": null,
+    "description": "The Haskell implementation of the Cardano node, maintained by Intersect."
+  },
+  {
+    "scheme": 0,
     "id": 65,
     "name": "Amaru",
     "status": "active",
