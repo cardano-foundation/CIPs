@@ -44,6 +44,7 @@ selection, activation dates and treatment of unmigrated funds remain open.
 - [Motivation: Why is this CIP necessary?](#motivation-why-is-this-cip-necessary)
   - [The migration problem](#the-migration-problem)
   - [Purpose, scope and intended outcome](#purpose-scope-and-intended-outcome)
+  - [Related proposals](#related-proposals)
 - [Specification](#specification)
   - [1. Technical assessment](#1-technical-assessment)
     - [1.1 Protection goals](#11-protection-goals)
@@ -180,6 +181,32 @@ with revisions as evidence develops. Component deployment would build on
 the resulting specifications, security review and integrated testing,
 alongside the applicable governance decisions.
 
+### Related proposals
+
+Several CIPs and proposals already develop more detailed specifications
+for parts of the migration discussed here. This CIP provides the broader
+technical context and identifies dependencies across these efforts:
+
+- [Post-Quantum Credential Migration (CIP draft, PR #1346)][credential-migration]
+  proposes credential and address formats, algorithm management and
+  migration rules for governance participants and users.
+- [Post-quantum additions to CIP-0175 (draft amendment, PR #1373)][pool-pq-readiness] propose
+  pool cold-key rotation and PQ governance hot credentials.
+- [ML-DSA-44 KES Leaf for Post Quantum Consensus (CIP-0213 draft, PR #1341)][kes-leaf]
+  specifies an ML-DSA-44 leaf for Cardano's key-evolving signatures, with
+  an encoding and test vectors.
+- [ML-DSA and SLH-DSA Signature Verification Builtins (CIP-0206)][cip206],
+  merged into the CIP repository through [PR #1300][cip206-pr], specifies
+  Plutus verification builtins for ML-DSA and SLH-DSA signatures.
+- [Legacy Signature Retirement (CIP draft, PR #1347)][legacy-retirement] proposes
+  rules for retiring classical credentials and recovering access to
+  unmigrated value.
+- [Unclaimed Property (CIP draft, PR #1348)][unclaimed-property] proposes a policy for
+  legacy value that remains unrecovered after signature retirement.
+- [Post-Quantum ZK Signatures for HD Wallets (CIP-0197 draft, PR #1242)][cip197-draft]
+  explores authorization through zero-knowledge proofs of wallet-seed
+  knowledge, with potential relevance to legacy credential recovery.
+
 ## Specification
 
 ### 1. Technical assessment
@@ -234,7 +261,7 @@ component overview in the [PQ performance assessment report][benchmarks].
 
 | Component | Current role | Quantum exposure | Replacement direction | Main constraints |
 | --- | --- | --- | --- | --- |
-| Pool cold keys and operational certificates (OpCerts) | Ed25519 cold keys authorize pool management and certify block-signing keys. The cold public-key hash defines the pool ID. | Key recovery allows forged certificates and pool-management actions. | PQ cold signatures with replacement keys bound to existing pool IDs. | Cold signing is infrequent, but OpCerts are currently included in every block header. Preserve the existing pool ID and delegations to it when replacing the cold key. |
+| Pool cold keys and operational certificates (OpCerts) | Ed25519 cold keys authorize pool management and certify block-signing keys. The cold public-key hash defines the pool ID. | Key recovery allows forged certificates and pool-management actions. | PQ cold signatures with support for cold-key rotation. | Cold signing is infrequent, but OpCerts are currently included in every block header. Preserve existing delegations when replacing the cold key. |
 | Block signing | Key-evolving signatures (KES) over Ed25519 authenticate headers. Evolving the secret key and erasing old secrets protects earlier signing periods. | Public keys exposed in KES signatures allow recovery of period signing keys, including for past periods. | PQ KES constructions preserving key evolution and erasure. | One signature per header, fast verification and safe signer state through restarts and recovery. |
 | Slot leader election and randomness | A verifiable random function (VRF) lets a pool privately check slot eligibility and publish a proof. Its outputs also contribute to epoch randomness. | Recovering a pool's VRF secret key exposes its leader schedule and lets an attacker compute its VRF outputs and proofs. | A practical PQ VRF remains a research dependency. Alternative leader-election designs need separate analysis. | VRF output unpredictability and uniqueness, proof size, verification cost and resistance to epoch randomness manipulation. |
 | Payment credentials | Ed25519 key witnesses authorize spending. | Recovery of an exposed key enables unauthorized spending. | PQ key credentials. | Witness size, transaction capacity, fees and wallet recovery. |
@@ -521,17 +548,21 @@ require detailed specifications, security review and integrated testing.
   performance questions remain.
 - **Low:** fundamental research or policy questions remain unresolved.
 
-| Component | Readiness | Basis and remaining work |
-| --- | --- | --- |
-| Cold signatures and OpCerts | High | Primitives exists. Mostly engineering work remains: select a scheme, optimize OpCerts and preserve pool identities during migration (see [Section 2.1](#21-pool-identities-cold-keys-and-operational-certificates)). |
-| Block signing with KES | High | Primitives exists. More efficient alternatives, such as slot-indexed XMSS, may need further research and security analysis (see [Section 2.2](#22-block-signing-and-key-evolving-signatures-kes)). |
-| Slot leader election and randomness | Medium | Approaches exist. PQ VRF constructions need further work to reduce proof sizes and verification costs (see [Section 2.3](#23-slot-leader-election-and-randomness)). |
-| Payment credentials | Medium | Primitives exist. Ways to compensate for larger witnesses need further exploration (see [Section 2.4.3](#243-payment-credentials)). |
-| Stake credentials | High | Primitives exist. Less frequent staking operations should limit the impact of larger witnesses. Delegation is re-established under the new credential during fund migration (see [Section 2.4.4](#244-stake-credentials)). |
-| Governance credentials | High | Primitives exist. Governance operations are expected to generate less witness traffic than payments. Migration must preserve voting authority across credential roles (see [Section 2.5](#25-governance-credentials)). |
-| Script signature checks | High | Primitives and verifier prototypes exist. The main work is adding efficient PQ verification builtins and native-script support (see [Section 2.6](#26-native-scripts-and-plutus)). |
-| Legacy credentials and unmigrated funds | Low | Treatment and retirement rules need policy decisions. Possible recovery mechanisms require further research (see [Section 2.7](#27-recovery-mechanisms-for-unmigrated-credentials)). |
-| Historical verification | Medium | [Lightweight checkpointing][lightweight-checkpointing] already exists. Its coverage and trust assumptions need assessment for PQ migration (see [Section 2.8](#28-historical-verification-and-checkpoints)). |
+The "Related proposals" column links to CIPs and drafts that develop
+more detailed specifications and migration mechanisms for individual
+components (the table will be updated as this work progresses).
+
+| Component | Readiness | Basis and remaining work | Related proposals |
+| --- | --- | --- | --- |
+| Cold signatures and OpCerts | High | Primitives exists. Mostly engineering work remains: select a scheme, optimize OpCerts and preserve pool delegations during migration (see [Section 2.1](#21-pool-identities-cold-keys-and-operational-certificates)). | [Pool PQ readiness (CIP-0175 draft amendment, PR #1373)][pool-pq-readiness]; [Credential migration (CIP draft, PR #1346)][credential-migration]. |
+| Block signing with KES | High | Primitives exists. More efficient alternatives, such as slot-indexed XMSS, may need further research and security analysis (see [Section 2.2](#22-block-signing-and-key-evolving-signatures-kes)). | [ML-DSA-44 KES leaf (CIP-0213 draft, PR #1341)][kes-leaf]. |
+| Slot leader election and randomness | Medium | Approaches exist. PQ VRF constructions need further work to reduce proof sizes and verification costs (see [Section 2.3](#23-slot-leader-election-and-randomness)). |  |
+| Payment credentials | Medium | Primitives exist. Ways to compensate for larger witnesses need further exploration (see [Section 2.4.3](#243-payment-credentials)). | [Credential migration (CIP draft, PR #1346)][credential-migration]. |
+| Stake credentials | High | Primitives exist. Less frequent staking operations should limit the impact of larger witnesses. Delegation is re-established under the new credential during fund migration (see [Section 2.4.4](#244-stake-credentials)). | [Credential migration (CIP draft, PR #1346)][credential-migration]. |
+| Governance credentials | High | Primitives exist. Governance operations are expected to generate less witness traffic than payments. Migration must preserve voting authority across credential roles (see [Section 2.5](#25-governance-credentials)). | [Credential migration (CIP draft, PR #1346)][credential-migration]; [Pool PQ readiness (CIP-0175 draft amendment, PR #1373)][pool-pq-readiness]. |
+| Script signature checks | High | Primitives and verifier prototypes exist. The main work is adding efficient PQ verification builtins and native-script support (see [Section 2.6](#26-native-scripts-and-plutus)). | [PQ Plutus builtins (CIP-0206)][cip206]. |
+| Legacy credentials and unmigrated funds | Low | Treatment and retirement rules need policy decisions. Possible recovery mechanisms require further research (see [Section 2.7](#27-recovery-mechanisms-for-unmigrated-credentials)). | [Legacy signature retirement (CIP draft, PR #1347);][legacy-retirement]<br>[Unclaimed property (CIP draft, PR #1348);][unclaimed-property]<br>[ZK signatures for HD wallets (CIP-0197 draft, PR #1242)][cip197-draft]. |
+| Historical verification | Medium | [Lightweight checkpointing][lightweight-checkpointing] already exists. Its coverage and trust assumptions need assessment for PQ migration (see [Section 2.8](#28-historical-verification-and-checkpoints)). |  |
 
 *Table 5. Readiness for detailed component engineering, subject
 to revision as designs and evidence develop.*
@@ -590,62 +621,18 @@ combined size to 3,732 bytes: 1,312 bytes for the public key and 2,420 bytes for
 The cold public key also defines the pool identity used by delegators:
 `pool_id = hash(issuer_vkey)`. Registering under another key creates
 a new pool identity and requires existing delegators to redelegate.
-Coordinating this across all affected delegators could be a major migration challenge. Later in this section, we propose a mechanism to preserve existing pool identities while allowing their cold keys to migrate.
+Coordinating this across all affected delegators could be a major migration
+challenge. Later in this section, we discuss mechanisms to preserve
+existing delegations while allowing pools to rotate their cold keys.
 
-##### 2.1.2 Reducing OpCert overhead
-
-We propose carrying the cold public key and signature only when a
-certificate is introduced on a chain. The OpCert could include an optional
-authentication field, as illustrated by our
-[devnet prototype][opcert-header-code]. The proposed modification is shown below in CDDL (unrelated header fields omitted):
-
-```cddl
-header_body =
-  [ ...
-  , issuer : pool_keyhash  ; replaces issuer_vkey with its hash
-    ...
-  , operational_cert
-    ...
-  ]
-
-operational_cert =
-  [ hot_vkey        : kes_vkey
-  , sequence_number : sequence_number
-  , kes_period      : kes_period
-  , auth            : [ ? cold_auth ]
-  ]
-
-cold_auth =
-  [ issuer_vkey : cold_vkey
-  , sigma       : cold_signature
-  ]
-```
-
-On OpCert introduction, `auth` contains the cold public key and signature,
-whose types are `cold_vkey` and `cold_signature`. The node verifies the
-signature, checks that `issuer = hash(issuer_vkey)` and stores the
-authenticated certificate fields locally.
-
-On reuse, `auth` is an empty array. The node checks that the certificate
-fields match a previously verified certificate from an ancestor header
-on the same chain. Every block still carries its KES public key and
-signature, which the node verifies as usual.
-
-This is one possible reuse design, and the implementation details may
-differ. The overall goal is to avoid repeatedly including large certificate fields,
-or potentially the entire OpCert, in block headers. Our historical measurements found certificate changes in only about 0.38%
-of headers, suggesting that most repeated cold-key data could be removed,
-largely compensating for the larger PQ keys and signatures
-([PQ performance assessment report][benchmarks], Section 4.3).
-
-##### 2.1.3 Signature scheme choices
+##### 2.1.2 Signature scheme choices
 
 The standardized signature schemes [SLH-DSA][fips205] and
 [ML-DSA][fips204] are the main options for pool cold signatures.
 SLH-DSA is the more conservative choice because it relies on well-studied
 hash-function security assumptions. For SLH-DSA-SHA2-128s, the combined
-public key and signature size is 7,888 bytes. With the OpCert reuse scheme
-described above, these bytes would be carried only when a certificate is
+public key and signature size is 7,888 bytes. The optimizations in
+[Section 2.1.4](#214-reducing-opcert-overhead) would carry the signature only when a certificate is
 introduced, keeping the average overhead per block small.
 
 ML-DSA-44 has a smaller combined public key and signature size of
@@ -686,88 +673,160 @@ message and application context, with exact encoding and domain
 separation to be specified. This retains protection against forgery while
 either component remains secure. 
 
-##### 2.1.4 Binding a replacement key to an existing pool
+##### 2.1.3 Pool cold-key rotation
 
-We propose the following mechanism to preserve existing pool identities
-and delegations while allowing pools to migrate to new PQ-secure cold
-keys. A new ledger certificate is introduced to link an existing pool ID
-to a replacement cold key. Like an existing pool registration certificate,
-it is submitted in a transaction. This binding certificate should be issued by
-every registered staking pool and signed by both the existing and
-replacement keys. After validation, the ledger records the binding in a
-map maintained by nodes as part of ledger state. Once the migration activates, nodes use this
-map to identify the pool's cold key while keeping its pool ID unchanged.
+Pools currently cannot rotate their cold keys without requiring holders
+to redelegate. We need a mechanism that preserves delegations so operators
+can migrate independently of their delegators. Additionally, we want not only to allow pools to
+migrate once, but also to preserve this feature for the future, so that
+pools have the agility to rotate their cold keys and possibly change
+signature schemes.
 
-The binding mechanism can support any type of replacement key, including
-PQ-only or hybrid keys. For a hybrid key, the certificate would be:
+One option is to preserve pool identities by decoupling the pool ID from
+the underlying cold public key. The cold credential would become an
+updatable parameter in `pool_params`, stored in the existing pool state
+and changed through re-registration. Rotation and header validation could
+follow a similar pattern to VRF keys: the pool registers a replacement,
+and header validation checks against the applicable registered key through
+the ledger view. Keeping pool IDs reduces the impact on external
+infrastructure, since existing references to a pool remain valid when its
+keys change.
 
-```text
-BindCert = (context, pool_id, binding_counter, scheme_id, hash(vk_H))
+This approach adds **`cold_credential`**, containing the full public key
+and its signature scheme identifier, to `pool_params` and allows it to be
+updated through re-registration. The [existing CDDL][pool-registration-cddl]
+would become:
+
+<pre>
+pool_registration_cert = (3, pool_params)
+
+pool_params =
+  ( operator         : pool_keyhash
+  , vrf_keyhash      : vrf_keyhash
+  , pledge           : coin
+  , cost             : coin
+  , margin           : unit_interval
+  , reward_account   : reward_account
+  , pool_owners      : set<addr_keyhash>
+  , relays           : [* relay]
+  , pool_metadata    : pool_metadata / nil
+  , <strong>cold_credential  : pool_cold_credential</strong> ; new field
+  )
+
+pool_cold_credential =
+  [ scheme     : uint
+  , public_key : bytes
+  ]
+</pre>
+
+The `operator` field within `pool_params` is the stable pool ID. On first
+registration, it must equal the hash derived from the initial
+`cold_credential`.
+Existing pool IDs remain unchanged. For new PQ or hybrid credentials, the key hash
+should commit to both the scheme identifier and the verification key. The pool ID stays
+fixed after registration, even when the cold credential changes. Rotation requires authorization from the current cold key and proof of
+possession of the replacement key.
+
+Here, `cold_credential` contains the full verification key rather than a
+key hash. Registering the key lets nodes retrieve it
+from pool state when verifying OpCerts, avoiding repeated copies in
+headers. For example, an [ML-DSA-44][fips204] public key occupies 1,312
+bytes, which would otherwise need to be included in the header whenever
+a new OpCert is signed and submitted on-chain.
+
+The [CIP-0175 amendment (PR #1373)][pool-pq-readiness] develops the
+details of cold-key rotation and also considers a separate update
+certificate for pool parameters as an option.
+
+The [Credential migration CIP (PR #1346)][credential-migration]
+develops algorithm identifiers, credential hashing and witness formats
+in more detail. It also considers an alternative approach where pool IDs remain hashes of the
+current cold keys. Each rotation changes the pool ID, and the ledger
+remaps existing delegations and transfers the pool registration to the
+new ID. Both approaches let operators rotate without asking delegators to act.
+Which approach works better should be assessed with ledger and consensus
+implementers, considering implementation complexity and the impact on
+existing infrastructure.
+
+##### 2.1.4 Reducing OpCert overhead
+
+With the full cold public key registered in pool state as described in
+[Section 2.1.3](#213-pool-cold-key-rotation), headers can carry the pool ID
+in place of that key. We also propose including the cold signature only
+when an OpCert is first introduced on a chain and omitting it when that
+certificate is reused. The proposed format is shown below (unrelated
+header fields omitted):
+
+```cddl
+header_body =
+  [ ...
+  , issuer : pool_keyhash  ; pool ID
+    ...
+  , operational_cert
+    ...
+  ]
+
+operational_cert =
+  [ hot_vkey        : kes_vkey
+  , sequence_number : sequence_number
+  , kes_period      : kes_period
+  , auth            : [ ? cold_auth ]
+  ]
+
+cold_auth =
+  [ sigma : cold_signature
+  ]
 ```
 
-where:
+On OpCert introduction, `auth` contains the cold signature. The node uses
+`issuer` to obtain the pool's active cold public key and signature scheme
+from the ledger view, verifies the signature and records the authenticated
+certificate in consensus state. The cold public key need not appear in
+the header.
 
-- `context` identifies the network and certificate type/version, and may
-  include other metadata.
-- `pool_id` is the existing pool identity that we want to preserve.
-- `binding_counter` is an increasing number allowing a newer binding to
-  replace an earlier one during the migration window. Not to be confused with the OpCert counter, it is separate one.
-- `scheme_id` identifies the replacement signature scheme and its
-  parameters, for example Ed25519 + SLH-DSA-SHA2-128s.
-- `hash(vk_H)` commits the certificate to the replacement hybrid
-  verification-key pair.
+On reuse, `auth` is an empty array. The node checks that the certificate
+fields match a previously verified certificate from an ancestor header
+on the same chain, authenticated by the pool's current cold key. Every
+block still carries its KES public key and signature, which the node
+verifies as usual.
 
-`witnesses` contains the keys and signatures needed to validate the binding:
+Existing pools must register their full public key before using this
+format. Until then, validation still needs a header-supplied key checked
+against the registered hash.
 
-```text
-witnesses = (incumbent_cold_vk, vk_H,
-             Sign_Ed25519(incumbent_cold_sk, BindCert),
-             Sign_H(sk_H, BindCert))
-```
-
-The incumbent signature authorizes the change. The hybrid signature proves
-possession of both replacement keys. The ledger accepts the binding when:
-
-1. The migration window is open and the incumbent key identifies the pool.
-2. The replacement scheme is supported and its supplied key matches the
-   commitment.
-3. All signatures verify over the same binding.
-4. The binding counter exceeds the pool's last accepted binding counter.
-
-Delegations and retained stake snapshots continue to refer to the same
-pool ID. Once the replacement key becomes active, nodes use the binding to check the pool’s cold key, instead of requiring its hash to match the pool ID.
-
-Alternatively, we could introduce cold-key rotation as a permanent
-feature.
-This would give SPOs the ability to rotate their cold keys and also support crypto agility if another signature scheme is needed in the future. In that design, we could extend pool re-registration to update the cold key instead of introducing a separate BindCert. Note that pool re-registration also requires signatures from the owner stake
-credentials listed in the pool registration certificate. These credentials require their own PQ migration, but they can be replaced through existing pool re-registration once PQ stake credentials are available (they are discussed in Section 2.4.4). The security implications of permanent cold-key rotation require further
-analysis.
+This is one possible reuse design, and the implementation details may
+differ. The overall goal is to avoid repeatedly including large
+certificate fields, or potentially the entire OpCert, in block headers.
+Our historical measurements found certificate changes in only about
+0.38% of headers, suggesting that most repeated cold-key data could be
+removed, largely compensating for the larger PQ keys and signatures
+([PQ performance assessment report][benchmarks], Section 4.3).
 
 ##### 2.1.5 Transition
 
-For the BindCert proposal, the transition has two stages:
+The transition separates support for cold-key rotation from retirement
+of classical cold credentials:
 
-1. **The binding window opens.** Pool operators generate hybrid cold keys
-   and submit binding certificates. They can update their bindings during
-   the window. The existing cold key continues to authorize OpCerts and
-   other cold-key actions, so bindings must be established while classical
-   signatures remain trustworthy.
-2. **The binding window closes and hybrid keys become active.** OpCerts
-   and other cold-key actions now require the registered hybrid signatures.
-   The old cold credentials can no longer authorize actions or change
-   bindings. Pools that have not submitted a binding cannot continue
-   operating under their old credentials.
+1. **Introduce rotation and PQ cold credentials.** A hard fork adds the
+   re-registration extension, authority tracking and support for
+   the approved replacement schemes. SPOs can then register PQ or hybrid
+   cold credentials through the normal transaction flow. Each replacement
+   activates at a scheduled point, while the existing cold credential
+   remains authoritative until then.
+2. **Retire classical-only cold credentials.** At a coordinated cutoff,
+   OpCerts and other cold-key actions require an active PQ or hybrid
+   credential. Pools that have not migrated cannot continue operating
+   under their classical-only credentials. Rotation remains available
+   afterwards, authorized by the pool's active credential.
 
-At the switch, each pool needs an OpCert signed by its hybrid key. It can
-still use the existing KES scheme, so cold-key migration can proceed
-independently of PQ KES or VRF deployment. Those components can follow their own PQ migration roadmaps.
+Cold-key updates could follow the existing activation mechanism for VRF
+key updates. The exact integration should be confirmed with ledger and
+consensus implementers.
 
-If cold-key rotation becomes a permanent feature, pool operators could
-submit replacement keys during a transition window. These could become
-active at least one [forecast window](https://ouroboros-consensus.cardano.intersectmbo.org/docs/references/miscellaneous/ticking/#forecasting-and-the-forecast-range) after registration or later at an agreed cutoff date,
-depending on the activation rules. At the cutoff, classical-only cold
-credentials would become invalid. Further rotations would remain
-available, authorized by the pool's active PQ credentials.
+At activation, the pool needs an OpCert authenticated by its new cold
+key. It can still use the existing KES scheme, so cold-key migration can
+proceed independently of PQ KES or VRF deployment. Those components can
+follow their own migration paths.
 
 #### 2.2 Block signing and key-evolving signatures (KES)
 
@@ -823,6 +882,10 @@ The [primitives assessment (Section 6)][primitives] evaluates three approaches:
 ML-DSA-44, reduced-budget SLH-DSA and slot-indexed XMSS.
 As with cold keys, we recommend a hybrid signature at each leaf, combining
 EdDSA with the PQ scheme and requiring both signatures to verify.
+
+The [ML-DSA-44 KES Leaf proposal (CIP-0213 draft, PR #1341)][kes-leaf]
+develops the ML-DSA-44 option further, specifying the leaf encoding and
+providing test vectors.
 
 We propose an optimised `HashedCompactSum6` construction, evaluated in the
 [primitives assessment report (Section 6.2)][primitives]. It reduces
@@ -1121,6 +1184,10 @@ This decision affects many external systems, so choosing a final
 approach requires further investigation, deeper engineering and security
 analysis, and prototypes to assess compatibility and migration effort.
 
+The [Credential migration CIP draft (PR #1346)][credential-migration]
+develops scheme identifiers, credential hashing, address formats and
+witness formats in more detail.
+
 ##### 2.4.2 Scheme choice and activation
 
 With these agile credential formats, payment and stake credentials could
@@ -1209,7 +1276,7 @@ migration dependencies.
 | Role | Current authorization | Migration dependency |
 | --- | --- | --- |
 | ADA holder | A stake credential authorizes delegation to a DRep or a predefined voting option. | Stake-credential migration is covered in [Section 2.4](#24-payment-and-stake-credentials). |
-| DRep | A registered key or script credential authorizes votes, registration updates and retirement. Delegations refer to this credential. | Replacing the credential needs redelegation or a mechanism preserving the existing DRep identity. |
+| DRep | A registered key or script credential authorizes votes, registration updates and retirement. Delegations refer to this credential. | Replacing the credential needs a mechanism to preserve existing delegations. |
 | Constitutional Committee member | A cold credential identifies the member and authorizes a hot credential, which casts votes. | Both cold and hot credentials need PQ protection. |
 | SPO | The [pool cold key][governance-witnesses] authorizes governance votes. | The replacement authority in [Section 2.1](#21-pool-identities-cold-keys-and-operational-certificates) must also apply to governance voting. |
 
@@ -1237,45 +1304,36 @@ PQ identity. But the problem is that this would not transfer existing
 delegations automatically, so holders who miss the change could lose
 representation when the old DRep retires. A migration requiring widespread redelegation is therefore both a practical and a security concern: it could reduce participation and concentrate voting power among the DReps whose delegators respond promptly.
 
-A binding certificate could avoid this disruption by associating the
-existing DRep identity with replacement PQ authorization, following the
-pool-key approach in Section 2.1. Delegations would continue to refer to
-the same DRep. Its deposit and activity status would also remain attached
-to that identity, and holders would retain their ability to redelegate
-at any time.
+We could follow the approach of extending the existing DRep update
+certificate with a field for changing the DRep's authorization credential,
+as proposed in the
+[Credential migration CIP (PR #1346)][credential-migration]. This would
+let DReps migrate and rotate their credentials without requiring
+delegators to act. Rotation requires authorization from both the current
+and replacement credentials.
 
-An illustrative certificate would be:
+As in the case for pools in [Section 2.1.3](#213-pool-cold-key-rotation),
+there are different ways to preserve existing delegations. One option is
+to preserve DRep IDs by decoupling them from the underlying authorization
+credential, which would be recorded in the existing DRep state.
+The DRep would keep its delegations, registration and deposit.
+Keeping DRep IDs could also simplify upgrades to external infrastructure
+that relies on them.
 
-```text
-DRepBindCert = (context, drep_id, binding_counter,
-               scheme_id, hash(vk_new))
-```
+Another option, proposed in the
+[Credential migration CIP (PR #1346)][credential-migration], is to derive
+the DRep ID from the
+replacement credential and remap existing delegations to the new ID,
+carrying over the registration and deposit. As with pools, the choice between these approaches should be
+assessed with ledger implementers, considering implementation complexity
+and the impact on existing infrastructure.
 
-Here, `context` identifies the network and DRep migration certificate type,
-`drep_id` identifies the registered DRep, and `binding_counter` orders
-successive bindings. The remaining fields identify the replacement scheme
-and commit to its verification key, which could be a hybrid key pair.
-The existing credential authorizes the binding, and the replacement key
-proves possession by signing the same binding.
-
-During a migration window, the ledger would store each DRep’s latest binding.
-Classical authorization would remain in effect until activation, so both
-binding and activation must occur while classical signatures remain
-trustworthy. At activation, the registered PQ or hybrid authority would authorize votes, updates and
-retirement under the existing DRep identity. Further key changes, if supported, would require
-the active authority. 
-
-This mechanism would preserve delegation records without creating a second
-DRep registration. Votes already recorded would remain associated with
-the same identity, although their treatment across activation needs an
-explicit transition rule.
-
-DReps whose credentials are scripts that support upgrades could adopt PQ
-authorization through those upgrades, keeping their existing identity and
-delegations without a binding certificate.
-DReps using native script credentials would need to wait for PQ signature
-support in native scripts or switch to custom Plutus scripts that verify
-PQ signatures.
+DReps that use script-based credentials could use the extended update
+certificate to move to a new credential, provided their current script
+authorizes the change. Scripts designed with upgrade mechanisms may also
+be able to adopt PQ authorization while keeping the same script hash,
+if their existing logic supports the required verification. This would
+allow the DRep to keep its credential without a ledger-level migration.
 
 ##### 2.5.2 Constitutional Committee credentials
 
@@ -1311,14 +1369,14 @@ The transition could follow these steps:
 
 | Step | Change |
 | --- | --- |
-| 1. Introduce support | Extend native PQ credentials and witnesses to governance votes and certificates, and add PQ signature support to native scripts. Introduce DRep bindings and define governance activation rules. Update voting tools and hardware signers. |
-| 2. Migrate authorities | DReps submit bindings or register new identities. Committee members migrate both cold and hot credentials. Classical and PQ credentials could coexist during this period. |
+| 1. Introduce support | Extend native PQ credentials and witnesses to governance votes and certificates, and add PQ signature support to native scripts. Extend DRep update certificates to support credential rotation and define governance activation rules. Update voting tools and hardware signers. |
+| 2. Migrate authorities | DReps rotate credentials through update certificates or register new identities. Committee members migrate both cold and hot credentials. Classical and PQ credentials could coexist during this period. |
 | 3. Check readiness | Check that DReps and committee members have migrated their credentials and can use them for PQ authorization. Resolve pending-vote handling and the treatment of unmigrated participants. |
-| 4. Enforce PQ authorization | Activate replacement authorities and retire classical-only native governance authorization. |
+| 4. Enforce PQ authorization | Retire classical-only native governance authorization once replacement credentials are active. |
 
 *Table 9. Transition steps for governance credentials.*
 
-Before activation, transition rules need to settle whether previously
+Before enforcing PQ authorization, transition rules need to settle whether previously
 recorded classical votes on pending actions remain effective or require
 PQ confirmation. They must also define how unmigrated participants affect
 voting thresholds. Simply rejecting new classical votes could leave
@@ -1473,6 +1531,11 @@ flexibility. Another option is to provide a complete verifier
 for a specific scheme and parameter set, which could reduce execution
 costs further.
 
+The [ML-DSA and SLH-DSA Signature Verification Builtins proposal
+(CIP-0206)][cip206] develops this approach, specifying verification
+builtins for both schemes, with key and signature encodings and test
+vectors.
+
 #### 2.7 Recovery mechanisms for unmigrated credentials
 
 Once PQ authorization is enforced as outlined in
@@ -1484,6 +1547,10 @@ stake credentials to change delegation, withdraw rewards or recover
 registration deposits. Blocking these actions does not necessarily mean
 that existing delegations should be removed. Their treatment would need to be defined as part
 of the retirement policy.
+
+The [Legacy Signature Retirement CIP draft (PR #1347)][legacy-retirement]
+develops the rules for retiring classical signatures and recovering
+access to unmigrated value.
 
 The main research direction for recovering access is a zero-knowledge
 proof of seed knowledge. A holder would prove that they know the wallet
@@ -1513,9 +1580,13 @@ research direction requiring further analysis. Performance constraints can be le
 an occasional recovery mechanism than for routine transactions, allowing
 higher proving costs and larger proofs.
 
-Note that this recovery approach is limited to native key credentials. It does not
-cover script credentials. DApps need to plan their own PQ migration policies using the
-upgrade mechanisms their scripts support.
+Recovery proofs could also satisfy legacy key requirements in native
+scripts. They would not automatically provide recovery for Plutus
+contracts, whose migration depends on their existing logic and upgrade
+mechanisms.
+
+The [Unclaimed Property CIP draft (PR #1348)][unclaimed-property]
+considers a policy for legacy value that remains unrecovered.
 
 #### 2.8 Historical verification and checkpoints
 
@@ -1524,8 +1595,8 @@ but old blocks retain their classical signatures and proofs. A future
 quantum attacker could forge these artifacts to construct a competing
 history. New nodes, or nodes returning after a long absence, would then
 need a reliable way to identify the authentic chain. This also affects
-the migration records: the pool and DRep bindings described above initially
-rely on classical authorization, which could later be forged in an
+the migration records: the pool and DRep credential updates described
+above initially rely on classical authorization, which could later be forged in an
 alternative history.
 
 Cardano already implements [lightweight checkpointing][lightweight-checkpointing].
@@ -1741,12 +1812,18 @@ This CIP is licensed under [CC-BY-4.0](https://creativecommons.org/licenses/by/4
 [cps30]: https://github.com/cardano-foundation/CIPs/tree/master/CPS-0030
 [zkposp]: https://eprint.iacr.org/2026/1508
 [cip197-draft]: https://github.com/cardano-foundation/CIPs/pull/1242
+[kes-leaf]: https://github.com/cardano-foundation/CIPs/pull/1341
+[credential-migration]: https://github.com/cardano-foundation/CIPs/pull/1346
+[pool-pq-readiness]: https://github.com/cardano-foundation/CIPs/pull/1373
+[cip206]: https://github.com/cardano-foundation/CIPs/tree/master/CIP-0206
+[cip206-pr]: https://github.com/cardano-foundation/CIPs/pull/1300
+[legacy-retirement]: https://github.com/cardano-foundation/CIPs/pull/1347
+[unclaimed-property]: https://github.com/cardano-foundation/CIPs/pull/1348
 [primitives]: https://github.com/input-output-hk/cardano-pq-explorations/blob/main/reports/pdf/D1.1-cardano-pq-primitives.pdf
 [sum6kes]: https://github.com/IntersectMBO/cardano-base/blob/master/cardano-crypto-class/src/Cardano/Crypto/KES/Sum.hs
 [mainnet-kes-parameters]: https://github.com/IntersectMBO/cardano-node/blob/master/configuration/cardano/mainnet-shelley-genesis.json
 [compactsum6kes]: https://github.com/IntersectMBO/cardano-base/blob/master/cardano-crypto-class/src/Cardano/Crypto/KES/CompactSum.hs
 [standard-crypto]: https://github.com/IntersectMBO/cardano-ledger/blob/master/libs/cardano-protocol/src/Cardano/Protocol/Crypto.hs
-[opcert-header-code]: https://github.com/dkaidalov/cardano-ledger/blob/783c92ef4eec61e63e718ff281764d6655c201c0/libs/cardano-protocol/src/Cardano/Protocol/Praos/BlockHeader.hs#L86-L169
 [conway-header-cddl]: https://github.com/IntersectMBO/cardano-ledger/blob/master/eras/conway/impl/cddl/data/conway.cddl#L56-L94
 [pool-registration-cddl]: https://github.com/IntersectMBO/cardano-ledger/blob/bb125d517ea41fe54232db93891622b4ac842e00/eras/conway/impl/cddl/data/conway.cddl#L447-L460
 [fips204]: https://csrc.nist.gov/pubs/fips/204/final
