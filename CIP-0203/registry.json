@@ -1,6 +1,19 @@
 [
   {
     "scheme": 0,
+    "id": 33,
+    "name": "Aorta",
+    "status": "active",
+    "maintainers": ["BurgessTG"],
+    "repository": "https://github.com/honeycomb-Technologies/Aorta",
+    "payload_documentation": null,
+    "payload_definition": null,
+    "registered": "2026-12-28",
+    "retired": null,
+    "description": "Independent pure-Blood Cardano block-producing node implementation with zero C FFI, demonstrated on Preview testnet."
+  },
+  {
+    "scheme": 0,
     "id": 65,
     "name": "Amaru",
     "status": "active",
