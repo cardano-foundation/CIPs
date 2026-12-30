@@ -10,7 +10,7 @@
     "payload_definition": null,
     "registered": "2026-12-28",
     "retired": null,
-    "description": "Independent pure-Blood Cardano block-producing node with zero C FFI, Conway and Dijkstra support, and post-quantum cryptography."
+    "description": "Independent pure-Blood Cardano block-producing node implementation with zero C FFI, demonstrated on Preview testnet."
   },
   {
     "scheme": 0,
