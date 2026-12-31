@@ -59,7 +59,7 @@ A Koios snapshot taken on 2026-07-10 during epoch 642, found registered, non-ret
 
 These examples do not prove operator intent or loss of keys. They do show that the registered pool set contains pools behaving as abandoned: they retain delegated stake while producing no blocks and submitting no pool update for periods substantially longer than 73 epochs. Such pools continue to be assigned blocks by the protocol and implicitly vote `No` in all governance matters.
 
-The community-operated [Non-Producing Pool Monitor](https://server-tools.grahamsnumberplus1.com/non_producing_pools_V1.html), maintained by the owner of the GNP1 pool, independently illustrates the stale-stake problem. It lists registered pools with at least 500,000 ADA of live stake that have not produced a block for two or more months, and compares each pool's declared pledge with stake at its owner addresses. An unmet pledge is presented as evidence that the operator may have walked away, while a met pledge may indicate a broken or misconfigured pool.
+The community-operated [Non-Producing Pool Monitor](https://server-tools.grahamsnumberplus1.com/non_producing_pools_V1.html), maintained by the owner of the GNP1 pool, independently illustrates the stale-stake problem. It uses the latest completed epoch snapshot to identify registered pools with at least 500,000 ADA in active stake that have produced no blocks for two or more months. It counts pools that have never produced a block as a separate group. Its pledge status distinguishes a shortfall from cases where the operator still holds the pledged ADA but has not delegated it to the pool.
 
 ## Specification
 
@@ -200,6 +200,8 @@ The Shelley design proposed auto-retiring a zero-performance pool only when its 
 
 This proposal retains a long observation period and gives every operator a deterministic alternative to producing a block: an on-chain registration update. Pool size therefore does not affect the operator's ability to avoid auto-retirement. A functioning but unlucky small pool can renew without waiting for a block, while a pool whose operator has abandoned both infrastructure and cold-key activity eventually leaves the registered set.
 
+Rotating a pool's KES key is an off-chain operation. The new operational certificate becomes visible on-chain only when the pool produces a block, which already counts as qualifying activity.
+
 ### Chain density
 
 When stake is delegated to a registered but unavailable pool, the pool may win a private leader election and fail to produce the corresponding block. After the pool undergoes auto-retirement, its former delegations are no longer active stake. Future leader-election snapshots normalize over the remaining active stake under the existing consensus rules.
@@ -218,7 +220,7 @@ SPO voting power is calculated from the pool stake distribution used at ratifica
 
 Pool auto-retirement removes delegations to the pool. Under existing snapshot timing, the pool consequently leaves the stake distribution used for subsequent SPO ratification. Votes already recorded under that pool credential may remain in governance-action history, but they carry no pool stake after the relevant distribution no longer includes the pool.
 
-This effect is secondary to the chain-density goal. Auto-retirement is not a general SPO voting-activity rule, and producing a block is sufficient to keep a non-voting pool registered.
+An SPO's primary responsibility is to produce blocks when elected. Governance votes do not renew a pool's expiration because even a vote signed with the pool's cold key provides no evidence that the pool is producing blocks. Producing a block is sufficient to keep a non-voting pool registered.
 
 ### Initial value of `spoActivity`
 
@@ -263,6 +265,7 @@ Prospective parameter changes are necessary to preserve this simple representati
 - [ ] The formal ledger specification defines the parameter, state, activity renewal, auto-retirement, bootstrap, and parameter-update rules in this CIP.
 - [ ] Released ledger and node implementations conform to those rules, including rollback and interaction with explicit retirement.
 - [ ] Supported node, CLI, and indexing interfaces expose `spoActivity` and `poolExpiration`.
+- [ ] Wallet providers have been advised to check current ledger state for delegation status because auto-retirement can remove a delegation without a transaction from the delegator.
 - [ ] Automated tests demonstrate the specified state transitions, including last-eligible-epoch renewal, the explicit-retirement interaction, and the snapshot effect of auto-retirement, and characterize epoch-boundary performance when many pools expire together.
 - [ ] The required Constitutional Guardrails entry for `spoActivity` is in effect before the parameter can be changed via governance.
 
